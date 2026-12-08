@@ -36,13 +36,13 @@ const startContainers = async (): Promise<{
 }> => {
   const [postgresContainer, redisContainer] = await Promise.all([
     new PostgreSqlContainer(
-      "docker.io/postgres:18.6@sha256:06cad38a5d9f5d24b4d83d86def30795d5e4b757fedbf5281172b576dedcd941",
+      "docker.io/postgres:18.7@sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b",
     )
       .withEnvironment({ TZ: TIMEZONE })
       .withCommand(POSTGRES_COMMAND)
       .start(),
     new RedisContainer(
-      "docker.io/redis:8.10.2@sha256:d5ac52db24d4e70566fe9944f22cf5bdc2bc739b05c0f426335161ea6c23f3b3",
+      "docker.io/redis:8.12.0@sha256:3c4881844c6421f29fb9f9e8ca4f573d9fbdfb35967d65834504b6994cf6cd3b",
     ).start(),
   ])
 

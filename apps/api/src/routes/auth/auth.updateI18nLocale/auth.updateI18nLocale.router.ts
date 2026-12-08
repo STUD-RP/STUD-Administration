@@ -7,6 +7,6 @@ export const authUpdateI18nLocaleRouter = authenticatedProcedure.auth.updateI18n
       .updateTable("User")
       .set({ i18nLocale: input.body.i18nLocale })
       .where("id", "=", context.auth.authJWT.userId)
-      .executeTakeFirstOrThrow()
+      .executeTakeFirst()
   },
 )

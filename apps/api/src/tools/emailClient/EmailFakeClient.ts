@@ -1,8 +1,9 @@
-import type { EmailClient, SendEmailInput } from "./EmailClient.ts"
+import type { EmailInput, EmailOutput } from "@repo/models/Email"
+import type { EmailClient } from "./EmailClient.ts"
 import { restoreEmailClient, setEmailClient } from "./index.ts"
 
 export class EmailFakeClient implements EmailClient {
-  private readonly sentEmails: SendEmailInput[] = []
+  private readonly sentEmails: EmailInput[] = []
 
   public static fake(): EmailFakeClient {
     const client = new EmailFakeClient()
@@ -14,11 +15,16 @@ export class EmailFakeClient implements EmailClient {
     restoreEmailClient()
   }
 
-  public async send(input: SendEmailInput): Promise<void> {
+  public async send(input: EmailInput): Promise<EmailOutput> {
     this.sentEmails.push(input)
+    return {
+      subject: `Subject of ${input.type}`,
+      html: `<p>Body of ${input.type}</p>`,
+      plainText: `Body of ${input.type}`,
+    }
   }
 
-  public getSentEmails(): readonly SendEmailInput[] {
+  public getSentEmails(): readonly EmailInput[] {
     return this.sentEmails
   }
 }

@@ -1,5 +1,3 @@
-import { sortCompare } from "./math.ts"
-
 /** Converts between common time units. */
 export const timeConverter = {
   millisecondsToSeconds: (milliseconds: number): number => {
@@ -286,7 +284,7 @@ const COMMON_ERA_FIRST_YEAR = 1
 /**
  * A day with no time and no timezone, formatted `YYYY-MM-DD`. Build one with {@link parseCalendarDay}, never with `new Date(calendarDay)`, which reads it as UTC midnight.
  *
- * String order is day order, so two days compare with `<`, `>` and `===`. {@link compareCalendarDays} is the comparator for sorting.
+ * String order is day order, so two days compare with `<`, `>` and `===`. `sortCompare` is the comparator for sorting.
  */
 export type CalendarDay = string & { readonly __brand: "CalendarDay" }
 
@@ -327,7 +325,10 @@ export interface CalculateCalendarDayInput {
   duration: CalendarDayDuration
 }
 
+const CALENDAR_DAY_LAST_YEAR = 10 ** CALENDAR_DAY_YEAR_LENGTH - 1
+
 /**
+ * Stops at the first and the last day a `YYYY-MM-DD` form can write (`0001-01-01` and `9999-12-31`), so string order stays day order.
  * @example calculateCalendarDay({ calendarDay: "2026-01-31", duration: { amount: 1, unit: "month" } }) // "2026-02-28"
  */
 export const calculateCalendarDay = (input: CalculateCalendarDayInput): CalendarDay => {
@@ -339,6 +340,17 @@ export const calculateCalendarDay = (input: CalculateCalendarDayInput): Calendar
         ? { amount: duration.amount * WEEKDAYS_PER_WEEK, unit: "day" }
         : { amount: duration.amount, unit: duration.unit },
   })
+  const year = date.getUTCFullYear()
+  if (year < COMMON_ERA_FIRST_YEAR) {
+    return createCalendarDayFromDate(
+      createUTCDate({ year: COMMON_ERA_FIRST_YEAR, monthIndex: 0, day: 1 }),
+    )
+  }
+  if (year > CALENDAR_DAY_LAST_YEAR) {
+    return createCalendarDayFromDate(
+      createUTCDate({ year: CALENDAR_DAY_LAST_YEAR, monthIndex: MONTHS_PER_YEAR - 1, day: 31 }),
+    )
+  }
   return createCalendarDayFromDate(date)
 }
 
@@ -355,10 +367,6 @@ export const calculateCalendarDaysBetween = (input: CalculateCalendarDaysBetween
     from: createDateFromCalendarDay(input.from),
     to: createDateFromCalendarDay(input.to),
   })
-}
-
-export const compareCalendarDays = (first: CalendarDay, second: CalendarDay): number => {
-  return sortCompare(first, second)
 }
 
 export const getCalendarDayWeekday = (calendarDay: CalendarDay): Weekday => {
@@ -461,7 +469,14 @@ export const getCalendarDayFromDate = (input: GetCalendarDayFromDateInput): Cale
 
 const getTimezoneOffsetMilliseconds = (date: Date, timezone: string): number => {
   const { year, month, day, hour, minute, second } = getZonedDateTimeParts(date, timezone)
-  const wallClockMilliseconds = Date.parse(`${year}-${month}-${day}T${hour}:${minute}:${second}Z`)
+  const wallClock = createUTCDate({
+    year: Number(year),
+    monthIndex: Number(month) - 1,
+    day: Number(day),
+    hours: Number(hour),
+  })
+  wallClock.setUTCMinutes(Number(minute), Number(second))
+  const wallClockMilliseconds = wallClock.getTime()
   const wholeSecondMilliseconds = timeConverter.secondsToMilliseconds(
     timeConverter.millisecondsToSeconds(date.getTime()),
   )
@@ -539,17 +554,23 @@ export const getDayStartDate = (input: GetDayStartDateInput): Date => {
 }
 
 /**
+ * Returns the first instant of the day after the day in the timezone, the exclusive end of a range that covers the day in full.
+ *
+ * Defined for every day, the last one included, whose next day has no `YYYY-MM-DD` form.
+ */
+export const getNextCalendarDayStartDate = (input: GetCalendarDayInstantInput): Date => {
+  const nextDayWallClock = calculateDate({
+    date: createDateFromCalendarDay(input.calendarDay),
+    duration: { amount: 1, unit: "day" },
+  })
+  return getInstantFromWallClock(nextDayWallClock.getTime(), input.timezone)
+}
+
+/**
  * Returns the last instant (`23:59:59.999`) of the day in the timezone.
  */
 export const getCalendarDayEndDate = (input: GetCalendarDayInstantInput): Date => {
-  const nextDayStart = getCalendarDayStartDate({
-    calendarDay: calculateCalendarDay({
-      calendarDay: input.calendarDay,
-      duration: { amount: 1, unit: "day" },
-    }),
-    timezone: input.timezone,
-  })
-  return new Date(nextDayStart.getTime() - 1)
+  return new Date(getNextCalendarDayStartDate(input).getTime() - 1)
 }
 
 export const getTimeZone = (): string => {

@@ -1,7 +1,7 @@
 services:
   cnam-erp-dev-database:
     container_name: "cnam-erp-dev-database"
-    image: "docker.io/postgres:18.6@sha256:06cad38a5d9f5d24b4d83d86def30795d5e4b757fedbf5281172b576dedcd941"
+    image: "docker.io/postgres:18.7@sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b"
     restart: "unless-stopped"
     environment:
       TZ: ${TZ-Europe/Paris}
@@ -21,7 +21,7 @@ services:
 
   cnam-erp-dev-redis:
     container_name: "cnam-erp-dev-redis"
-    image: "docker.io/redis:8.10.2@sha256:d5ac52db24d4e70566fe9944f22cf5bdc2bc739b05c0f426335161ea6c23f3b3"
+    image: "docker.io/redis:8.12.0@sha256:3c4881844c6421f29fb9f9e8ca4f573d9fbdfb35967d65834504b6994cf6cd3b"
     restart: "unless-stopped"
     environment:
       TZ: ${TZ-Europe/Paris}
@@ -40,7 +40,7 @@ services:
 
   cnam-erp-dev-mailpit:
     container_name: "cnam-erp-dev-mailpit"
-    image: "docker.io/axllent/mailpit:v1.31.2@sha256:74d609a42ec279aa63c6b4622a6fa9b5408d1ad5b1d76a1c4be40a265ce0863d"
+    image: "docker.io/axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e"
     restart: "unless-stopped"
     environment:
       TZ: ${TZ-Europe/Paris}
@@ -50,7 +50,7 @@ services:
 
   cnam-erp-dev-adminer:
     container_name: "cnam-erp-dev-adminer"
-    image: "docker.io/adminneoorg/adminneo:5.8.0@sha256:0aca89527d7847144645fe502f041ab00e57a04b0ab4682f6143e1943533b851"
+    image: "docker.io/adminneoorg/adminneo:5.9.1@sha256:46e672fc1a1d23e40150b70df061573ceb25136167fb2927227456d4201f9f7e"
     restart: "unless-stopped"
     environment:
       TZ: ${TZ-Europe/Paris}

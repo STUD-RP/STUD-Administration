@@ -1,6 +1,12 @@
 import assert from "node:assert/strict"
 import { beforeEach, describe, it, mock, spyOn } from "bun:test"
-import { assertUnreachable, handleJob, noop } from "../function.ts"
+import {
+  assertUnreachable,
+  createConcurrencyLimit,
+  handleJob,
+  noop,
+  runIndependentTasks,
+} from "../function.ts"
 
 describe("function", () => {
   describe("noop", () => {
@@ -26,6 +32,91 @@ describe("function", () => {
 
       // Assert - Then
       const expected = new Error("Unreachable value: unexpected")
+      assert.throws(output, expected)
+    })
+  })
+
+  describe("createConcurrencyLimit", () => {
+    it("should never run more tasks at once than the concurrency max", async () => {
+      // Arrange - Given
+      const concurrencyMax = 2
+      const limit = createConcurrencyLimit(concurrencyMax)
+      let runningCount = 0
+      let runningCountMax = 0
+      const runTask = async (): Promise<void> => {
+        runningCount += 1
+        runningCountMax = Math.max(runningCountMax, runningCount)
+        await Promise.resolve()
+        runningCount -= 1
+      }
+
+      // Act - When
+      await Promise.all(
+        Array.from({ length: concurrencyMax * 3 }, async () => {
+          await limit(runTask)
+        }),
+      )
+
+      // Assert - Then
+      const expected = concurrencyMax
+      assert.strictEqual(runningCountMax, expected)
+    })
+
+    it("should start the waiting tasks in call order", async () => {
+      // Arrange - Given
+      const limit = createConcurrencyLimit(1)
+      const startedTaskIndexes: number[] = []
+      const input = [0, 1, 2, 3]
+
+      // Act - When
+      await Promise.all(
+        input.map(async (taskIndex) => {
+          await limit(async () => {
+            startedTaskIndexes.push(taskIndex)
+            await Promise.resolve()
+          })
+        }),
+      )
+
+      // Assert - Then
+      const expected = input
+      assert.deepStrictEqual(startedTaskIndexes, expected)
+    })
+
+    it("should reject with the task error and still run the waiting tasks", async () => {
+      // Arrange - Given
+      const limit = createConcurrencyLimit(1)
+      const error = new Error("task error")
+
+      // Act - When
+      const output = await Promise.allSettled([
+        limit(async () => {
+          throw error
+        }),
+        limit(async () => {
+          return "next task"
+        }),
+      ])
+
+      // Assert - Then
+      const expected = [
+        { status: "rejected", reason: error },
+        { status: "fulfilled", value: "next task" },
+      ]
+      assert.deepStrictEqual(output, expected)
+    })
+
+    it("should throw when the concurrency max is not a positive integer", () => {
+      // Arrange - Given
+      const input = 0
+
+      // Act - When
+      const output = (): void => {
+        createConcurrencyLimit(input)
+      }
+
+      // Assert - Then
+      const expected = new Error('The "concurrencyMax" must be a positive integer, got "0".')
       assert.throws(output, expected)
     })
   })
@@ -224,6 +315,52 @@ describe("function", () => {
         return message.includes("unique-error-name Error:")
       })
       assert.ok(errorMessage != null)
+    })
+  })
+
+  describe("runIndependentTasks", () => {
+    beforeEach(() => {
+      mock.restore()
+    })
+
+    it("should run every task even when another one fails, and resolve", async () => {
+      // Arrange - Given
+      spyOn(console, "error").mockImplementation(() => {})
+      const ranTaskNames: string[] = []
+      const input = {
+        failingEmail: async () => {
+          throw new Error("Queue unavailable.")
+        },
+        publish: async () => {
+          ranTaskNames.push("publish")
+        },
+      }
+
+      // Act - When
+      const output = runIndependentTasks(input)
+
+      // Assert - Then
+      await assert.doesNotReject(output)
+      const expected = ["publish"]
+      assert.deepEqual(ranTaskNames, expected)
+    })
+
+    it("should log the name of the failed task", async () => {
+      // Arrange - Given
+      const consoleErrorSpy = spyOn(console, "error").mockImplementation(() => {})
+      const error = new Error("Queue unavailable.")
+      const input = {
+        refundJob: async () => {
+          throw error
+        },
+      }
+
+      // Act - When
+      await runIndependentTasks(input)
+
+      // Assert - Then
+      const expected = ['Failed the "refundJob" task:', error]
+      assert.deepEqual(consoleErrorSpy.mock.calls.at(-1), expected)
     })
   })
 })

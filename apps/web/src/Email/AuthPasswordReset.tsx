@@ -20,7 +20,7 @@ const Component: ReactEmail<AuthPasswordResetProps> = async (props) => {
     timezone,
     webURL,
     userDisplayName,
-    temporaryToken,
+    passwordResetToken,
     durationAmount,
     durationUnit,
   } = props
@@ -28,7 +28,7 @@ const Component: ReactEmail<AuthPasswordResetProps> = async (props) => {
   const t = createTranslator(await getIntlConfig(i18nLocale, timezone))
 
   const resetURL = new URL("/auth/password/reset", webURL)
-  resetURL.searchParams.set("token", temporaryToken)
+  resetURL.searchParams.set("token", passwordResetToken)
 
   const durationLabel = t(`Duration.${durationUnit}`, { amount: durationAmount })
 
@@ -79,8 +79,8 @@ Component.PreviewProps = {
   timezone: TIMEZONE_DEFAULT,
   webURL: WEB_URL,
   userDisplayName: "Théo LUDWIG",
-  temporaryToken: "01a1c53d-1a27-710e-bdcb-23b63f5abfa3",
-  temporaryTokenExpirationDate: new Date("2026-11-10T10:00:00Z"),
+  passwordResetToken: "01a1c53d-1a27-710e-bdcb-23b63f5abfa3",
+  passwordResetTokenExpirationDate: new Date("2026-11-10T10:00:00Z"),
   durationAmount: 1,
   durationUnit: "hour",
 }

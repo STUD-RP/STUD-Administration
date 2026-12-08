@@ -1,3 +1,4 @@
+import { BooleanZod } from "@repo/models/Entity"
 import { oc } from "@orpc/contract"
 import { APIKeyHeadersZodObject } from "@repo/models/AuthUser"
 import * as z from "zod"
@@ -21,7 +22,7 @@ export const healthContract = oc
     z.object({
       data: z.object({
         version: z.coerce.string<string>(),
-        isHealthy: z.coerce.boolean<boolean>(),
+        isHealthy: BooleanZod,
         status: z.enum(["error", "ok", "warning"]),
         finishedAt: z.coerce.date<Date>(),
         debugInfo: z.unknown().nullish(),

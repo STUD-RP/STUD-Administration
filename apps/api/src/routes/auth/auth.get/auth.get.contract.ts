@@ -7,7 +7,7 @@ export const authGetContract = oc
     method: "GET",
     path: "/auth/user",
     tags: ["Auth/User"],
-    description: "Get the information of the current authenticated user.",
+    description: "Get the information of the authenticated user.",
     inputStructure: "detailed",
   })
   .input(

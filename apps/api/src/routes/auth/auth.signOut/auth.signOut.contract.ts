@@ -9,7 +9,7 @@ export const authSignOutContract = {
       method: "DELETE",
       path: "/auth/sign-out/{sessionId}",
       tags: ["Auth/SignOut"],
-      description: "Sign out a specific authentication session.",
+      description: "Sign out an authentication session of the authenticated user.",
       inputStructure: "detailed",
     })
     .input(
@@ -26,7 +26,7 @@ export const authSignOutContract = {
       method: "DELETE",
       path: "/auth/sign-out-all",
       tags: ["Auth/SignOut"],
-      description: "Sign out all authentication sessions for the current user.",
+      description: "Sign out all authentication sessions of the authenticated user.",
       inputStructure: "detailed",
     })
     .input(

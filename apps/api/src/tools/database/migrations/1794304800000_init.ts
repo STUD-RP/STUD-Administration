@@ -23,10 +23,14 @@ export const up = async (database: Kysely<any>): Promise<void> => {
     .addColumn("emailPending", "varchar(255)", (column) => {
       return column.unique()
     })
-    .addColumn("temporaryToken", "uuid", (column) => {
+    .addColumn("emailPendingToken", "uuid", (column) => {
       return column.unique()
     })
-    .addColumn("temporaryTokenExpirationDate", "timestamptz")
+    .addColumn("emailPendingTokenExpirationDate", "timestamptz")
+    .addColumn("passwordResetToken", "uuid", (column) => {
+      return column.unique()
+    })
+    .addColumn("passwordResetTokenExpirationDate", "timestamptz")
     .addColumn("i18nLocale", sql`"I18nLocale"`, (column) => {
       return column.notNull()
     })
@@ -39,6 +43,14 @@ export const up = async (database: Kysely<any>): Promise<void> => {
     .addColumn("createdAt", "timestamptz", (column) => {
       return column.notNull().defaultTo(sql`now()`)
     })
+    .addCheckConstraint(
+      "User_emailPendingToken_expiration",
+      sql`("emailPendingToken" IS NULL) = ("emailPendingTokenExpirationDate" IS NULL)`,
+    )
+    .addCheckConstraint(
+      "User_passwordResetToken_expiration",
+      sql`("passwordResetToken" IS NULL) = ("passwordResetTokenExpirationDate" IS NULL)`,
+    )
     .execute()
 
   await database.schema

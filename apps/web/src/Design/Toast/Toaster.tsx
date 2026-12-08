@@ -18,7 +18,7 @@ export const Toaster: React.FC<ToasterProps> = (props) => {
           "--error-text": "color-mix(in oklab, var(--color-state-error) 90%, black)",
 
           "--success-bg": "color-mix(in oklab, var(--color-state-success) 20%, white)",
-          "--success-text": "color-mix(in oklab, var(--color-state-success) 65%, black)",
+          "--success-text": "var(--color-state-success-strong)",
 
           "--info-bg": "color-mix(in oklab, var(--color-state-info) 20%, white)",
           "--info-text": "color-mix(in oklab, var(--color-state-info) 75%, black)",

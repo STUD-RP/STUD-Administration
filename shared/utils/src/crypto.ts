@@ -16,10 +16,6 @@ const encodeBase64NoPadding = (buffer: Buffer): string => {
   return buffer.toString("base64").replaceAll("=", "")
 }
 
-const decodeBase64NoPadding = (value: string): Buffer => {
-  return Buffer.from(value, "base64")
-}
-
 export const passwordHash = async (password: string): Promise<string> => {
   const salt = randomBytes(ARGON2_SALT_LENGTH)
   const tag = await argon2(ARGON2_ALGORITHM, {
@@ -74,8 +70,8 @@ export const passwordVerify = async (
     ) {
       return false
     }
-    const salt = decodeBase64NoPadding(saltB64)
-    const expectedTag = decodeBase64NoPadding(tagB64)
+    const salt = Buffer.from(saltB64, "base64")
+    const expectedTag = Buffer.from(tagB64, "base64")
     const computedTag = await argon2(ARGON2_ALGORITHM, {
       message: Buffer.from(password),
       nonce: salt,
@@ -108,15 +104,11 @@ export const passwordNeedsRehash = (hashedPassword: string): boolean => {
   )
 }
 
-export const hashSha256Hex = (data: string | Buffer): string => {
-  return hash("sha256", data, "hex")
-}
-
-const API_KEY_HASH = Buffer.from(hashSha256Hex(API_KEY))
+const API_KEY_HASH = Buffer.from(hash("sha256", API_KEY, "hex"))
 
 export const getIsApiKeyValid = (apiKey: string | null | undefined): boolean => {
   if (apiKey == null) {
     return false
   }
-  return timingSafeEqual(Buffer.from(hashSha256Hex(apiKey)), API_KEY_HASH)
+  return timingSafeEqual(Buffer.from(hash("sha256", apiKey, "hex")), API_KEY_HASH)
 }

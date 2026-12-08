@@ -9,7 +9,7 @@ export const authEmailContract = {
       method: "PUT",
       path: "/auth/user/email",
       tags: ["Auth/User"],
-      description: "Update the email address of the current authenticated user.",
+      description: "Update the email address of the authenticated user.",
       inputStructure: "detailed",
     })
     .input(

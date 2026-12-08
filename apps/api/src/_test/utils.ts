@@ -5,6 +5,7 @@ import type { AuthAuthorization, User } from "@repo/models/AuthUser"
 import { AUTH_COOKIE_NAME, AUTH_PROVIDER_CLASSIC, AUTH_TOKEN_TYPE } from "@repo/models/AuthUser"
 import { I18N_LOCALE_DEFAULT, TIMEZONE_DEFAULT } from "@repo/models/I18n"
 import { passwordHash } from "@repo/utils/crypto"
+import type { Duration } from "@repo/utils/date"
 import { calculateDate } from "@repo/utils/date"
 import type { ORPCContext } from "../oRPC.ts"
 import type { apiContract } from "../routes/contract.ts"
@@ -15,6 +16,7 @@ export type ApiInputs = InferContractRouterInputs<typeof apiContract>
 
 export const getTestContext = (
   headers?: Record<string, string | null | undefined>,
+  now: ORPCContext["now"] = new Date(),
 ): ORPCContext => {
   const reqHeaders = new Headers()
   if (headers != null) {
@@ -27,6 +29,7 @@ export const getTestContext = (
   return {
     reqHeaders,
     resHeaders: new Headers(),
+    now,
   }
 }
 
@@ -55,7 +58,7 @@ export const createClassicUserTest = async (
         i18nLocale: I18N_LOCALE_DEFAULT,
         email,
       })
-      .executeTakeFirstOrThrow()
+      .executeTakeFirst()
     await transaction
       .insertInto("UserAccount")
       .values({
@@ -64,7 +67,7 @@ export const createClassicUserTest = async (
         providerAccountId: id,
         information: passwordHashed,
       })
-      .executeTakeFirstOrThrow()
+      .executeTakeFirst()
   })
   return { userId: id, email, password: input.password }
 }
@@ -110,27 +113,34 @@ export const createAuthTest = async (
   return { ...user, authorization }
 }
 
-export const getUserTemporaryToken = async (userId: User["id"]): Promise<string> => {
+export const getUserEmailPendingToken = async (userId: User["id"]): Promise<string> => {
   const user = await database
     .selectFrom("User")
-    .select(["temporaryToken"])
+    .select(["emailPendingToken"])
     .where("id", "=", userId)
     .executeTakeFirstOrThrow()
-  if (user.temporaryToken == null) {
-    throw new Error(`User "${userId}" has no temporary token.`)
+  if (user.emailPendingToken == null) {
+    throw new Error(`User "${userId}" has no email pending token.`)
   }
-  return user.temporaryToken
+  return user.emailPendingToken
 }
 
-export const expireUserTemporaryToken = async (userId: User["id"]): Promise<void> => {
-  await database
-    .updateTable("User")
-    .set({
-      temporaryTokenExpirationDate: calculateDate({
-        date: new Date(),
-        duration: { amount: -1, unit: "minute" },
-      }),
-    })
+export const getUserPasswordResetToken = async (userId: User["id"]): Promise<string> => {
+  const user = await database
+    .selectFrom("User")
+    .select(["passwordResetToken"])
     .where("id", "=", userId)
     .executeTakeFirstOrThrow()
+  if (user.passwordResetToken == null) {
+    throw new Error(`User "${userId}" has no password reset token.`)
+  }
+  return user.passwordResetToken
+}
+
+export const getTestContextAfter = (duration: Duration): ORPCContext => {
+  const now = calculateDate({
+    date: new Date(),
+    duration: { amount: duration.amount + 1, unit: duration.unit },
+  })
+  return getTestContext(undefined, now)
 }

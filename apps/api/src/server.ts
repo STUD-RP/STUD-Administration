@@ -60,7 +60,9 @@ const server = Bun.serve({
   maxRequestBodySize: MEGABYTE,
   idleTimeout: calculateSecondsFromDuration({ duration: { amount: 2, unit: "minute" } }),
   fetch: async (request) => {
-    const { matched, response } = await openAPIHandler.handle(request)
+    const { matched, response } = await openAPIHandler.handle(request, {
+      context: { now: new Date() },
+    })
     if (matched) {
       return response
     }

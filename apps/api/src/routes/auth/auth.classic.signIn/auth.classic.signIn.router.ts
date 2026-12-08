@@ -19,7 +19,6 @@ export const authClassicSignInRouter = publicProcedure.auth.classic.signIn.handl
       })
       .select([
         "User.id",
-        "User.timezoneAutoDetected",
         "UserAccount.id as userAccountId",
         "UserAccount.information as passwordHash",
       ])
@@ -44,7 +43,7 @@ export const authClassicSignInRouter = publicProcedure.auth.classic.signIn.handl
         .updateTable("UserAccount")
         .set({ information: newPasswordHash })
         .where("id", "=", user.userAccountId)
-        .executeTakeFirstOrThrow()
+        .executeTakeFirst()
     }
 
     const information = await getUserInfo({ context })
@@ -56,13 +55,12 @@ export const authClassicSignInRouter = publicProcedure.auth.classic.signIn.handl
       callback,
     })
 
-    if (user.timezoneAutoDetected) {
-      await database
-        .updateTable("User")
-        .set({ i18nLocale, timezone })
-        .where("id", "=", user.id)
-        .executeTakeFirstOrThrow()
-    }
+    await database
+      .updateTable("User")
+      .set({ i18nLocale, timezone })
+      .where("User.id", "=", user.id)
+      .where("User.timezoneAutoDetected", "=", true)
+      .executeTakeFirst()
 
     return { redirectURL }
   },

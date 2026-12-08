@@ -10,6 +10,7 @@ export const authUpdateTimezoneRouter = authenticatedProcedure.auth.updateTimezo
         timezoneAutoDetected: input.body.timezoneAutoDetected,
       })
       .where("id", "=", context.auth.authJWT.userId)
-      .executeTakeFirstOrThrow()
+      .executeTakeFirst()
+    return { timezone: input.body.timezone }
   },
 )

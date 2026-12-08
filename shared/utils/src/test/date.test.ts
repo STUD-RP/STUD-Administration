@@ -6,7 +6,6 @@ import {
   calculateCalendarDay,
   calculateDate,
   calculateCalendarDaysBetween,
-  compareCalendarDays,
   formatCalendarDay,
   formatCalendarDayRange,
   getCalendarDayFromDate,
@@ -24,11 +23,13 @@ import {
   getMonthYearFirstCalendarDay,
   getMonthYearKey,
   getMonthYearKeyFromDate,
+  getNextCalendarDayStartDate,
   parseISO8601DurationSeconds,
   parseMonthYearKey,
   prettyMilliseconds,
   timeConverter,
 } from "../date.ts"
+import { sortCompare } from "../math.ts"
 
 const runInTimezone = <Output>(timezone: string, run: () => Output): Output => {
   const timezoneBefore = process.env["TZ"]
@@ -929,6 +930,25 @@ describe("date", () => {
         assert.strictEqual(output, expected)
       },
     )
+
+    it.each([
+      { calendarDay: "9999-12-31", duration: { amount: 1, unit: "day" }, expected: "9999-12-31" },
+      { calendarDay: "9999-12-15", duration: { amount: 1, unit: "month" }, expected: "9999-12-31" },
+      { calendarDay: "0001-01-01", duration: { amount: -1, unit: "day" }, expected: "0001-01-01" },
+      { calendarDay: "0001-06-15", duration: { amount: -1, unit: "year" }, expected: "0001-01-01" },
+    ] as const)(
+      'should stop at the edge of the "YYYY-MM-DD" form when adding $duration.amount $duration.unit to "$calendarDay"',
+      ({ calendarDay, duration, expected }) => {
+        // Arrange - Given
+        const input = { calendarDay: createCalendarDay(calendarDay), duration }
+
+        // Act - When
+        const output = calculateCalendarDay(input)
+
+        // Assert - Then
+        assert.strictEqual(output, expected)
+      },
+    )
   })
 
   describe("getCalendarDayWeekday", () => {
@@ -962,7 +982,7 @@ describe("date", () => {
     })
   })
 
-  describe("compareCalendarDays", () => {
+  describe("CalendarDay order", () => {
     it("should order days chronologically", () => {
       // Arrange - Given
       const days = ["2027-01-01", "2026-10-28", "2026-02-03"].map((day) => {
@@ -970,7 +990,7 @@ describe("date", () => {
       })
 
       // Act - When
-      const output = days.toSorted(compareCalendarDays)
+      const output = days.toSorted(sortCompare)
 
       // Assert - Then
       const expected = ["2026-02-03", "2026-10-28", "2027-01-01"]
@@ -982,7 +1002,7 @@ describe("date", () => {
       const day = createCalendarDay("2026-10-28")
 
       // Act - When
-      const output = compareCalendarDays(day, day)
+      const output = sortCompare(day, day)
 
       // Assert - Then
       const expected = 0
@@ -1146,6 +1166,18 @@ describe("date", () => {
       const expected = new Date("2026-03-08T04:59:59.999Z")
       assert.deepEqual(output, expected)
     })
+
+    it("should end the last day of year 9999 at its last millisecond in the timezone", () => {
+      // Arrange - Given
+      const calendarDay = createCalendarDay("9999-12-31")
+
+      // Act - When
+      const output = getCalendarDayEndDate({ calendarDay, timezone: "Europe/Paris" })
+
+      // Assert - Then
+      const expected = new Date("9999-12-31T22:59:59.999Z")
+      assert.deepEqual(output, expected)
+    })
   })
 
   describe("getCalendarDayStartDate", () => {
@@ -1242,6 +1274,56 @@ describe("date", () => {
 
       // Assert - Then
       const expected = new Date("2026-04-05T04:00:00.000Z")
+      assert.deepEqual(output, expected)
+    })
+
+    it("should start the last day of year 9999 at midnight in the timezone", () => {
+      // Arrange - Given
+      const calendarDay = createCalendarDay("9999-12-31")
+
+      // Act - When
+      const output = getCalendarDayStartDate({ calendarDay, timezone: "Europe/Paris" })
+
+      // Assert - Then
+      const expected = new Date("9999-12-30T23:00:00.000Z")
+      assert.deepEqual(output, expected)
+    })
+  })
+
+  describe("getNextCalendarDayStartDate", () => {
+    it("should return the next midnight in the timezone", () => {
+      // Arrange - Given
+      const calendarDay = createCalendarDay("2026-10-28")
+
+      // Act - When
+      const output = getNextCalendarDayStartDate({ calendarDay, timezone: "Europe/Paris" })
+
+      // Assert - Then
+      const expected = new Date("2026-10-28T23:00:00.000Z")
+      assert.deepEqual(output, expected)
+    })
+
+    it("should return the next midnight one hour earlier in UTC after a spring forward day", () => {
+      // Arrange - Given
+      const calendarDay = createCalendarDay("2026-03-29")
+
+      // Act - When
+      const output = getNextCalendarDayStartDate({ calendarDay, timezone: "Europe/Paris" })
+
+      // Assert - Then
+      const expected = new Date("2026-03-29T22:00:00.000Z")
+      assert.deepEqual(output, expected)
+    })
+
+    it("should return the first instant of year 10000 after the last day of year 9999", () => {
+      // Arrange - Given
+      const calendarDay = createCalendarDay("9999-12-31")
+
+      // Act - When
+      const output = getNextCalendarDayStartDate({ calendarDay, timezone: "Europe/Paris" })
+
+      // Assert - Then
+      const expected = new Date("9999-12-31T23:00:00.000Z")
       assert.deepEqual(output, expected)
     })
   })

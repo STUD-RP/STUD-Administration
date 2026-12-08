@@ -37,10 +37,12 @@ export interface User {
   displayName: string
   email: string | null
   emailPending: string | null
+  emailPendingToken: string | null
+  emailPendingTokenExpirationDate: Timestamp | null
   i18nLocale: I18nLocale
   id: Generated<string>
-  temporaryToken: string | null
-  temporaryTokenExpirationDate: Timestamp | null
+  passwordResetToken: string | null
+  passwordResetTokenExpirationDate: Timestamp | null
   timezone: Generated<string>
   timezoneAutoDetected: Generated<boolean>
 }

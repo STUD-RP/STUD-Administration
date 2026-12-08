@@ -26,7 +26,10 @@ export type GetAuthOutput = {
   authorization: AuthAuthorization
 } | null
 
-export const getAuthWithAuthorization = async (authorization: string): Promise<GetAuthOutput> => {
+export const getAuthWithAuthorization = async (
+  authorization: string,
+  now: Date,
+): Promise<GetAuthOutput> => {
   const [type, token] = authorization.split(" ")
   if (type !== AUTH_TOKEN_TYPE || token == null) {
     return null
@@ -47,7 +50,6 @@ export const getAuthWithAuthorization = async (authorization: string): Promise<G
     return null
   }
 
-  const now = new Date()
   const lastUsedRefreshThreshold = calculateDate({
     date: new Date(now),
     duration: {
@@ -102,5 +104,5 @@ export const getAuth = async (input: GetAuthInput): Promise<GetAuthOutput> => {
   if (authorization == null) {
     return null
   }
-  return await getAuthWithAuthorization(authorization)
+  return await getAuthWithAuthorization(authorization, input.context.now)
 }

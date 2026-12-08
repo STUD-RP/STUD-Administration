@@ -34,12 +34,15 @@
   "rules": {
     "repo/entity-id-reference": "error",
     "repo/form-no-validate": "error",
+    "repo/kysely-write-take-first-or-throw": "error",
     "repo/mutation-async-handler": "error",
     "repo/no-boolean-use-state": "error",
     "repo/no-class-name-constant": "error",
+    "repo/no-field-type-alias": "error",
     "repo/prefer-shared-utils": "error",
     "repo/react-fc-props": "error",
     "repo/throw-error-inline": "error",
+    "repo/zod-boolean": "error",
     "repo/zod-coerce-generic": "error",
     "repo/zod-default-catch": "error",
     "repo/zod-empty-string-null": "error",
@@ -293,6 +296,11 @@
             "name": "@tanstack/react-form",
             "importNames": ["useForm", "createFormHook"],
             "message": "Use `useFormZodI18n` from `apps/web/src/Hook/useFormZodI18n.ts`."
+          },
+          {
+            "name": "bun:test",
+            "importNames": ["setSystemTime"],
+            "message": "Pass `now` to the code under test instead of moving the global clock."
           }
         ]
       }
@@ -322,6 +330,18 @@
       {
         "property": "findAllByTestId",
         "message": "Query by role and accessible name, not test IDs."
+      },
+      {
+        "object": "z",
+        "property": "void",
+        "message": "A contract whose route returns nothing leaves out `.output(...)`."
+      }
+    ],
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "fetch",
+        "message": "Use `ky`, which throws on HTTP errors, retries and times out."
       }
     ],
     "import/no-restricted-paths": [
@@ -354,6 +374,11 @@
               "./apps/web/src/routes"
             ],
             "message": "`Design/` holds UI primitives with no business entity. Move the component that needs this import to `DataDisplay/<Entity>/`."
+          },
+          {
+            "target": "./apps/web/src/Hook",
+            "from": ["./apps/web/src/DataDisplay", "./apps/web/src/Landing"],
+            "message": "`Hook/` holds hooks with no business entity. Move the hook that needs this import to `DataDisplay/<Entity>/`."
           },
           {
             "target": [
@@ -527,6 +552,105 @@
       }
     },
     {
+      "files": ["apps/web/src/Design/**", "apps/web/src/Hook/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@tanstack/react-form",
+                "importNames": ["useForm", "createFormHook"],
+                "message": "Use `useFormZodI18n` from `apps/web/src/Hook/useFormZodI18n.ts`."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@repo/models/*", "!@repo/models/Entity", "!@repo/models/I18n"],
+                "message": "`Design/` and `Hook/` hold code with no business entity. Move the code that needs this import to `DataDisplay/<Entity>/`."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/Design/**/*UI.tsx"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@tanstack/react-form",
+                "importNames": ["useForm", "createFormHook"],
+                "message": "Use `useFormZodI18n` from `apps/web/src/Hook/useFormZodI18n.ts`."
+              },
+              {
+                "name": "@tanstack/react-query",
+                "allowTypeImports": true,
+                "message": "`*UI.tsx` is presentational: it never fetches or mutates, it only receives props. Move this into its container component."
+              },
+              {
+                "name": "@tanstack/react-start",
+                "allowTypeImports": true,
+                "message": "`*UI.tsx` is presentational: it never fetches or mutates, it only receives props. Move this into its container component."
+              },
+              {
+                "name": "@repo/api-client",
+                "allowTypeImports": true,
+                "message": "`*UI.tsx` is presentational: it never fetches or mutates, it only receives props. Move this into its container component."
+              }
+            ],
+            "patterns": [
+              {
+                "regex": "(^|/)configuration\\.ts$",
+                "importNames": ["apiClientQuery"],
+                "message": "`*UI.tsx` is presentational: it never fetches or mutates, it only receives props. Move this into its container component."
+              },
+              {
+                "regex": "(^|/)useAsyncHandler\\.ts$",
+                "message": "`*UI.tsx` is presentational: it never fetches or mutates, it only receives props. Move this into its container component."
+              },
+              {
+                "group": ["@repo/models/*", "!@repo/models/Entity", "!@repo/models/I18n"],
+                "message": "`Design/` and `Hook/` hold code with no business entity. Move the code that needs this import to `DataDisplay/<Entity>/`."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/Design/**/*.stories.tsx",
+        "apps/web/src/Design/**/*.test.ts",
+        "apps/web/src/Design/**/*.test.tsx",
+        "apps/web/src/Hook/**/*.test.ts",
+        "apps/web/src/Hook/**/*.test.tsx"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@tanstack/react-form",
+                "importNames": ["useForm", "createFormHook"],
+                "message": "Use `useFormZodI18n` from `apps/web/src/Hook/useFormZodI18n.ts`."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["shared/api-client/src/api-client.ts"],
+      "rules": {
+        "no-restricted-globals": "off"
+      }
+    },
+    {
       "files": ["apps/web/src/Hook/useFormZodI18n.ts"],
       "rules": {
         "no-restricted-imports": "off"
@@ -563,6 +687,26 @@
       }
     },
     {
+      "files": ["apps/web/src/**/*.tsx"],
+      "rules": {
+        "repo/link-as-child": "error",
+        "repo/no-raw-button": "error"
+      }
+    },
+    {
+      "files": ["apps/web/src/Email/**"],
+      "rules": {
+        "repo/link-as-child": "off",
+        "repo/no-raw-button": "off"
+      }
+    },
+    {
+      "files": ["apps/web/src/Design/**"],
+      "rules": {
+        "repo/no-raw-button": "off"
+      }
+    },
+    {
       "files": ["apps/web/src/routes/**"],
       "rules": {
         "repo/area-import-web": "error"
@@ -572,6 +716,34 @@
       "files": ["apps/api/src/routes/**"],
       "rules": {
         "repo/area-import-api": "error"
+      }
+    },
+    {
+      "files": ["apps/api/src/routes/**", "apps/api/src/domain/**"],
+      "rules": {
+        "no-restricted-syntax": [
+          "error",
+          {
+            "selector": "NewExpression[callee.name='Date'][arguments.length=0]",
+            "message": "Take `now` from the caller: `context.now` in a route, a `now` input in a domain function."
+          },
+          {
+            "selector": "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+            "message": "Take `now` from the caller: `context.now` in a route, a `now` input in a domain function."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/api/src/**/*.test.ts", "apps/api/src/**/_test/**"],
+      "rules": {
+        "no-restricted-syntax": "off"
+      }
+    },
+    {
+      "files": ["apps/api/src/cron/_cron.ts"],
+      "rules": {
+        "repo/cron-script": "error"
       }
     },
     {

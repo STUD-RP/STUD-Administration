@@ -9,7 +9,13 @@ import type {
   QueryResult,
   TransactionSettings,
 } from "kysely"
-import { CompiledQuery, PostgresAdapter, PostgresIntrospector, PostgresQueryCompiler } from "kysely"
+import {
+  AbortedTransactionError,
+  CompiledQuery,
+  PostgresAdapter,
+  PostgresIntrospector,
+  PostgresQueryCompiler,
+} from "kysely"
 
 /**
  * @see https://github.com/postgres/postgres/blob/master/src/include/catalog/pg_type.dat
@@ -54,6 +60,13 @@ class BunSQLConnection implements DatabaseConnection {
     return { rows: [...rows] as Row[], numAffectedRows: BigInt(rows.affectedRows) }
   }
 
+  public async commit(): Promise<void> {
+    const rows: BunSQLRows = await this.#reservedConnection.unsafe("commit")
+    if (rows.command === "ROLLBACK") {
+      throw new AbortedTransactionError()
+    }
+  }
+
   public streamQuery(): never {
     throw new Error('"BunSQLDialect" does not stream queries.')
   }
@@ -91,7 +104,7 @@ class BunSQLDriver implements Driver {
   }
 
   public async commitTransaction(connection: BunSQLConnection): Promise<void> {
-    await connection.executeQuery(CompiledQuery.raw("commit"))
+    await connection.commit()
   }
 
   public async rollbackTransaction(connection: BunSQLConnection): Promise<void> {
