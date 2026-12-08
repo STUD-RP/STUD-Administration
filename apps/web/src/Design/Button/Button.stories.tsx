@@ -39,6 +39,12 @@ export const Variants = meta.story({
         <Button variant="link" {...args}>
           link
         </Button>
+        <Button variant="menu-item" {...args}>
+          menu-item
+        </Button>
+        <Button variant="menu-item-active" {...args}>
+          menu-item-active
+        </Button>
       </div>
     )
   },

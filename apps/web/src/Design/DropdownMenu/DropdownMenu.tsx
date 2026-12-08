@@ -1,5 +1,5 @@
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
-import { CheckIcon } from "lucide-react"
+import { CheckIcon, ChevronRightIcon } from "lucide-react"
 import { useCallback, useRef } from "react"
 import { classNames } from "../../configuration.ts"
 
@@ -62,7 +62,7 @@ export const DropdownMenuContent: React.FC<DropdownMenuContentProps> = (props) =
         align={align}
         className={classNames(
           "z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-(--radix-dropdown-menu-trigger-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md bg-background p-1 text-content-primary shadow-md ring-1 ring-border-subtle",
-          "data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95",
+          "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
           className,
         )}
@@ -140,5 +140,73 @@ export const DropdownMenuRadioItem: React.FC<DropdownMenuRadioItemProps> = (prop
       </span>
       {children}
     </DropdownMenuPrimitive.RadioItem>
+  )
+}
+
+export interface DropdownMenuSeparatorProps extends React.ComponentProps<
+  typeof DropdownMenuPrimitive.Separator
+> {}
+export const DropdownMenuSeparator: React.FC<DropdownMenuSeparatorProps> = (props) => {
+  const { className, ...rest } = props
+
+  return (
+    <DropdownMenuPrimitive.Separator
+      data-slot="dropdown-menu-separator"
+      className={classNames("-mx-1 my-1 h-px bg-border-default", className)}
+      {...rest}
+    />
+  )
+}
+
+export interface DropdownMenuSubProps extends React.ComponentProps<
+  typeof DropdownMenuPrimitive.Sub
+> {}
+export const DropdownMenuSub: React.FC<DropdownMenuSubProps> = (props) => {
+  return <DropdownMenuPrimitive.Sub data-slot="dropdown-menu-sub" {...props} />
+}
+
+export interface DropdownMenuSubTriggerProps extends React.ComponentProps<
+  typeof DropdownMenuPrimitive.SubTrigger
+> {}
+export const DropdownMenuSubTrigger: React.FC<DropdownMenuSubTriggerProps> = (props) => {
+  const { className, children, ...rest } = props
+
+  return (
+    <DropdownMenuPrimitive.SubTrigger
+      data-slot="dropdown-menu-sub-trigger"
+      className={classNames(
+        "relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none",
+        "focus:bg-background-tint focus:text-content-primary",
+        "data-open:bg-background-tint data-open:text-content-primary",
+        '[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4',
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+      <ChevronRightIcon className="ml-auto" />
+    </DropdownMenuPrimitive.SubTrigger>
+  )
+}
+
+export interface DropdownMenuSubContentProps extends React.ComponentProps<
+  typeof DropdownMenuPrimitive.SubContent
+> {}
+export const DropdownMenuSubContent: React.FC<DropdownMenuSubContentProps> = (props) => {
+  const { className, ...rest } = props
+
+  return (
+    <DropdownMenuPrimitive.Portal>
+      <DropdownMenuPrimitive.SubContent
+        data-slot="dropdown-menu-sub-content"
+        className={classNames(
+          "z-50 min-w-24 rounded-md bg-background p-1 text-content-primary shadow-lg ring-1 ring-border-subtle",
+          "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+          className,
+        )}
+        {...rest}
+      />
+    </DropdownMenuPrimitive.Portal>
   )
 }

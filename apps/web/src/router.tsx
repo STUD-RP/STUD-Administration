@@ -57,6 +57,7 @@ export const getRouter = () => {
 
   const context: RouterContext = {
     queryClient,
+    sidebarActiveKey: null,
   }
 
   const router = createRouter({

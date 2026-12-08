@@ -6,7 +6,10 @@
   "actions": {
     "back": "Back",
     "signIn": "Sign in",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "openSidebar": "Open the sidebar",
+    "closeSidebar": "Close the sidebar",
+    "sidebar": "Sidebar"
   },
   "errors": {
     "invalid": "Check this field.",
@@ -35,7 +38,7 @@
     "year": "{amount, plural, one {# year} other {# years}}"
   },
   "User": {
-    "greeting": "Hello, {displayName}",
+    "labelPlural": "Users",
     "email": {
       "label": "Email",
       "placeholder": "Your email address"

@@ -7,6 +7,10 @@ import {
   DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "./DropdownMenu.tsx"
 
@@ -79,5 +83,44 @@ RadioItems.test(
     // Assert - Then
     await expect(current).toHaveAttribute("aria-checked", "true")
     await expect(args.onValueChange).toHaveBeenCalledWith("en-GB")
+  },
+)
+
+export const SubMenu = meta.story({
+  render: (args) => {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button>Open menu</Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>Language</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem onSelect={args.onSelect}>English</DropdownMenuItem>
+              <DropdownMenuItem>Français</DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem>Sign out</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
+  },
+})
+SubMenu.test(
+  "should select an item of the opened submenu",
+  async ({ canvas, canvasElement, userEvent, args }) => {
+    // Arrange - Given
+    const trigger = await canvas.findByRole("button", { name: "Open menu" })
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(trigger)
+    await userEvent.click(await body.findByRole("menuitem", { name: "Language" }))
+
+    // Act - When
+    await userEvent.click(await body.findByRole("menuitem", { name: "English" }))
+
+    // Assert - Then
+    await expect(args.onSelect).toHaveBeenCalled()
   },
 )

@@ -32,11 +32,24 @@
   --color-background-tint: #fdf2f4;
   --color-background-dark: #0f172a;
 
+  --color-border-default: #e5e7eb;
   --color-border-subtle: #f3f4f6;
 
   --color-border-primary: #c1002a;
 
   --font-sans: "Inter", sans-serif;
+}
+
+@custom-variant data-open {
+  &:where([data-state="open"]) {
+    @slot;
+  }
+}
+
+@custom-variant data-closed {
+  &:where([data-state="closed"]) {
+    @slot;
+  }
 }
 
 @layer base {

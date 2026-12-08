@@ -1,4 +1,4 @@
-import { NAME } from "@repo/utils/configuration"
+import { BrandTitle } from "../../../Design/Brand/Brand.tsx"
 import { I18nLocaleSwitcher } from "../../../i18n/I18nLocaleSwitcher.tsx"
 
 export interface AuthLayoutProps extends React.PropsWithChildren {
@@ -13,7 +13,9 @@ export const AuthLayout: React.FC<AuthLayoutProps> = (props) => {
       <div className="relative w-full max-w-md rounded-xl bg-white/80 px-5 pt-12 pb-6 shadow-lg ring-1 ring-black/5 backdrop-blur sm:px-8">
         <I18nLocaleSwitcher className="absolute top-2 left-2" />
 
-        <p className="text-center text-4xl font-extrabold tracking-tight text-primary">{NAME}</p>
+        <p className="text-center text-4xl">
+          <BrandTitle />
+        </p>
         <h1 className="mt-3 text-center text-3xl font-semibold text-content-primary">{title}</h1>
         {subtitle == null ? (
           <></>
