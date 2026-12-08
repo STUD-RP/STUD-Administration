@@ -12,6 +12,7 @@ export const authGetRouter = authenticatedProcedure.auth.get.handler(async ({ co
       "User.i18nLocale",
       "User.timezone",
       "User.timezoneAutoDetected",
+      "User.role",
       "User.createdAt",
     ])
     .where("id", "=", context.auth.authJWT.userId)

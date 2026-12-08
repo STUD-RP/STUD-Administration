@@ -1,4 +1,4 @@
-import type { AuthAuthorization, AuthJWT } from "@repo/models/AuthUser"
+import type { AuthAuthorization, AuthJWT, User } from "@repo/models/AuthUser"
 import {
   AUTH_COOKIE_MAX_AGE_SECONDS,
   AUTH_TOKEN_TYPE,
@@ -24,6 +24,7 @@ export interface GetAuthInput {
 export type GetAuthOutput = {
   authJWT: AuthJWT
   authorization: AuthAuthorization
+  role: User["role"]
 } | null
 
 export const getAuthWithAuthorization = async (
@@ -62,7 +63,8 @@ export const getAuthWithAuthorization = async (
       return query
         .selectFrom("UserAccountSession")
         .innerJoin("UserAccount", "UserAccount.id", "UserAccountSession.userAccountId")
-        .select(["UserAccountSession.id", "UserAccountSession.lastUsed"])
+        .innerJoin("User", "User.id", "UserAccount.userId")
+        .select(["UserAccountSession.id", "UserAccountSession.lastUsed", "User.role"])
         .where("UserAccountSession.id", "=", authJWT.sessionId)
         .where("UserAccount.userId", "=", authJWT.userId)
     })
@@ -79,7 +81,7 @@ export const getAuthWithAuthorization = async (
         .returning(["UserAccountSession.id"])
     })
     .selectFrom("Session")
-    .select(["Session.id"])
+    .select(["Session.id", "Session.role"])
     .executeTakeFirst()
   if (session == null) {
     return null
@@ -87,6 +89,7 @@ export const getAuthWithAuthorization = async (
   return {
     authJWT,
     authorization: authorization as AuthAuthorization,
+    role: session.role,
   }
 }
 

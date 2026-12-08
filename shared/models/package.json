@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./Association": "./src/Association.ts",
     "./AuthUser": "./src/AuthUser.ts",
     "./Email": "./src/Email.ts",
     "./Entity": "./src/Entity.ts",

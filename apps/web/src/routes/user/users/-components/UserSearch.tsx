@@ -1,0 +1,112 @@
+import type { Association } from "@repo/models/Association"
+import type {
+  AuthState,
+  UserGroupableField,
+  UserSearchFilters,
+  UserSearchQuery,
+  UserSortableField,
+} from "@repo/models/AuthUser"
+import type { CalendarDayRange } from "@repo/models/Entity"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useCallback, useMemo } from "react"
+import { useTranslations } from "use-intl"
+import { apiClientQuery } from "../../../../configuration.ts"
+import { useDataWithPagination } from "../../../../DataDisplay/Search/useDataWithPagination.ts"
+import { useSearchNavigate } from "../../../../DataDisplay/Search/useSearchNavigate.ts"
+import { useAsyncHandler } from "../../../../Hook/useAsyncHandler.ts"
+import { Header } from "../../../../Layout/HeaderSidebar/Header.tsx"
+import { UserSearchHeader } from "./UserSearchHeader.tsx"
+import { UserSearchUI } from "./UserSearchUI.tsx"
+
+const ASSOCIATIONS_EMPTY: Association[] = []
+
+export interface UserSearchProps {
+  search: UserSearchQuery
+  auth: Pick<AuthState, "authorization" | "user">
+}
+
+export const UserSearch: React.FC<UserSearchProps> = (props) => {
+  const { search, auth } = props
+  const t = useTranslations()
+  const queryClient = useQueryClient()
+  const { handleAsync } = useAsyncHandler()
+
+  const { goToPage, onQueryChange, onSortChange, onGroupByChange, setSearch } = useSearchNavigate<
+    UserSortableField,
+    UserGroupableField
+  >()
+
+  const filters = useMemo((): UserSearchFilters => {
+    return { role: search.role, associationIds: search.associationIds }
+  }, [search.role, search.associationIds])
+
+  const createdAtRange = useMemo((): CalendarDayRange => {
+    return [search.createdAtFrom, search.createdAtTo]
+  }, [search.createdAtFrom, search.createdAtTo])
+
+  const onCreatedAtRangeChange = useCallback(
+    (nextCreatedAtRange: CalendarDayRange): void => {
+      const [createdAtFrom, createdAtTo] = nextCreatedAtRange
+      setSearch({ createdAtFrom, createdAtTo })
+    },
+    [setSearch],
+  )
+
+  const headers = { authorization: auth.authorization }
+
+  const userSearchQuery = useQuery(
+    apiClientQuery.user.search.queryOptions({ input: { headers, query: search } }),
+  )
+  const { items, paginationInformation } = useDataWithPagination({
+    data: userSearchQuery.data,
+    page: search.page,
+  })
+
+  const associationSearchQuery = useQuery(
+    apiClientQuery.association.search.queryOptions({ input: { headers } }),
+  )
+
+  const userUpdateRoleMutation = useMutation(apiClientQuery.user.updateRole.mutationOptions())
+
+  return (
+    <>
+      <Header
+        title={t("User.labelPlural")}
+        content={
+          <UserSearchHeader
+            query={search.query}
+            onQueryChange={onQueryChange}
+            filters={filters}
+            onFiltersChange={setSearch}
+            createdAtRange={createdAtRange}
+            onCreatedAtRangeChange={onCreatedAtRangeChange}
+            associations={associationSearchQuery.data?.items ?? ASSOCIATIONS_EMPTY}
+          />
+        }
+      />
+      <UserSearchUI
+        items={items}
+        authenticatedUser={auth.user}
+        paginationInformation={paginationInformation}
+        isLoading={userSearchQuery.isPending}
+        isError={userSearchQuery.isError}
+        sortBy={search.sortBy}
+        sortDirection={search.sortDirection}
+        onSortChange={onSortChange}
+        groupBy={search.groupBy}
+        onGroupByChange={onGroupByChange}
+        goToPage={goToPage}
+        isRoleUpdating={userUpdateRoleMutation.isPending}
+        onRoleUpdate={async (userUpdateRole) => {
+          return await handleAsync({
+            success: t("User.updateRole.success"),
+            handle: async () => {
+              await userUpdateRoleMutation.mutateAsync({ headers, body: userUpdateRole })
+              await queryClient.invalidateQueries({ queryKey: apiClientQuery.user.search.key() })
+            },
+          })
+        }}
+      />
+    </>
+  )
+}

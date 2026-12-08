@@ -106,7 +106,7 @@ export const HeaderSidebar: React.FC<HeaderSidebarProps> = (props) => {
   const t = useTranslations()
 
   return (
-    <div className="flex h-dvh">
+    <div className="flex h-dvh w-full">
       <Sheet open={isOpenSidebarMobile} onOpenChange={setIsOpenSidebarMobile}>
         <SheetContent side="left" aria-describedby={undefined}>
           <SheetTitle className="sr-only">{t("actions.sidebar")}</SheetTitle>

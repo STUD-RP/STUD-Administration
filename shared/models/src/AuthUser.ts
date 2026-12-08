@@ -3,7 +3,22 @@ import type { Duration } from "@repo/utils/date"
 import { calculateSecondsFromDuration } from "@repo/utils/date"
 import { capitalize } from "@repo/utils/string"
 import * as z from "zod"
-import { BooleanZod, EmailZod, EntityZod, StringEmptyToNullZod } from "./Entity.ts"
+import { AssociationZod, AssociationZodObject } from "./Association.ts"
+import {
+  BooleanZod,
+  EmailZod,
+  EntityZod,
+  PAGINATION_PER_PAGE_DEFAULT,
+  PaginationInformationZod,
+  PaginationInputZod,
+  SearchQueryZod,
+  StringEmptyToNullZod,
+  getCalendarDayFilterZod,
+  getDefaultCatchZod,
+  getFilterArrayZod,
+  getGroupByZod,
+  getSortZod,
+} from "./Entity.ts"
 import { I18nLocaleZod, TimezoneListedZod, TimezoneZod } from "./I18n.ts"
 
 export const ROUTE_AUTH_WEB_CALLBACK = "/api/auth/callback"
@@ -63,6 +78,10 @@ export type APIKeyHeaders = z.infer<typeof APIKeyHeadersZodObject>
 export const USER_DISPLAY_NAME_MIN_LENGTH = 2
 export const USER_DISPLAY_NAME_MAX_LENGTH = 50
 
+export const USER_ROLES = ["superAdministrator", "associationAdministrator"] as const
+export type UserRole = (typeof USER_ROLES)[number]
+export const UserRoleZod = z.enum(USER_ROLES)
+
 export const UserZod = {
   id: EntityZod.id,
   displayName: z.coerce
@@ -80,6 +99,7 @@ export const UserZod = {
   i18nLocale: I18nLocaleZod,
   timezone: TimezoneZod,
   timezoneAutoDetected: BooleanZod,
+  role: UserRoleZod,
   createdAt: z.coerce.date<Date>(),
 }
 export const UserZodObject = z.object(UserZod)
@@ -104,9 +124,91 @@ export const UserInfoZodObject = z.object({
   i18nLocale: UserZod.i18nLocale,
   timezone: UserZod.timezone,
   timezoneAutoDetected: UserZod.timezoneAutoDetected,
+  role: UserZod.role,
   createdAt: UserZod.createdAt,
 })
 export type UserInfo = z.infer<typeof UserInfoZodObject>
+
+export const USER_SORTABLE_FIELDS = [
+  "displayName",
+  "email",
+  "role",
+  "associations",
+  "i18nLocale",
+  "timezone",
+  "createdAt",
+  "lastConnection",
+] as const
+export type UserSortableField = (typeof USER_SORTABLE_FIELDS)[number]
+
+export const USER_GROUPABLE_FIELDS = [
+  "role",
+  "associations",
+  "i18nLocale",
+  "timezone",
+  "createdAt",
+] as const satisfies UserSortableField[]
+export type UserGroupableField = (typeof USER_GROUPABLE_FIELDS)[number]
+
+const { sortBy: UserSortByZod, sortDirection: UserSortDirectionZod } = getSortZod(
+  USER_SORTABLE_FIELDS,
+  "displayName",
+)
+
+export const UserSearchFiltersZod = {
+  role: getFilterArrayZod(UserRoleZod),
+  associationIds: getFilterArrayZod(AssociationZod.id),
+}
+export const UserSearchFiltersZodObject = z.object(UserSearchFiltersZod)
+export type UserSearchFilters = z.infer<typeof UserSearchFiltersZodObject>
+
+export const UserSearchQueryZod = {
+  query: getDefaultCatchZod(SearchQueryZod, null),
+  page: getDefaultCatchZod(PaginationInputZod.page, 1),
+  perPage: getDefaultCatchZod(PaginationInputZod.perPage, PAGINATION_PER_PAGE_DEFAULT),
+  sortBy: UserSortByZod,
+  sortDirection: UserSortDirectionZod,
+  groupBy: getGroupByZod(USER_GROUPABLE_FIELDS),
+  ...UserSearchFiltersZod,
+  createdAtFrom: getCalendarDayFilterZod(),
+  createdAtTo: getCalendarDayFilterZod(),
+}
+export const UserSearchQueryZodObject = z.object(UserSearchQueryZod)
+export type UserSearchQuery = z.infer<typeof UserSearchQueryZodObject>
+
+export const UserLastConnectionZodObject = z.object({
+  lastUsed: z.coerce.date<Date | string>(),
+  operatingSystemName: z.string().nullable(),
+  browserName: z.string().nullable(),
+})
+export type UserLastConnection = z.infer<typeof UserLastConnectionZodObject>
+
+export const UserSearchItemZodObject = z.object({
+  id: UserZod.id,
+  displayName: UserZod.displayName,
+  email: UserZod.email,
+  role: UserZod.role,
+  associations: z.array(AssociationZodObject),
+  i18nLocale: UserZod.i18nLocale,
+  timezone: UserZod.timezone,
+  createdAt: UserZod.createdAt,
+  lastConnection: UserLastConnectionZodObject.nullable(),
+})
+export type UserSearchItem = z.infer<typeof UserSearchItemZodObject>
+
+export const UserSearchOutputZodObject = z.object({
+  items: z.array(UserSearchItemZodObject),
+  totalItems: PaginationInformationZod.totalItems,
+  perPage: PaginationInputZod.perPage,
+})
+export type UserSearchOutput = z.infer<typeof UserSearchOutputZodObject>
+
+export const USER_UPDATE_ROLE_USERS_MAX_LENGTH = 1_000
+export const UserUpdateRoleZodObject = z.object({
+  userIds: z.array(UserZod.id).min(1).max(USER_UPDATE_ROLE_USERS_MAX_LENGTH),
+  role: UserZod.role,
+})
+export type UserUpdateRole = z.infer<typeof UserUpdateRoleZodObject>
 
 export const UserAccountZod = {
   id: EntityZod.id,

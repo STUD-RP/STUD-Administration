@@ -9,7 +9,29 @@
     "signOut": "Sign out",
     "openSidebar": "Open the sidebar",
     "closeSidebar": "Close the sidebar",
-    "sidebar": "Sidebar"
+    "sidebar": "Sidebar",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "clear": "Clear",
+    "validate": "Validate",
+    "previous": "Previous",
+    "next": "Next",
+    "start": "Start",
+    "end": "End",
+    "delete": "Delete",
+    "moreInformation": "More information",
+    "reset": "Reset"
+  },
+  "date": {
+    "select": "Date",
+    "today": "Today"
+  },
+  "dialog": {
+    "delete": {
+      "areYouSure": "Are you sure you want to delete?"
+    },
+    "irreversible": "This action is irreversible."
   },
   "errors": {
     "invalid": "Check this field.",
@@ -37,8 +59,65 @@
     "month": "{amount, plural, one {# month} other {# months}}",
     "year": "{amount, plural, one {# year} other {# years}}"
   },
+  "data": {
+    "columns": {
+      "title": "Columns",
+      "description": "Show, reorder, sort and group the table columns.",
+      "columnHeader": "Column",
+      "groupByHeader": "Group",
+      "showColumn": "Show column",
+      "hideColumn": "Hide column",
+      "reorderColumn": "Move column",
+      "dragHandle": "Drag to reorder",
+      "groupByColumn": "Group by this column",
+      "groupByNone": "No grouping",
+      "sortColumn": "Sort by this column",
+      "sortHeader": "Sort",
+      "cellOverflow": {
+        "label": "Text too long",
+        "truncate": "Truncate with an ellipsis",
+        "wrap": "Wrap text"
+      },
+      "reset": "Reset"
+    },
+    "empty": "No data available.",
+    "selectEmpty": "None",
+    "expandAllGroups": "Expand all groups",
+    "collapseAllGroups": "Collapse all groups",
+    "expandGroup": "Expand group",
+    "collapseGroup": "Collapse group",
+    "selection": {
+      "selectAll": "Select all",
+      "selectRow": "Select row",
+      "selectGroup": "Select all rows in the group",
+      "clear": "Clear selection",
+      "actions": "Actions"
+    },
+    "pagination": {
+      "firstPage": "First page",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
+      "lastPage": "Last page",
+      "pageOf": "{page, number} of {pagesCount, number}",
+      "totalItems": "{totalItems, plural, =0 {0 results} =1 {1 result} other {# results}}"
+    },
+    "filters": {
+      "title": "Filters",
+      "description": "Refine the results.",
+      "activeFields": "Active filters:",
+      "selectAll": "Select all",
+      "all": "All"
+    },
+    "search": {
+      "placeholder": "Search...",
+      "clear": "Clear"
+    }
+  },
   "User": {
     "labelPlural": "Users",
+    "displayName": {
+      "label": "Name"
+    },
     "email": {
       "label": "Email",
       "placeholder": "Your email address"
@@ -48,6 +127,46 @@
       "placeholder": "Password",
       "show": "Show password",
       "hide": "Hide password"
+    },
+    "role": {
+      "label": "Role",
+      "values": {
+        "superAdministrator": "Super administrator",
+        "associationAdministrator": "Association administrator"
+      }
+    },
+    "associations": {
+      "label": "Associations",
+      "all": "All associations"
+    },
+    "timezone": {
+      "label": "Time zone",
+      "description": "The platform and the emails show dates and times in this time zone.",
+      "updated": "The platform now shows dates and times in the {timezone} time zone."
+    },
+    "timezoneAutoDetected": {
+      "label": "Automatic time zone",
+      "description": "The platform follows the time zone of your browser."
+    },
+    "createdAt": {
+      "label": "Created on"
+    },
+    "lastConnection": {
+      "label": "Last connection",
+      "value": "{date, date, medium} at {date, time, short}{hasOperatingSystem, select, true { on <operatingSystem></operatingSystem>} other {}}{hasBrowser, select, true { with <browser></browser>} other {}}"
+    },
+    "updateRole": {
+      "ownAccount": "You cannot change your own role.",
+      "untouched": "Users who already hold this role do not change.",
+      "success": "Roles updated.",
+      "superAdministrator": {
+        "action": "Set as super administrator",
+        "description": "{count, plural, =1 {The selected user becomes a super administrator and loses their associations.} other {The # selected users become super administrators and lose their associations.}}"
+      },
+      "associationAdministrator": {
+        "action": "Set as association administrator",
+        "description": "{count, plural, =1 {The selected user becomes an association administrator, with no association.} other {The # selected users become association administrators, with no association.}}"
+      }
     },
     "signIn": {
       "forgotPassword": "Forgot password?",

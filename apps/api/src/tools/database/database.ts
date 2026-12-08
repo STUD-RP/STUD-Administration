@@ -53,6 +53,8 @@ export const database = new Kysely<Database>({
   },
 })
 
+export * from "./utils.ts"
+
 export const DATABASE_MIGRATIONS_PATH = fileURLToPath(new URL("./migrations", import.meta.url))
 
 export const databaseMigrator = new Migrator({
