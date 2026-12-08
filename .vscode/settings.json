@@ -17,6 +17,13 @@
   },
   "tailwindCSS.classFunctions": ["classNames"],
   "tailwindCSS.experimental.configFile": "./apps/web/src/styles.css",
+  "i18n-ally.localesPaths": ["./apps/web/src/i18n/translations/"],
+  "i18n-ally.keystyle": "nested",
+  "i18n-ally.sortKeys": false,
+  "i18n-ally.sourceLanguage": "fr-FR",
+  "i18n-ally.displayLanguage": "fr-FR",
+  "i18n-ally.enabledFrameworks": ["next-intl", "general"],
+  "i18n-ally.extract.autoDetect": true,
   "files.watcherExclude": {
     "**/routeTree.gen.ts": true
   },

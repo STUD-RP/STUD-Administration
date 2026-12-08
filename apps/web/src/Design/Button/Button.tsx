@@ -25,13 +25,15 @@ const Slottable: React.FC<SlottableProps> = (props) => {
   )
 }
 
-const BUTTON_VARIANTS = ["primary", "ghost", "link"] as const
+const BUTTON_VARIANTS = ["primary", "ghost", "link", "menu-item", "menu-item-active"] as const
 type ButtonVariant = (typeof BUTTON_VARIANTS)[number]
 
 const RIPPLE_COLORS = {
   primary: "rgba(255, 255, 255, 0.3)",
   ghost: "rgba(193, 0, 42, 0.15)",
   link: null,
+  "menu-item": "rgba(193, 0, 42, 0.15)",
+  "menu-item-active": "rgba(193, 0, 42, 0.15)",
 } as const satisfies Record<ButtonVariant, string | null>
 
 export interface ButtonProps extends React.ComponentProps<"button"> {
@@ -64,6 +66,10 @@ export const Button: React.FC<ButtonProps> = (props) => {
             variant === "primary",
           "rounded-lg px-2 py-1 text-content-body hover:bg-background-gray": variant === "ghost",
           "text-primary underline underline-offset-3 hover:text-primary-strong": variant === "link",
+          "w-full justify-start rounded-xl px-3 py-1.5 text-left text-content-body hover:bg-background-tint hover:text-primary":
+            variant === "menu-item",
+          "w-full justify-start rounded-xl bg-primary/10 px-3 py-1.5 text-left text-primary":
+            variant === "menu-item-active",
         },
         className,
       )}

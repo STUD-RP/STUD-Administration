@@ -6,7 +6,10 @@
   "actions": {
     "back": "Retour",
     "signIn": "Se connecter",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "openSidebar": "Ouvrir le menu latéral",
+    "closeSidebar": "Fermer le menu latéral",
+    "sidebar": "Menu latéral"
   },
   "errors": {
     "invalid": "Vérifiez ce champ.",
@@ -35,7 +38,7 @@
     "year": "{amount, plural, one {# an} other {# ans}}"
   },
   "User": {
-    "greeting": "Bonjour, {displayName}",
+    "labelPlural": "Utilisateurs",
     "email": {
       "label": "E-mail",
       "placeholder": "Votre adresse e-mail"

@@ -20,6 +20,7 @@ import {
 } from "../i18n/i18n.ts"
 import { getI18nMessagesURL, importI18nMessages } from "../i18n/i18nMessagesImport.ts"
 import { TimezoneAutoDetect } from "../i18n/TimezoneAutoDetect.tsx"
+import type { NavigationItemKey } from "../Layout/HeaderSidebar/useNavigation.tsx"
 import stylesCss from "../styles.css?url"
 
 interface RootDocumentProps extends React.PropsWithChildren {}
@@ -74,6 +75,7 @@ const RootDocument = (props: RootDocumentProps): React.ReactNode => {
 
 export interface RouterContext {
   queryClient: QueryClient
+  sidebarActiveKey: NavigationItemKey | null
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
