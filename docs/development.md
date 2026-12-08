@@ -61,7 +61,7 @@ bun run dev
 | Name        | Email                     |
 | ----------- | ------------------------- |
 | Théo LUDWIG | `contact@theoludwig.fr`   |
-| Mina TOUMA  | `mina.touma@example.com`  |
+| Mina TOUAMA  | `mina.touama@example.com`  |
 | Aude BRUANT | `aude.bruant@example.com` |
 
 ### Database
