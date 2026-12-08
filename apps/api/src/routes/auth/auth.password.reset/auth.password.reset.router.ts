@@ -5,13 +5,14 @@ import { publicProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
 
 export const authPasswordResetRouter = publicProcedure.auth.password.reset.handler(
-  async ({ input }) => {
+  async ({ input, context }) => {
     const { token, password } = input.body
+    const { now } = context
 
     const user = await database
       .selectFrom("User")
-      .select(["User.id", "User.email", "User.temporaryTokenExpirationDate"])
-      .where("User.temporaryToken", "=", token)
+      .select(["User.id", "User.email", "User.passwordResetTokenExpirationDate"])
+      .where("User.passwordResetToken", "=", token)
       .executeTakeFirst()
     if (user == null) {
       throw new ORPCError("BAD_REQUEST", {
@@ -20,8 +21,8 @@ export const authPasswordResetRouter = publicProcedure.auth.password.reset.handl
     }
 
     const isValid =
-      user.temporaryTokenExpirationDate != null &&
-      user.temporaryTokenExpirationDate.getTime() > Date.now()
+      user.passwordResetTokenExpirationDate != null &&
+      user.passwordResetTokenExpirationDate.getTime() > now.getTime()
     if (!isValid) {
       throw new ORPCError("BAD_REQUEST", {
         message: "The password reset token is expired.",
@@ -30,14 +31,22 @@ export const authPasswordResetRouter = publicProcedure.auth.password.reset.handl
 
     const passwordHashed = await passwordHash(password)
     await database.transaction().execute(async (transaction) => {
-      await transaction
+      const resetUser = await transaction
         .updateTable("User")
         .set({
-          temporaryToken: null,
-          temporaryTokenExpirationDate: null,
+          passwordResetToken: null,
+          passwordResetTokenExpirationDate: null,
         })
-        .where("id", "=", user.id)
-        .executeTakeFirstOrThrow()
+        .where("User.id", "=", user.id)
+        .where("User.passwordResetToken", "=", token)
+        .where("User.passwordResetTokenExpirationDate", ">", now)
+        .returning("User.id")
+        .executeTakeFirst()
+      if (resetUser == null) {
+        throw new ORPCError("BAD_REQUEST", {
+          message: "The password reset token is invalid.",
+        })
+      }
       await transaction
         .insertInto("UserAccount")
         .values({
@@ -51,7 +60,7 @@ export const authPasswordResetRouter = publicProcedure.auth.password.reset.handl
             information: passwordHashed,
           })
         })
-        .executeTakeFirstOrThrow()
+        .executeTakeFirst()
       await transaction
         .deleteFrom("UserAccountSession")
         .where("userAccountId", "in", (expression) => {

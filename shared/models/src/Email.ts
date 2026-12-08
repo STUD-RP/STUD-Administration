@@ -28,13 +28,13 @@ export const EMAILS_INPUTS = {
   AuthEmailVerify: EmailInputBaseZodObject.extend({
     apiURL: WebURLZod,
     email: EmailZod,
-    temporaryToken: EntityZod.id,
-    temporaryTokenExpirationDate: z.coerce.date<Date>(),
+    emailPendingToken: EntityZod.id,
+    emailPendingTokenExpirationDate: z.coerce.date<Date>(),
   }),
   AuthPasswordReset: EmailInputBaseZodObject.extend({
     userDisplayName: UserZod.displayName,
-    temporaryToken: EntityZod.id,
-    temporaryTokenExpirationDate: z.coerce.date<Date>(),
+    passwordResetToken: EntityZod.id,
+    passwordResetTokenExpirationDate: z.coerce.date<Date>(),
     durationAmount: z.coerce.number<number>().int().positive(),
     durationUnit: DurationUnitZod,
   }),

@@ -35,6 +35,18 @@ export interface TypeAliasDeclarationNode extends AstNode {
   type: "TSTypeAliasDeclaration"
   id: IdentifierNode
   typeAnnotation: AstNode
+  typeParameters?: AstNode | null
+}
+
+export interface IndexedAccessTypeNode extends AstNode {
+  type: "TSIndexedAccessType"
+  objectType: AstNode
+  indexType: AstNode
+}
+
+export interface LiteralTypeNode extends AstNode {
+  type: "TSLiteralType"
+  literal: AstNode
 }
 
 export interface LiteralNode extends AstNode {
@@ -86,6 +98,7 @@ export interface BinaryExpressionNode extends AstNode {
 
 export interface ArrowFunctionExpressionNode extends AstNode {
   type: "ArrowFunctionExpression"
+  async: boolean
   params: AstNode[]
   body: AstNode
 }
@@ -93,6 +106,13 @@ export interface ArrowFunctionExpressionNode extends AstNode {
 export interface FunctionDeclarationNode extends AstNode {
   type: "FunctionDeclaration"
   id: IdentifierNode | null
+}
+
+export interface FunctionNode extends AstNode {
+  type: "ArrowFunctionExpression" | "FunctionExpression" | "FunctionDeclaration"
+  id?: IdentifierNode | null
+  params: AstNode[]
+  body: AstNode | null
 }
 
 export interface VariableDeclaratorNode extends AstNode {
@@ -121,6 +141,47 @@ export interface JSXOpeningElementNode extends AstNode {
   type: "JSXOpeningElement"
   name: AstNode
   attributes: AstNode[]
+}
+
+export interface JSXElementNode extends AstNode {
+  type: "JSXElement"
+  openingElement: JSXOpeningElementNode
+}
+
+export interface JSXMemberExpressionNode extends AstNode {
+  type: "JSXMemberExpression"
+  object: AstNode
+  property: JSXIdentifierNode
+}
+
+export interface JSXSpreadAttributeNode extends AstNode {
+  type: "JSXSpreadAttribute"
+  argument: AstNode
+}
+
+export interface BlockStatementNode extends AstNode {
+  type: "BlockStatement"
+  body: AstNode[]
+}
+
+export interface ReturnStatementNode extends AstNode {
+  type: "ReturnStatement"
+  argument: AstNode | null
+}
+
+export interface VariableDeclarationNode extends AstNode {
+  type: "VariableDeclaration"
+  declarations: VariableDeclaratorNode[]
+}
+
+export interface ObjectPatternNode extends AstNode {
+  type: "ObjectPattern"
+  properties: AstNode[]
+}
+
+export interface RestElementNode extends AstNode {
+  type: "RestElement"
+  argument: AstNode
 }
 
 export interface PropertySignatureNode extends AstNode {
@@ -161,6 +222,7 @@ export interface ExportAllDeclarationNode extends AstNode {
 }
 
 interface AstNodeByType {
+  ArrowFunctionExpression: ArrowFunctionExpressionNode
   BinaryExpression: BinaryExpressionNode
   CallExpression: CallExpressionNode
   ExportAllDeclaration: ExportAllDeclarationNode
@@ -237,6 +299,14 @@ export const isTypeReference = (node: AstNode): node is TypeReferenceNode => {
   return node.type === "TSTypeReference"
 }
 
+export const isIndexedAccessType = (node: AstNode): node is IndexedAccessTypeNode => {
+  return node.type === "TSIndexedAccessType"
+}
+
+export const isLiteralType = (node: AstNode): node is LiteralTypeNode => {
+  return node.type === "TSLiteralType"
+}
+
 export const isTypeQuery = (node: AstNode): node is TypeQueryNode => {
   return node.type === "TSTypeQuery"
 }
@@ -257,6 +327,14 @@ export const isFunctionExpression = (node: AstNode): boolean => {
   return node.type === "FunctionExpression"
 }
 
+export const isFunction = (node: AstNode): node is FunctionNode => {
+  return (
+    node.type === "ArrowFunctionExpression" ||
+    node.type === "FunctionExpression" ||
+    node.type === "FunctionDeclaration"
+  )
+}
+
 export const isVariableDeclarator = (node: AstNode): node is VariableDeclaratorNode => {
   return node.type === "VariableDeclarator"
 }
@@ -267,6 +345,38 @@ export const isJSXExpressionContainer = (node: AstNode): node is JSXExpressionCo
 
 export const isJSXAttribute = (node: AstNode): node is JSXAttributeNode => {
   return node.type === "JSXAttribute"
+}
+
+export const isJSXElement = (node: AstNode): node is JSXElementNode => {
+  return node.type === "JSXElement"
+}
+
+export const isJSXMemberExpression = (node: AstNode): node is JSXMemberExpressionNode => {
+  return node.type === "JSXMemberExpression"
+}
+
+export const isJSXSpreadAttribute = (node: AstNode): node is JSXSpreadAttributeNode => {
+  return node.type === "JSXSpreadAttribute"
+}
+
+export const isReturnStatement = (node: AstNode): node is ReturnStatementNode => {
+  return node.type === "ReturnStatement"
+}
+
+export const isBlockStatement = (node: AstNode): node is BlockStatementNode => {
+  return node.type === "BlockStatement"
+}
+
+export const isVariableDeclaration = (node: AstNode): node is VariableDeclarationNode => {
+  return node.type === "VariableDeclaration"
+}
+
+export const isObjectPattern = (node: AstNode): node is ObjectPatternNode => {
+  return node.type === "ObjectPattern"
+}
+
+export const isRestElement = (node: AstNode): node is RestElementNode => {
+  return node.type === "RestElement"
 }
 
 export const isUnionType = (node: AstNode): node is UnionTypeNode => {

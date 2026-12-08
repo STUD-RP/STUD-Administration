@@ -9,6 +9,17 @@ export const EntityZod = {
 export const EntityZodObject = z.object(EntityZod)
 export type Entity = z.infer<typeof EntityZodObject>
 
+export const StringEmptyToNullZod = z.codec(z.literal(""), z.null(), {
+  decode: () => {
+    return null
+  },
+  encode: (): "" => {
+    return ""
+  },
+})
+
+export const BooleanZod = z.union([z.boolean(), z.stringbool()])
+
 export const EMAIL_MAX_LENGTH = 255
 export const EmailZod = z.email().trim().max(EMAIL_MAX_LENGTH).toLowerCase()
 export type Email = z.infer<typeof EmailZod>

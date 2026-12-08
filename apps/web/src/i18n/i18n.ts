@@ -1,4 +1,4 @@
-import type { I18nLocale } from "@repo/models/I18n"
+import type { I18nLocale, Timezone } from "@repo/models/I18n"
 import {
   I18N_LOCALE_DEFAULT,
   TIMEZONE_DEFAULT,
@@ -11,7 +11,12 @@ import type { IntlConfig, Messages } from "use-intl"
 import { createTranslator } from "use-intl"
 import defaultMessages from "./translations/fr-FR.json"
 
-export type I18nConfig = OmitStrict<IntlConfig, "getMessageFallback" | "onError" | "messages">
+export type I18nConfig = OmitStrict<
+  IntlConfig,
+  "getMessageFallback" | "onError" | "messages" | "timeZone"
+> & {
+  timeZone: Timezone
+}
 
 export type IntlConfigSerializable = I18nConfig & {
   messages: Messages
@@ -28,6 +33,10 @@ const INTL_FORMATS: I18nConfig["formats"] = {
 
 export interface I18nState extends I18nConfig {
   timezoneAutoDetected: boolean
+  /**
+   * Whether `timeZone` is the zone the account already holds, even under another name. Always `true` without an account.
+   */
+  timezoneSaved: boolean
 }
 
 export const I18N_STATE_FALLBACK: I18nState = {
@@ -35,6 +44,7 @@ export const I18N_STATE_FALLBACK: I18nState = {
   timeZone: TIMEZONE_DEFAULT,
   formats: INTL_FORMATS,
   timezoneAutoDetected: true,
+  timezoneSaved: true,
 }
 
 export type ImportI18nMessages = (i18nLocale: I18nLocale) => Promise<Messages>

@@ -1,14 +1,17 @@
 import { QueueManager } from "@boringnode/queue"
 import { call, ORPCError } from "@orpc/server"
+import { EMAIL_VERIFICATION_TOKEN_DURATION } from "@repo/models/AuthUser"
 import type { EmailInput } from "@repo/models/Email"
+import { I18N_LOCALE_DEFAULT, TIMEZONE_DEFAULT } from "@repo/models/I18n"
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import type { ApiInputs } from "../../../_test/utils.ts"
 import {
   createAuthTest,
-  expireUserTemporaryToken,
   getTestContext,
-  getUserTemporaryToken,
+  getTestContextAfter,
+  getUserEmailPendingToken,
+  getUserPasswordResetToken,
 } from "../../../_test/utils.ts"
 import { SendEmailJob } from "../../../jobs/SendEmailJob.ts"
 import { apiRouter } from "../../router.ts"
@@ -144,7 +147,7 @@ describe("auth.email.verify", () => {
       { context: getTestContext({ authorization: alice.authorization }) },
     )
     const input: ApiInputs["auth"]["email"]["verify"] = {
-      query: { token: await getUserTemporaryToken(alice.userId) },
+      query: { token: await getUserEmailPendingToken(alice.userId) },
     }
     const context = getTestContext()
 
@@ -174,11 +177,10 @@ describe("auth.email.verify", () => {
       { body: { email: "alice-new@example.com" }, headers: { authorization: alice.authorization } },
       { context: getTestContext({ authorization: alice.authorization }) },
     )
-    await expireUserTemporaryToken(alice.userId)
     const input: ApiInputs["auth"]["email"]["verify"] = {
-      query: { token: await getUserTemporaryToken(alice.userId) },
+      query: { token: await getUserEmailPendingToken(alice.userId) },
     }
-    const context = getTestContext()
+    const context = getTestContextAfter(EMAIL_VERIFICATION_TOKEN_DURATION)
 
     // Act - When
     const output = call(apiRouter.auth.email.verify, input, { context })
@@ -188,5 +190,71 @@ describe("auth.email.verify", () => {
       message: "The email verification token is expired.",
     })
     await assert.rejects(output, expected)
+  })
+
+  it("should never verify the pending email with a password reset token", async () => {
+    // Arrange - Given
+    const alice = await createAuthTest()
+    await call(
+      apiRouter.auth.email.update,
+      { body: { email: "not-owned@example.com" }, headers: { authorization: alice.authorization } },
+      { context: getTestContext({ authorization: alice.authorization }) },
+    )
+    await call(
+      apiRouter.auth.password.forgot,
+      { body: { email: alice.email, i18nLocale: I18N_LOCALE_DEFAULT, timezone: TIMEZONE_DEFAULT } },
+      { context: getTestContext() },
+    )
+    const input: ApiInputs["auth"]["email"]["verify"] = {
+      query: { token: await getUserPasswordResetToken(alice.userId) },
+    }
+    const context = getTestContext()
+
+    // Act - When
+    const output = call(apiRouter.auth.email.verify, input, { context })
+
+    // Assert - Then
+    const expected = new ORPCError("BAD_REQUEST", {
+      message: "The email verification token is invalid.",
+    })
+    await assert.rejects(output, expected)
+    const auth = await call(
+      apiRouter.auth.get,
+      { headers: { authorization: alice.authorization } },
+      { context: getTestContext({ authorization: alice.authorization }) },
+    )
+    assert.strictEqual(auth.user.email, alice.email)
+  })
+
+  it("should still verify the pending email after a password reset is requested", async () => {
+    // Arrange - Given
+    const alice = await createAuthTest()
+    const newEmail = "alice-new@example.com"
+    await call(
+      apiRouter.auth.email.update,
+      { body: { email: newEmail }, headers: { authorization: alice.authorization } },
+      { context: getTestContext({ authorization: alice.authorization }) },
+    )
+    await call(
+      apiRouter.auth.password.forgot,
+      { body: { email: alice.email, i18nLocale: I18N_LOCALE_DEFAULT, timezone: TIMEZONE_DEFAULT } },
+      { context: getTestContext() },
+    )
+    const input: ApiInputs["auth"]["email"]["verify"] = {
+      query: { token: await getUserEmailPendingToken(alice.userId) },
+    }
+
+    // Act - When
+    await call(apiRouter.auth.email.verify, input, { context: getTestContext() })
+
+    // Assert - Then
+    const auth = await call(
+      apiRouter.auth.get,
+      { headers: { authorization: alice.authorization } },
+      { context: getTestContext({ authorization: alice.authorization }) },
+    )
+    const output = auth.user.email
+    const expected = newEmail
+    assert.strictEqual(output, expected)
   })
 })

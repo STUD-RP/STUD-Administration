@@ -1,5 +1,6 @@
 import type { I18nLocale } from "@repo/models/I18n"
 import { createIsomorphicFn } from "@tanstack/react-start"
+import ky from "ky"
 import type { Messages } from "use-intl"
 import type { ImportI18nMessages } from "./i18n.ts"
 import { importBundledI18nMessages } from "./i18n.ts"
@@ -24,11 +25,7 @@ export const importI18nMessages: ImportI18nMessages = createIsomorphicFn()
   .client(async (i18nLocale: I18nLocale): Promise<Messages> => {
     const i18nMessagesURL = getI18nMessagesURL(i18nLocale)
     if (i18nMessagesURL != null) {
-      const response = await fetch(i18nMessagesURL)
-      if (!response.ok) {
-        throw new Error(`Failed to fetch the "${i18nLocale}" messages (HTTP ${response.status}).`)
-      }
-      return (await response.json()) as Messages
+      return await ky.get(i18nMessagesURL).json<Messages>()
     }
     if (import.meta.env.DEV) {
       return await importBundledI18nMessages(i18nLocale)

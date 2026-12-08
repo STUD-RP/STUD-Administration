@@ -95,3 +95,38 @@ Invalid.test("should show each error message once", async ({ canvas }) => {
   const expected = "Invalid email."
   await expect(output).toBe(expected)
 })
+
+export const ReadOnlyInput = meta.story({
+  render: () => {
+    return (
+      <div className="flex w-72 flex-col gap-4">
+        <FormField>
+          <FormFieldLabel htmlFor="editable">Editable</FormFieldLabel>
+          <FormInput id="editable" defaultValue="Bureau des étudiants" />
+        </FormField>
+        <FormField>
+          <FormFieldLabel htmlFor="read-only">Read-only</FormFieldLabel>
+          <FormInput id="read-only" defaultValue="Bureau des étudiants" readOnly />
+        </FormField>
+      </div>
+    )
+  },
+})
+ReadOnlyInput.test(
+  "should show a darker dashed border when read-only, keeping the background and text color of an editable input",
+  async ({ canvas }) => {
+    // Arrange - Given
+    const editableInput = await canvas.findByRole("textbox", { name: "Editable" })
+    const readOnlyInput = await canvas.findByRole("textbox", { name: "Read-only" })
+
+    // Act - When
+    const output = getComputedStyle(readOnlyInput)
+
+    // Assert - Then
+    const editable = getComputedStyle(editableInput)
+    await expect(output.borderStyle).toBe("dashed")
+    await expect(output.borderColor).not.toBe(editable.borderColor)
+    await expect(output.backgroundColor).toBe(editable.backgroundColor)
+    await expect(output.color).toBe(editable.color)
+  },
+)

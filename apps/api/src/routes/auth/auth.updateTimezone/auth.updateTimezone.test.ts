@@ -46,4 +46,30 @@ describe("auth.updateTimezone", () => {
       expected,
     )
   })
+
+  it("should store, and return, the listed name of a timezone sent under a legacy name", async () => {
+    // Arrange - Given
+    const alice = await createAuthTest()
+    const input: ApiInputs["auth"]["updateTimezone"] = {
+      body: { timezone: "America/Indianapolis", timezoneAutoDetected: true },
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    const updateOutput = await call(apiRouter.auth.updateTimezone, input, { context })
+    const getOutput = await call(
+      apiRouter.auth.get,
+      { headers: { authorization: alice.authorization } },
+      { context },
+    )
+
+    // Assert - Then
+    const output = { returned: updateOutput.timezone, stored: getOutput.user.timezone }
+    const expected = {
+      returned: "America/Indiana/Indianapolis",
+      stored: "America/Indiana/Indianapolis",
+    }
+    assert.deepEqual(output, expected)
+  })
 })

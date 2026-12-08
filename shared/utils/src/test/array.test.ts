@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
-import { chunk, deduplicate, getHasCommonValue } from "../array.ts"
+import { chunk, deduplicate, deduplicateBy, getHasCommonValue } from "../array.ts"
 
 describe("array", () => {
   describe("chunk", () => {
@@ -77,6 +77,29 @@ describe("array", () => {
 
       // Assert - Then
       const expected: string[] = []
+      assert.deepStrictEqual(output, expected)
+    })
+  })
+
+  describe("deduplicateBy", () => {
+    it("should keep the first value of each key, in the order of their first occurrence", () => {
+      // Arrange - Given
+      const input = [
+        { slug: "rust", position: 0 },
+        { slug: "ark-ascended", position: 1 },
+        { slug: "rust", position: 2 },
+      ]
+
+      // Act - When
+      const output = deduplicateBy(input, (value) => {
+        return value.slug
+      })
+
+      // Assert - Then
+      const expected = [
+        { slug: "rust", position: 0 },
+        { slug: "ark-ascended", position: 1 },
+      ]
       assert.deepStrictEqual(output, expected)
     })
   })

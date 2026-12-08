@@ -7,7 +7,7 @@ import { publicProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
 
 export const authPasswordForgotRouter = publicProcedure.auth.password.forgot.handler(
-  async ({ input }) => {
+  async ({ input, context }) => {
     const { email, i18nLocale, timezone } = input.body
 
     const user = await database
@@ -24,27 +24,32 @@ export const authPasswordForgotRouter = publicProcedure.auth.password.forgot.han
       return
     }
 
-    const temporaryToken = crypto.randomUUIDv7()
-    const temporaryTokenExpirationDate = calculateDate({
-      date: new Date(),
+    const passwordResetToken = crypto.randomUUIDv7()
+    const passwordResetTokenExpirationDate = calculateDate({
+      date: new Date(context.now),
       duration: PASSWORD_RESET_TOKEN_DURATION,
     })
-    await database
+    const resetUser = await database
       .updateTable("User")
       .set({
-        temporaryToken,
-        temporaryTokenExpirationDate,
+        passwordResetToken,
+        passwordResetTokenExpirationDate,
       })
-      .where("id", "=", user.id)
-      .executeTakeFirstOrThrow()
+      .where("User.id", "=", user.id)
+      .where("User.email", "=", email)
+      .returning("User.id")
+      .executeTakeFirst()
+    if (resetUser == null) {
+      return
+    }
 
     await SendEmailJob.dispatch({
       type: "AuthPasswordReset",
       input: {
         ...emailBase({ i18nLocale, timezone }),
         userDisplayName: user.displayName,
-        temporaryToken,
-        temporaryTokenExpirationDate,
+        passwordResetToken,
+        passwordResetTokenExpirationDate,
         durationAmount: PASSWORD_RESET_TOKEN_DURATION.amount,
         durationUnit: PASSWORD_RESET_TOKEN_DURATION.unit,
       },

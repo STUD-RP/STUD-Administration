@@ -5,6 +5,7 @@ import {
   I18N_LOCALES,
   TimezoneZod,
   getTimezoneLabel,
+  getTimezoneListed,
   hasI18nLocale,
   hasTimezone,
   priceConverter,
@@ -92,16 +93,32 @@ describe("I18n", () => {
       assert.deepEqual(output, expected)
     })
 
-    it("should return false for a timezone with non-canonical casing", () => {
+    it("should return false for an offset, which no listed name stands for", () => {
       // Arrange - Given
-      const input = "europe/paris"
+      const input = ["+01:00", "-05:00", "+0100", "+01"]
 
       // Act - When
-      const output = hasTimezone(input)
+      const output = input.map((timezone) => {
+        return hasTimezone(timezone)
+      })
 
       // Assert - Then
-      const expected = false
-      assert.strictEqual(output, expected)
+      const expected = [false, false, false, false]
+      assert.deepEqual(output, expected)
+    })
+
+    it("should return false for a timezone with non-canonical casing", () => {
+      // Arrange - Given
+      const input = ["europe/paris", "asia/kolkata", "asia/calcutta", "us/pacific", "gmt"]
+
+      // Act - When
+      const output = input.map((timezone) => {
+        return hasTimezone(timezone)
+      })
+
+      // Assert - Then
+      const expected = [false, false, false, false, false]
+      assert.deepEqual(output, expected)
     })
   })
 
@@ -128,6 +145,58 @@ describe("I18n", () => {
       // Assert - Then
       const expected = false
       assert.strictEqual(output.success, expected)
+    })
+  })
+
+  describe("getTimezoneListed", () => {
+    it("should return the listed name of the zone a legacy name stands for", () => {
+      // Arrange - Given
+      const input = ["America/Indianapolis", "Asia/Calcutta", "Europe/Kiev"]
+
+      // Act - When
+      const output = input.map((timezone) => {
+        return getTimezoneListed(timezone)
+      })
+
+      // Assert - Then
+      const expected = ["America/Indiana/Indianapolis", "Asia/Kolkata", "Europe/Kyiv"]
+      assert.deepEqual(output, expected)
+    })
+
+    it("should return a listed name unchanged", () => {
+      // Arrange - Given
+      const input = "Europe/Paris"
+
+      // Act - When
+      const output = getTimezoneListed(input)
+
+      // Assert - Then
+      const expected = "Europe/Paris"
+      assert.strictEqual(output, expected)
+    })
+
+    it("should return null for a name that stands for no zone", () => {
+      // Arrange - Given
+      const input = "Mars/Olympus"
+
+      // Act - When
+      const output = getTimezoneListed(input)
+
+      // Assert - Then
+      const expected = null
+      assert.strictEqual(output, expected)
+    })
+
+    it("should return null for an offset, which no listed name stands for", () => {
+      // Arrange - Given
+      const input = "+01:00"
+
+      // Act - When
+      const output = getTimezoneListed(input)
+
+      // Assert - Then
+      const expected = null
+      assert.strictEqual(output, expected)
     })
   })
 

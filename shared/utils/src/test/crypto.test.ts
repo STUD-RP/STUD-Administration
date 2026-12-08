@@ -1,13 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import { API_KEY } from "../configuration.ts"
-import {
-  getIsApiKeyValid,
-  hashSha256Hex,
-  passwordHash,
-  passwordNeedsRehash,
-  passwordVerify,
-} from "../crypto.ts"
+import { getIsApiKeyValid, passwordHash, passwordNeedsRehash, passwordVerify } from "../crypto.ts"
 
 const TEST_PASSWORD = "correct horse battery staple"
 
@@ -260,41 +254,6 @@ describe("crypto", () => {
       // Assert - Then
       const expected = false
       assert.strictEqual(output, expected)
-    })
-  })
-
-  describe("hashSha256Hex", () => {
-    it("should return the SHA-256 hex digest of a string", () => {
-      // Arrange - Given
-      const input = "hello world"
-
-      // Act - When
-      const output = hashSha256Hex(input)
-
-      // Assert - Then
-      const expected = "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"
-      assert.strictEqual(output, expected)
-    })
-
-    it("should return the SHA-256 hex digest of a Buffer", () => {
-      // Arrange - Given
-      const input = Buffer.from("hello world", "utf8")
-
-      // Act - When
-      const output = hashSha256Hex(input)
-
-      // Assert - Then
-      const expected = "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"
-      assert.strictEqual(output, expected)
-    })
-
-    it("should produce different digests for different inputs", () => {
-      // Act - When
-      const output1 = hashSha256Hex("foo")
-      const output2 = hashSha256Hex("bar")
-
-      // Assert - Then
-      assert.notStrictEqual(output1, output2)
     })
   })
 

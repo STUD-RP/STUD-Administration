@@ -3,8 +3,8 @@ import type { Duration } from "@repo/utils/date"
 import { calculateSecondsFromDuration } from "@repo/utils/date"
 import { capitalize } from "@repo/utils/string"
 import * as z from "zod"
-import { EmailZod, EntityZod } from "./Entity.ts"
-import { I18nLocaleZod, TimezoneZod } from "./I18n.ts"
+import { BooleanZod, EmailZod, EntityZod, StringEmptyToNullZod } from "./Entity.ts"
+import { I18nLocaleZod, TimezoneListedZod, TimezoneZod } from "./I18n.ts"
 
 export const ROUTE_AUTH_WEB_CALLBACK = "/api/auth/callback"
 export const ROUTE_AUTH_WEB_SIGN_IN = "/auth/sign-in"
@@ -70,34 +70,31 @@ export const UserZod = {
     .trim()
     .min(USER_DISPLAY_NAME_MIN_LENGTH)
     .max(USER_DISPLAY_NAME_MAX_LENGTH)
-    .transform((value) => {
-      return capitalize(value)
-    }),
-  email: z
-    .union([
-      z.literal("").transform(() => {
-        return null
-      }),
-      EmailZod,
-    ])
-    .nullish(),
-  emailPending: z
-    .union([
-      z.literal("").transform(() => {
-        return null
-      }),
-      EmailZod,
-    ])
-    .nullish(),
-  temporaryToken: EntityZod.id.nullish(),
-  temporaryTokenExpirationDate: z.coerce.date<Date>().nullish(),
+    .overwrite(capitalize),
+  email: z.union([StringEmptyToNullZod, EmailZod]).nullish(),
+  emailPending: z.union([StringEmptyToNullZod, EmailZod]).nullish(),
+  emailPendingToken: EntityZod.id.nullish(),
+  emailPendingTokenExpirationDate: z.coerce.date<Date>().nullish(),
+  passwordResetToken: EntityZod.id.nullish(),
+  passwordResetTokenExpirationDate: z.coerce.date<Date>().nullish(),
   i18nLocale: I18nLocaleZod,
   timezone: TimezoneZod,
-  timezoneAutoDetected: z.coerce.boolean<boolean>(),
+  timezoneAutoDetected: BooleanZod,
   createdAt: z.coerce.date<Date>(),
 }
 export const UserZodObject = z.object(UserZod)
 export type User = z.infer<typeof UserZodObject>
+
+/**
+ * A new email ends every flow whose link went to the previous mailbox: the pending email verification and the password reset.
+ */
+export const USER_EMAIL_CHANGE_STATE_CLEARED = {
+  emailPending: null,
+  emailPendingToken: null,
+  emailPendingTokenExpirationDate: null,
+  passwordResetToken: null,
+  passwordResetTokenExpirationDate: null,
+} as const satisfies Partial<User>
 
 export const UserInfoZodObject = z.object({
   id: UserZod.id,
@@ -167,7 +164,7 @@ export const UserSignInClassicZodObject = z.object({
   password: PasswordZod,
   callback: CallbackZod,
   i18nLocale: I18nLocaleZod,
-  timezone: TimezoneZod,
+  timezone: TimezoneListedZod,
 })
 export type UserSignInClassic = z.infer<typeof UserSignInClassicZodObject>
 

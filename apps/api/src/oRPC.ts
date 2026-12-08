@@ -8,7 +8,9 @@ import { apiContract } from "./routes/contract.ts"
 import type { GetAuthOutput } from "./domain/AuthUser/getAuth.ts"
 import { getAuth } from "./domain/AuthUser/getAuth.ts"
 
-export interface ORPCContext extends RequestHeadersPluginContext, ResponseHeadersPluginContext {}
+export interface ORPCContext extends RequestHeadersPluginContext, ResponseHeadersPluginContext {
+  now: Date
+}
 
 export const baseProcedure = implement(apiContract).$context<ORPCContext>()
 

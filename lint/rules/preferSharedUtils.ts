@@ -1,20 +1,34 @@
-import type { AstNode, BinaryExpressionNode, CallExpressionNode, Rule } from "../types.ts"
+import type {
+  ArrowFunctionExpressionNode,
+  AstNode,
+  BinaryExpressionNode,
+  CallExpressionNode,
+  FunctionNode,
+  NewExpressionNode,
+  Rule,
+} from "../types.ts"
 import {
   isArrayExpression,
   isBinaryExpression,
+  isBlockStatement,
   isCallExpression,
+  isFunction,
   isIdentifier,
   isLiteral,
   isMemberExpression,
+  isReturnStatement,
   isSpreadElement,
 } from "../types.ts"
 
 type PreferSharedUtilsMessageId =
+  | "calculateDate"
+  | "calculateSum"
   | "capitalize"
   | "clamp"
   | "deduplicate"
   | "duration"
   | "endOfDay"
+  | "noop"
   | "toDateOnlyKey"
 
 const DURATION_FACTORS = new Set([24, 60, 1_000, 3_600, 86_400])
@@ -121,6 +135,76 @@ const getIsClamp = (node: CallExpressionNode): boolean => {
   )
 }
 
+const getReturnedExpression = (callback: FunctionNode): AstNode | null => {
+  const { body } = callback
+  if (body == null || !isBlockStatement(body)) {
+    return body
+  }
+  const [statement] = body.body
+  if (body.body.length !== 1 || statement == null || !isReturnStatement(statement)) {
+    return null
+  }
+  return statement.argument
+}
+
+const getIsSum = (node: CallExpressionNode): boolean => {
+  const [callback, initialValue] = node.arguments
+  if (
+    getMethodName(node) !== "reduce" ||
+    callback == null ||
+    !isFunction(callback) ||
+    getNumberLiteralValue(initialValue) !== 0
+  ) {
+    return false
+  }
+  const [accumulator] = callback.params
+  const returnedExpression = getReturnedExpression(callback)
+  if (
+    accumulator == null ||
+    !isIdentifier(accumulator) ||
+    returnedExpression == null ||
+    !isBinaryExpression(returnedExpression) ||
+    returnedExpression.operator !== "+"
+  ) {
+    return false
+  }
+  return [returnedExpression.left, returnedExpression.right].some((operand) => {
+    return isIdentifier(operand) && operand.name === accumulator.name
+  })
+}
+
+const getIsNoop = (node: ArrowFunctionExpressionNode): boolean => {
+  return (
+    !node.async &&
+    node.params.length === 0 &&
+    isBlockStatement(node.body) &&
+    node.body.body.length === 0
+  )
+}
+
+const isMillisecondsFromDurationCall = (node: AstNode): boolean => {
+  return (
+    isCallExpression(node) &&
+    isIdentifier(node.callee) &&
+    node.callee.name === "calculateMillisecondsFromDuration"
+  )
+}
+
+const getIsDateShiftedByDuration = (node: NewExpressionNode): boolean => {
+  const [argument] = node.arguments
+  if (
+    !isIdentifier(node.callee) ||
+    node.callee.name !== "Date" ||
+    node.arguments.length !== 1 ||
+    argument == null ||
+    !isBinaryExpression(argument) ||
+    (argument.operator !== "+" && argument.operator !== "-")
+  ) {
+    return false
+  }
+  return !isBinaryExpression(argument.left) && isMillisecondsFromDurationCall(argument.right)
+}
+
 const getCallMessageId = (node: CallExpressionNode): PreferSharedUtilsMessageId | null => {
   const methodName = getMethodName(node)
   const receiver = getMethodReceiver(node)
@@ -139,6 +223,9 @@ const getCallMessageId = (node: CallExpressionNode): PreferSharedUtilsMessageId 
   if (getIsClamp(node)) {
     return "clamp"
   }
+  if (getIsSum(node)) {
+    return "calculateSum"
+  }
   return null
 }
 
@@ -147,19 +234,32 @@ export const preferSharedUtils: Rule<PreferSharedUtilsMessageId> = {
     type: "suggestion",
     docs: { description: "Shared helpers replace their hand-written equivalents." },
     messages: {
+      calculateDate:
+        "Use `calculateDate` from `@repo/utils/date` on a copy of the date, instead of adding milliseconds from a duration.",
+      calculateSum:
+        "Use `calculateSum` from `@repo/utils/math`, mapping each item to its number first.",
       capitalize: "Use `capitalize` from `@repo/utils/string`.",
       clamp: "Use `clamp` from `@repo/utils/math`.",
       deduplicate: "Use `deduplicate` from `@repo/utils/array`.",
       duration:
         "Derive the duration with `calculateMillisecondsFromDuration` or `calculateSecondsFromDuration` from `@repo/utils/date`, so the value carries its unit.",
       endOfDay: "Use `endOfDay` from `@repo/utils/date`.",
+      noop: "Use `noop` from `@repo/utils/function`.",
       toDateOnlyKey: "Use `toDateOnlyKey` from `@repo/utils/date`.",
     },
     schema: [],
   },
   create: (context) => {
     return {
+      ArrowFunctionExpression: (node) => {
+        if (getIsNoop(node)) {
+          context.report({ node, messageId: "noop" })
+        }
+      },
       NewExpression: (node) => {
+        if (getIsDateShiftedByDuration(node)) {
+          context.report({ node, messageId: "calculateDate" })
+        }
         if (
           isIdentifier(node.callee) &&
           node.callee.name === "Set" &&

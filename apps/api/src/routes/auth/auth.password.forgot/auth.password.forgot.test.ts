@@ -8,7 +8,7 @@ import type { ApiInputs } from "../../../_test/utils.ts"
 import {
   createClassicUserTest,
   getTestContext,
-  getUserTemporaryToken,
+  getUserPasswordResetToken,
 } from "../../../_test/utils.ts"
 import { SendEmailJob } from "../../../jobs/SendEmailJob.ts"
 import { apiRouter } from "../../router.ts"
@@ -50,13 +50,13 @@ describe("auth.password.forgot", () => {
     await call(apiRouter.auth.password.forgot, input, { context })
 
     // Assert - Then
-    const temporaryToken = await getUserTemporaryToken(user.userId)
+    const passwordResetToken = await getUserPasswordResetToken(user.userId)
     fake.assertPushed(SendEmailJob, {
       payload: (payload: EmailInput) => {
         return (
           payload.type === "AuthPasswordReset" &&
           payload.toEmail === user.email &&
-          payload.input.temporaryToken === temporaryToken
+          payload.input.passwordResetToken === passwordResetToken
         )
       },
     })

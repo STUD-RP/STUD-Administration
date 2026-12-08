@@ -31,15 +31,24 @@ bun run lint
 ## General Conventions
 
 - Complexity belongs at the adapter boundary. Orchestration stays pure, UI stays dumb.
-- Keep things simple and look for ways to reduce complexity. Channel "yagni" unless told otherwise.
+- A function earns its name through what it adds. Do not write a function that only forwards what its caller already has, renames another function, or binds one constant argument. Export the constant and call the function directly. When you touch code that calls such a wrapper, inline it. A function stays when it names a concept the caller should not know how to build, even when its body is one call: a domain rule, a unit conversion, a test helper speaking the domain's vocabulary, the shape of a library kept out of its callers, a type guard, a hook, or a secret kept private. A function passed as a value (a callback, a comparator) stays too.
 - Code self-explanatory. When tempted to explain code with a comment, rewrite the code so the comment is unnecessary (extract a named function, name an intermediate variable, or narrow a type).
 - Naming: no abbreviations or acronyms (`user` not `usr`, `configuration` not `cfg`, `expression` not `eb`).
 - Related fields share a prefix: `reviewAverageRating`, `reviewCount`, not `averageRating`, `count`.
 - Write a value the way existing code already writes it. Before inserting into a column, find another writer of that column (route, seed) and match its types and helpers.
+- State is explicit. A value whose states change what the code does is one status (`z.enum`) or one discriminated union, never several booleans or nullable fields that can disagree. A boolean stays fine for two states that really are independent (`useBoolean`).
+- Every invariant has an enforcer: a guard in the `where`, a row lock or a type. A rule that only holds because every caller remembers it is a bug waiting for its next caller.
+- No compatibility code. A refactor reads as if the code had always been written that way: no fallbacks for old keys or data shapes, no deprecated aliases, no comments about what the code used to do. Migrate the data once (a database migration is fine) and change every reader at once. The exception is a value an external service already holds, which keeps its exact form.
+- Error messages put every referenced identifier and interpolated value in double quotes, and use a single-quoted string when the message contains double quotes: `'"BunSQLDialect" does not stream queries.'`, `` `User "${userId}" has no email pending token.` ``. This covers `new Error`, `ORPCError` messages and `console.error` text.
 - Performance by default:
     - Run independent async work in parallel with `Promise.all` (or `Promise.allSettled`).
     - Batch I/O: one query for many rows, not one query per item in a loop (see Database).
+    - Stream bytes, never load a whole file in memory when a stream does.
     - Mutate in place, arguments included. The caller copies when it still needs the original, and the mutated field's JSDoc says so (`CalculateDateInput.date`). Never mutate data that something else holds on to (React state, props, caches, module constants).
+
+### Simplicity
+
+Prefer the shortest code that is still obvious to read: fewer lines, fewer concepts, fewer layers. Deleting code is a win. Channel "yagni" unless told otherwise: no options, flags or config nobody asked for, and no defensive code for cases that cannot happen. Don't trade readability for brevity: no clever one-liners.
 
 ### Type References
 
@@ -65,7 +74,7 @@ URL search params: every field is `getDefaultCatchZod(schema, defaultValue)`, so
 
 ### Shared Utils (`@repo/utils`)
 
-Prefer existing helpers over ad-hoc logic: `array`, `configuration`, `crypto`, `date`, `function`, `math`, `object`, `string`.
+Prefer existing helpers over ad-hoc logic: `array`, `configuration`, `crypto`, `date`, `function`, `math`, `object`, `string`, `url`.
 
 Derive constants from utils rather than writing magic numbers, so the constant carries its unit:
 
@@ -82,11 +91,11 @@ const DELIVERY_TIME_MAX_DURATION = {
 const DURATION = calculateMillisecondsFromDuration({ duration: { amount: 1, unit: "hour" } })
 ```
 
-A constant earns its name through reuse. Write a value inline when a single place uses it. A test that imports the constant counts as reuse.
+Name a value that is a decision someone tunes (a limit, a duration, a quality, a number of attempts) or that a test needs. Write a literal inline when its context already says what it is: a labelled field, a path segment, a file name.
 
 ### Testing (General)
 
-Arrange-Act-Assert with these exact comments. Input, output and expected are always named variables.
+Arrange-Act-Assert with these exact comments. Input, output and expected are always named variables, even when the expected value is a constant.
 
 ```typescript
 it("should reject a callback path that leaves the origin", () => {
@@ -115,12 +124,13 @@ A rule's value lives in its constant, and tests derive from it, so changing the 
 - Components are `React.FC`. Destructure `props` in the body.
 - Empty props interface is fine. It makes adding props later a non-change.
 - Container/UI split: `Foo.tsx` fetches, `FooUI.tsx` is pure presentational.
+- A `FooUI.tsx` never renders a component that fetches, directly or through a render prop. The container calls the hooks and passes data and callbacks down, even through several UI layers. Stories then need no query client. Design primitives keep item renderers (`renderValue`, `renderCard`) that turn their own data into markup.
 
 ### File Structure
 
 A component lives where its consumers are.
 
-- `Design/`: UI primitives with no business entity (only `@repo/models/Entity` and `FileData`).
+- `Design/` and `Hook/`: UI primitives and hooks with no business entity. Lint lists the `@repo/models` files they may import.
 - `Layout/`: the app shell. `i18n/`: locale, price and timezone UI.
 - `DataDisplay/<Entity>/`: domain components used by 2 or more feature areas, grouped by the `@repo/models` file of the type they render.
 - `routes/**/-components/`: components used by one feature area, a page and its child routes (`routes/auth/`). The `-` prefix keeps them out of the route tree.
@@ -184,7 +194,13 @@ Foo.test("should do something", async ({ canvas, userEvent, args }) => {
 
 Each endpoint is 3 files in `src/routes/<domain>/<domain.action>/`: `*.contract.ts` (HTTP contract), `*.router.ts` (handler), `*.test.ts`.
 
-The contract `description` is one sentence in domain words: what the route does, and for whom. The schemas document the shape, and the tests document the errors and rules.
+The contract `description` is one short sentence in domain words: what the route does, and for whom. The schemas document the shape, and the tests document the errors and rules. So the description leaves out:
+
+- Fields, formats and values: field names, `null` results, date formats, pagination, sorting and filters.
+- Errors and rules: error codes, who may call it beyond "for whom", edge cases.
+- How it works: third-party services, protocols, caching, randomness, side effects.
+
+The caller is "the authenticated user", never "the current user" or "the signed-in user".
 
 ### File Structure
 
@@ -220,7 +236,11 @@ Schema changes go through a migration (`bun run database:migrate:make -- migrati
 - No aliases with acronyms or abbreviations, use full table names.
 - Performance-first: prefer one statement over multiple round-trips (batch inserts, parallel data + count queries).
 - Read the outcome of a write from the rows it returns, never from a caught database error. An insert uses `onConflict(...).doNothing()` with `returning`. An update puts its guard in the `where` (a `not exists` on the conflicting row) with `returning`. No row back means the write was refused, and the handler throws the `ORPCError`.
-- Lock a row with `.forNoKeyUpdate()`. Use `.forUpdate()` only when the transaction deletes the row or changes one of its unique columns. `.forUpdate()` also blocks every insert that references the row through a foreign key.
+- Row locks, from the default to the special cases:
+    - `.forNoKeyUpdate()`: the default, to update a row.
+    - `.forUpdate()`: only to delete a row or change a unique column. It also blocks inserts that reference the row.
+    - `.forKeyShare()`: to read a row that must not be deleted before the commit.
+    - `.forShare()`: to read a row that must not change before the commit.
 - Kysely docs: <https://kysely.dev/llms-full.txt>
 
 ### Errors
@@ -235,7 +255,7 @@ Messages and `data` never carry stack traces, SQL, third-party responses or secr
 
 Third-party SDKs are wrapped behind a client in `tools/`. Do not import the vendor SDK from routers. Wrapper has a matching fake used by tests.
 
-Emails go through `SendEmailJob.dispatch(...)`. The job asks the web app to render the React Email template (`apps/web/src/Email/`, `POST /api/email`), then `emailClient` sends it over SMTP (Mailpit in development).
+Emails go through `SendEmailJob.dispatch(...)`. The job hands the email to `emailClient`, which asks the web app to render the React Email template (`apps/web/src/Email/`, `POST /api/email`), then sends it over SMTP (Mailpit in development).
 
 ### Queue
 
@@ -247,6 +267,8 @@ export class SendEmailJob extends Job<EmailInput> {
     async execute(): Promise<void> {}
 }
 ```
+
+A failed or timed-out job runs again, so `execute` is idempotent: a retry after a partial run ends in the same state, and a third-party call carries an idempotency key.
 
 Tests assert on the dispatched jobs with `QueueManager.fake()` (`fake.assertPushed(SendEmailJob, ...)`).
 
@@ -287,3 +309,5 @@ Nobody signs up on their own. An administrator creates the accounts (not built y
 ## Not yet in place
 
 Cron, rate limiting and telemetry follow the structure of Fusey (`cron/`, `tools/rateLimiter/`, `tools/telemetry/`) when added. Rate limiting plugs into `publicProcedure` and `authenticatedProcedure` of `apps/api/src/oRPC.ts`.
+
+Lint already covers cron: every job that `cron/_cron.ts` imports needs a script of the same name in `scripts/`, runnable from `apps/api/package.json` (`"session-clean": "bun ./src/scripts/session-clean.ts"`).

@@ -11,7 +11,8 @@
     "./math": "./src/math.ts",
     "./object": "./src/object.ts",
     "./string": "./src/string.ts",
-    "./type": "./src/type.d.ts"
+    "./type": "./src/type.d.ts",
+    "./url": "./src/url.ts"
   },
   "scripts": {
     "test": "bun test --env-file=../../.env"

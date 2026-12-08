@@ -1,6 +1,6 @@
 import { EntityZod, getDefaultCatchZod } from "@repo/models/Entity"
 import { useMutation } from "@tanstack/react-query"
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, redirect, stripSearchParams, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "use-intl"
 import * as z from "zod"
 import { apiClientQuery } from "../../../../configuration.ts"
@@ -39,6 +39,9 @@ const SearchParamsZodObject = z.object({
 export const Route = createFileRoute("/auth/password/reset/")({
   component: RouteComponent,
   validateSearch: SearchParamsZodObject,
+  search: {
+    middlewares: [stripSearchParams(SearchParamsZodObject.parse({}))],
+  },
   beforeLoad: ({ search }) => {
     if (search.token == null) {
       throw redirect({ to: "/auth/password/forgot" })

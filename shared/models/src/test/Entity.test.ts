@@ -1,8 +1,39 @@
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
-import { EMAIL_MAX_LENGTH, EmailZod, WEB_URL_MAX_LENGTH, WebURLZod } from "../Entity.ts"
+import { BooleanZod, EMAIL_MAX_LENGTH, EmailZod, WEB_URL_MAX_LENGTH, WebURLZod } from "../Entity.ts"
 
 describe("Entity", () => {
+  describe("BooleanZod", () => {
+    it.each([
+      [true, true],
+      [false, false],
+      ["true", true],
+      ["false", false],
+      ["yes", true],
+      ["no", false],
+      ["on", true],
+      ["off", false],
+      ["1", true],
+      ["0", false],
+      ["TRUE", true],
+    ] as const)('should read "%s" as %s', (input, expected) => {
+      // Act - When
+      const output = BooleanZod.parse(input)
+
+      // Assert - Then
+      assert.strictEqual(output, expected)
+    })
+
+    it.each(["", "nope", 1, 0, null, undefined])('should refuse "%s"', (input) => {
+      // Act - When
+      const output = BooleanZod.safeParse(input).success
+
+      // Assert - Then
+      const expected = false
+      assert.strictEqual(output, expected)
+    })
+  })
+
   describe("EmailZod", () => {
     it("should lowercase the email", () => {
       // Arrange - Given

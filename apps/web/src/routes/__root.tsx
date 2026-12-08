@@ -27,7 +27,6 @@ const RootDocument = (props: RootDocumentProps): React.ReactNode => {
   const { children } = props
 
   const context = Route.useRouteContext()
-  const auth = context.auth ?? null
   const i18n = context.i18n ?? I18N_STATE_FALLBACK
 
   return (
@@ -40,9 +39,9 @@ const RootDocument = (props: RootDocumentProps): React.ReactNode => {
         <IntlProvider {...withI18nMessages(i18n)}>
           <Toaster />
           <TimezoneAutoDetect
-            auth={auth}
             currentTimezone={i18n.timeZone}
             isTimezoneAutoDetected={i18n.timezoneAutoDetected}
+            isTimezoneSaved={i18n.timezoneSaved}
           />
 
           {children}

@@ -8,7 +8,7 @@ export const authUpdateI18nLocaleContract = oc
     method: "PUT",
     path: "/auth/user/i18nLocale",
     tags: ["Auth/User"],
-    description: "Update the i18n locale of the current authenticated user.",
+    description: "Update the locale of the authenticated user.",
     inputStructure: "detailed",
   })
   .input(

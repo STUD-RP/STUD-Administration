@@ -4,7 +4,7 @@
 
 ### Prerequisites
 
-- [Bun](https://bun.com/) canary >= v1.4.4-canary.1 (`bun upgrade --canary`). No stable release ships `bun lint` and `bun fmt` yet.
+- [Bun](https://bun.com/) canary >= v1.4.6-canary.1 (`bun upgrade --canary`). No stable release ships `bun lint` and `bun fmt` yet.
 - [Docker](https://www.docker.com/)
 
 ### Installation
@@ -61,7 +61,7 @@ bun run dev
 | Name        | Email                     |
 | ----------- | ------------------------- |
 | Théo LUDWIG | `contact@theoludwig.fr`   |
-| Mina TOUAMA  | `mina.touama@example.com`  |
+| Mina TOUAMA | `mina.touama@example.com` |
 | Aude BRUANT | `aude.bruant@example.com` |
 
 ### Database

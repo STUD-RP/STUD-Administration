@@ -24,4 +24,4 @@ export const restoreEmailClient = (): void => {
   currentClient = null
 }
 
-export type { EmailClient, SendEmailInput } from "./EmailClient.ts"
+export type { EmailClient } from "./EmailClient.ts"

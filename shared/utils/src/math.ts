@@ -41,6 +41,23 @@ export const calculateAverage = (numbers: number[]): number => {
   return calculateSum(numbers) / numbers.length
 }
 
+/**
+ * Calculate the median of an array of numbers.
+ * @param numbers Sorted in place, so copy it first to keep its order.
+ * @returns
+ * @example calculateMedian([3, 1, 2]) // 2
+ */
+export const calculateMedian = (numbers: number[]): number => {
+  numbers.sort(sortCompare)
+  const upperMiddleIndex = Math.floor(numbers.length / 2)
+  const upperMiddle = numbers[upperMiddleIndex] ?? 0
+  if (numbers.length % 2 === 1) {
+    return upperMiddle
+  }
+  const lowerMiddle = numbers[upperMiddleIndex - 1] ?? 0
+  return (lowerMiddle + upperMiddle) / 2
+}
+
 /** The number of whole percents in a ratio of 1. */
 export const RATIO_PER_PERCENT = 100
 

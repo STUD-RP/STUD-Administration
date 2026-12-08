@@ -85,7 +85,7 @@ export const Ripple: React.FC<RippleProps> = (props) => {
     <span
       role="presentation"
       ref={rippleContainerReference}
-      className="pointer-events-none absolute inset-0 block overflow-hidden"
+      className="pointer-events-none absolute inset-0 block overflow-hidden rounded-[inherit]"
     >
       {rippleArray.map((ripple, index) => {
         return (

@@ -1,22 +1,22 @@
-import type { User } from "@repo/models/AuthUser"
+import type { Timezone } from "@repo/models/I18n"
 import { getTimeZone } from "@repo/utils/date"
 import { useEffect, useRef } from "react"
 import { useTimezoneMutation } from "./i18n.functions.ts"
 
 interface TimezoneAutoDetectProps {
-  auth: { user: Pick<User, "timezone"> } | null
-  currentTimezone?: string
+  currentTimezone: Timezone
   isTimezoneAutoDetected: boolean
+  isTimezoneSaved: boolean
 }
 
 export const TimezoneAutoDetect: React.FC<TimezoneAutoDetectProps> = (props) => {
-  const { auth, currentTimezone, isTimezoneAutoDetected } = props
+  const { currentTimezone, isTimezoneAutoDetected, isTimezoneSaved } = props
   const timezoneMutation = useTimezoneMutation()
   const hasSynced = useRef(false)
   const syncInputOnMount = useRef({
-    auth,
     currentTimezone,
     isTimezoneAutoDetected,
+    isTimezoneSaved,
     timezoneMutation,
   })
 
@@ -33,9 +33,7 @@ export const TimezoneAutoDetect: React.FC<TimezoneAutoDetectProps> = (props) => 
       }
       const browserTimezone = getTimeZone()
       const hasDisplayTimezone = browserTimezone === syncInput.currentTimezone
-      const hasStoredTimezone =
-        syncInput.auth == null || browserTimezone === syncInput.auth.user.timezone
-      if (hasDisplayTimezone && hasStoredTimezone) {
+      if (hasDisplayTimezone && syncInput.isTimezoneSaved) {
         return
       }
       await syncInput.timezoneMutation.mutateAsync({

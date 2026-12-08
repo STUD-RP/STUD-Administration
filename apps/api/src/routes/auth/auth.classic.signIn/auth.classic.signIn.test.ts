@@ -5,6 +5,7 @@ import {
   ROUTE_AUTH_WEB_CALLBACK,
   ROUTE_AUTH_WEB_USER,
 } from "@repo/models/AuthUser"
+import type { Timezone } from "@repo/models/I18n"
 import { I18N_LOCALE_DEFAULT, TIMEZONE_DEFAULT } from "@repo/models/I18n"
 import { WEB_URL } from "@repo/utils/configuration"
 import assert from "node:assert/strict"
@@ -17,6 +18,7 @@ const buildInput = (input: {
   email: string
   password: string
   callback?: string | null
+  timezone?: Timezone
 }): ApiInputs["auth"]["classic"]["signIn"] => {
   return {
     body: {
@@ -24,7 +26,7 @@ const buildInput = (input: {
       password: input.password,
       callback: input.callback ?? null,
       i18nLocale: I18N_LOCALE_DEFAULT,
-      timezone: TIMEZONE_DEFAULT,
+      timezone: input.timezone ?? TIMEZONE_DEFAULT,
     },
   }
 }
@@ -93,5 +95,32 @@ describe("auth.classic.signIn", () => {
       userId: user.userId,
     }
     assert.deepEqual(output, expected)
+  })
+
+  it("should store the listed name of an auto-detected timezone sent under a legacy name", async () => {
+    // Arrange - Given
+    const user = await createClassicUserTest({ password: "correct-horse-battery" })
+    const input = buildInput({
+      email: user.email,
+      password: user.password,
+      timezone: "America/Indianapolis",
+    })
+
+    // Act - When
+    const signInOutput = await call(apiRouter.auth.classic.signIn, input, {
+      context: getTestContext(),
+    })
+    const authToken = new URL(signInOutput.redirectURL).searchParams.get(AUTH_COOKIE_NAME)
+    const authorization = `${AUTH_TOKEN_TYPE} ${authToken}` as const
+    const auth = await call(
+      apiRouter.auth.get,
+      { headers: { authorization } },
+      { context: getTestContext({ authorization }) },
+    )
+
+    // Assert - Then
+    const output = auth.user.timezone
+    const expected = "America/Indiana/Indianapolis"
+    assert.strictEqual(output, expected)
   })
 })

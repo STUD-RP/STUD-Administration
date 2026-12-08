@@ -16,7 +16,7 @@ export const authSignOutRouter = {
               .where("UserAccount.userId", "=", context.auth.authJWT.userId),
           )
         })
-        .executeTakeFirstOrThrow()
+        .executeTakeFirst()
     },
   ),
 
@@ -32,6 +32,6 @@ export const authSignOutRouter = {
             .where("UserAccount.userId", "=", context.auth.authJWT.userId),
         )
       })
-      .executeTakeFirstOrThrow()
+      .executeTakeFirst()
   }),
 }

@@ -1,3 +1,5 @@
+import type { User } from "@repo/models/AuthUser"
+import { BooleanZod } from "@repo/models/Entity"
 import type { I18nLocale, Timezone } from "@repo/models/I18n"
 import {
   I18N_LOCALE_COOKIE_MAX_AGE_SECONDS,
@@ -7,6 +9,7 @@ import {
   TIMEZONE_COOKIE_MAX_AGE_SECONDS,
   TIMEZONE_COOKIE_NAME,
   TimezoneZod,
+  getTimezoneListed,
 } from "@repo/models/I18n"
 import type { UseMutationResult } from "@tanstack/react-query"
 import { useMutation } from "@tanstack/react-query"
@@ -29,15 +32,22 @@ const getI18nState = (input: {
   i18nLocale?: string | null
   timezone?: string | null
   timezoneAutoDetected: boolean
+  timezoneStored?: User["timezone"] | null
 }): I18nState => {
   const i18nConfig = getI18nConfig(input.i18nLocale, input.timezone)
-  return { ...i18nConfig, timezoneAutoDetected: input.timezoneAutoDetected }
+  return {
+    ...i18nConfig,
+    timezoneAutoDetected: input.timezoneAutoDetected,
+    timezoneSaved:
+      input.timezoneStored == null ||
+      getTimezoneListed(i18nConfig.timeZone) === input.timezoneStored,
+  }
 }
 
 const GetI18nServerInputZodObject = z.object({
   i18nLocale: I18nLocaleZod.nullish(),
   timezone: TimezoneZod.nullish(),
-  timezoneAutoDetected: z.boolean().nullish(),
+  timezoneAutoDetected: BooleanZod.nullish(),
 })
 
 export const getI18nServer = createServerFn({
@@ -51,13 +61,18 @@ export const getI18nServer = createServerFn({
     const timezone = timezoneAutoDetected
       ? (getCookie(TIMEZONE_COOKIE_NAME) ?? data.timezone)
       : (data.timezone ?? getCookie(TIMEZONE_COOKIE_NAME))
-    return getI18nState({ i18nLocale, timezone, timezoneAutoDetected })
+    return getI18nState({
+      i18nLocale,
+      timezone,
+      timezoneAutoDetected,
+      timezoneStored: data.timezone,
+    })
   })
 
 const SetI18nLocaleServerInputZodObject = z.object({
   i18nLocale: I18nLocaleZod,
   timezone: TimezoneZod.nullish(),
-  timezoneAutoDetected: z.boolean().nullish(),
+  timezoneAutoDetected: BooleanZod.nullish(),
 })
 
 export const setI18nLocaleServer = createServerFn({
@@ -79,7 +94,7 @@ export const setI18nLocaleServer = createServerFn({
 
 const SetTimezoneServerInputZodObject = z.object({
   timezone: TimezoneZod,
-  timezoneAutoDetected: z.boolean(),
+  timezoneAutoDetected: BooleanZod,
 })
 
 export const setTimezoneServer = createServerFn({
@@ -155,19 +170,22 @@ export const useTimezoneMutation = (): UseMutationResult<void, Error, TimezoneMu
 
   const setTimezoneMutation = useMutation({
     mutationFn: async (input: TimezoneMutationInput): Promise<void> => {
+      const updateTimezoneOutput =
+        auth == null
+          ? null
+          : await updateTimezoneMutation.mutateAsync({
+              body: {
+                timezone: input.timezone,
+                timezoneAutoDetected: input.timezoneAutoDetected,
+              },
+              headers: {
+                authorization: auth.authorization,
+              },
+            })
       await setTimezoneServer({ data: input })
-      if (auth != null) {
-        await updateTimezoneMutation.mutateAsync({
-          body: {
-            timezone: input.timezone,
-            timezoneAutoDetected: input.timezoneAutoDetected,
-          },
-          headers: {
-            authorization: auth.authorization,
-          },
-        })
+      if (updateTimezoneOutput != null) {
         setAuthUser(queryClient, {
-          timezone: input.timezone,
+          timezone: updateTimezoneOutput.timezone,
           timezoneAutoDetected: input.timezoneAutoDetected,
         })
       }
@@ -179,6 +197,7 @@ export const useTimezoneMutation = (): UseMutationResult<void, Error, TimezoneMu
           ...oldData,
           timeZone: input.timezone,
           timezoneAutoDetected: input.timezoneAutoDetected,
+          timezoneSaved: true,
         }
       })
       await router.invalidate()

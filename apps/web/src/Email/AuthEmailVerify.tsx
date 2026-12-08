@@ -21,14 +21,14 @@ const Component: ReactEmail<AuthEmailVerifyProps> = async (props) => {
     webURL,
     apiURL,
     email,
-    temporaryToken,
-    temporaryTokenExpirationDate,
+    emailPendingToken,
+    emailPendingTokenExpirationDate,
   } = props
 
   const t = createTranslator(await getIntlConfig(i18nLocale, timezone))
 
   const verificationURL = new URL("/auth/user/email-verify", apiURL)
-  verificationURL.searchParams.set("token", temporaryToken)
+  verificationURL.searchParams.set("token", emailPendingToken)
 
   return (
     <EmailShell>
@@ -57,7 +57,7 @@ const Component: ReactEmail<AuthEmailVerifyProps> = async (props) => {
         </Link>
         <Text className="m-0 mt-3 text-[13px] text-[#6b7280]">
           {t("emails.AuthEmailVerify.expiration", {
-            date: temporaryTokenExpirationDate,
+            date: emailPendingTokenExpirationDate,
           })}
         </Text>
       </Section>
@@ -73,8 +73,8 @@ Component.PreviewProps = {
   webURL: WEB_URL,
   apiURL: API_URL,
   email: "contact@theoludwig.fr",
-  temporaryToken: "01a1c53d-1a27-710e-bdcb-23b63f5abfa3",
-  temporaryTokenExpirationDate: new Date("2026-11-10T10:00:00Z"),
+  emailPendingToken: "01a1c53d-1a27-710e-bdcb-23b63f5abfa3",
+  emailPendingTokenExpirationDate: new Date("2026-11-10T10:00:00Z"),
 }
 
 export const AuthEmailVerify = {

@@ -1,6 +1,7 @@
 import { getErrorCode, getHasErrorCode } from "@repo/api-client"
 import { ROUTE_AUTH_WEB_SIGN_IN } from "@repo/models/AuthUser"
 import { calculateMillisecondsFromDuration } from "@repo/utils/date"
+import { parseSearchParams, stringifySearchParams } from "@repo/utils/url"
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query"
 import { createRouter } from "@tanstack/react-router"
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query"
@@ -62,6 +63,8 @@ export const getRouter = () => {
     routeTree,
     context,
     defaultPreload: "intent",
+    parseSearch: parseSearchParams,
+    stringifySearch: stringifySearchParams,
     defaultPreloadStaleTime: 0,
     defaultErrorComponent: ErrorFallback,
     defaultNotFoundComponent: ErrorNotFound,

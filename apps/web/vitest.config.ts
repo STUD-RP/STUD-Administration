@@ -29,7 +29,7 @@ const getBrowserConfiguration = (
 }
 
 /**
- * @see https://github.com/vitest-dev/vitest/issues/9437
+ * Isolating each test file makes the browser suite markedly slower, and the suite does not rely on it.
  */
 const IS_TEST_FILE_ISOLATED = false
 

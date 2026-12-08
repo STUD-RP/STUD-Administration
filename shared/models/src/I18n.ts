@@ -32,20 +32,26 @@ export const TIMEZONE_DEFAULT = process.env["TZ"] ?? "Europe/Paris"
 const TIMEZONES_SET = new Set(TIMEZONES)
 
 /**
- * The list of supported timezones omits renamed ones (`Asia/Saigon` is now `Asia/Ho_Chi_Minh`), yet browsers still report their legacy name and date formatters still accept it.
+ * Bun lists `Asia/Kolkata` while Chromium lists `Asia/Calcutta` and resolves `Asia/Kolkata` to it, so a timezone saved by the API must also pass when it resolves to another name.
  */
-const isTimezoneResolvedAsItself = (value: string): boolean => {
+const isTimezoneSpelledCanonically = (value: string): boolean => {
+  const isOffset = value.startsWith("+") || value.startsWith("-")
+  if (isOffset) {
+    return false
+  }
   try {
     const resolvedTimezone = new Intl.DateTimeFormat("en", { timeZone: value }).resolvedOptions()
       .timeZone
-    return resolvedTimezone === value
+    const isRecased =
+      resolvedTimezone !== value && resolvedTimezone.toLowerCase() === value.toLowerCase()
+    return !isRecased
   } catch {
     return false
   }
 }
 
 export const hasTimezone = (value: string): boolean => {
-  return TIMEZONES_SET.has(value) || isTimezoneResolvedAsItself(value)
+  return TIMEZONES_SET.has(value) || isTimezoneSpelledCanonically(value)
 }
 export const TimezoneZod = z.string().refine(
   (value): value is Timezone => {
@@ -53,6 +59,53 @@ export const TimezoneZod = z.string().refine(
   },
   { message: "Invalid timezone" },
 )
+
+export type TimezoneListed = Timezone & { readonly __brand: "TimezoneListed" }
+
+const getIsTimezoneListed = (timezone: string): timezone is TimezoneListed => {
+  return TIMEZONES_SET.has(timezone)
+}
+
+/**
+ * Returns the name `TIMEZONES` lists for the zone of `timezone` (`America/Indiana/Indianapolis` for `America/Indianapolis`), or `null` when it lists none.
+ *
+ * Only server code calls it. The listed names are those of the runtime it runs in, and a browser does not list the same names as the API.
+ *
+ * @see docs/adr/0001-user-timezones-are-stored-under-their-listed-name.md
+ */
+export const getTimezoneListed = (timezone: string): TimezoneListed | null => {
+  if (getIsTimezoneListed(timezone)) {
+    return timezone
+  }
+  const instant = Temporal.Instant.fromEpochMilliseconds(0)
+  try {
+    const zonedDateTime = instant.toZonedDateTimeISO(timezone)
+    const timezoneListed = TIMEZONES.find(
+      (timezoneCandidate): timezoneCandidate is TimezoneListed => {
+        return zonedDateTime.equals(instant.toZonedDateTimeISO(timezoneCandidate))
+      },
+    )
+    return timezoneListed ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Parses a timezone into the name `TIMEZONES` lists for its zone, the only name `User.timezone` accepts.
+ *
+ * Only server code parses it, so it never appears in an output schema, which the browser validates.
+ *
+ * @see docs/adr/0001-user-timezones-are-stored-under-their-listed-name.md
+ */
+export const TimezoneListedZod = TimezoneZod.transform((timezone, context): TimezoneListed => {
+  const timezoneListed = getTimezoneListed(timezone)
+  if (timezoneListed == null) {
+    context.addIssue({ code: "custom", message: "Must be a timezone with a listed name." })
+    return z.NEVER
+  }
+  return timezoneListed
+})
 
 export const getTimezoneLabel = (timezone: string): string => {
   return timezone.replaceAll("_", " ")

@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import {
   calculateAverage,
+  calculateMedian,
   calculateRatio,
   calculateSum,
   clamp,
@@ -225,6 +226,56 @@ describe("math", () => {
 
       // Act - When
       const output = calculateAverage(numbers)
+
+      // Assert - Then
+      const expected = 0
+      assert.strictEqual(output, expected)
+    })
+  })
+
+  describe("calculateMedian", () => {
+    it("should return the middle number of an odd count of unsorted numbers", () => {
+      // Arrange - Given
+      const numbers = [9, 1, 2]
+
+      // Act - When
+      const output = calculateMedian(numbers)
+
+      // Assert - Then
+      const expected = 2
+      assert.strictEqual(output, expected)
+    })
+
+    it("should return the mean of the two middle numbers of an even count of numbers", () => {
+      // Arrange - Given
+      const numbers = [10, 1, 4, 2]
+
+      // Act - When
+      const output = calculateMedian(numbers)
+
+      // Assert - Then
+      const expected = 3
+      assert.strictEqual(output, expected)
+    })
+
+    it("should sort the given numbers in place", () => {
+      // Arrange - Given
+      const numbers = [3, 1, 2]
+
+      // Act - When
+      calculateMedian(numbers)
+
+      // Assert - Then
+      const expected = [1, 2, 3]
+      assert.deepStrictEqual(numbers, expected)
+    })
+
+    it("should return 0 if the array is empty", () => {
+      // Arrange - Given
+      const numbers: number[] = []
+
+      // Act - When
+      const output = calculateMedian(numbers)
 
       // Assert - Then
       const expected = 0

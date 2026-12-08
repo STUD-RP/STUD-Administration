@@ -20,6 +20,20 @@ export const deduplicate = <Value>(values: readonly Value[]): Value[] => {
   return Array.from(new Set(values))
 }
 
+export const deduplicateBy = <Value>(
+  values: readonly Value[],
+  getKey: (value: Value) => unknown,
+): Value[] => {
+  const valuesByKey = new Map<unknown, Value>()
+  for (const value of values) {
+    const key = getKey(value)
+    if (!valuesByKey.has(key)) {
+      valuesByKey.set(key, value)
+    }
+  }
+  return Array.from(valuesByKey.values())
+}
+
 export const getHasCommonValue = <Value>(
   valuesA: readonly Value[],
   valuesB: readonly Value[],
