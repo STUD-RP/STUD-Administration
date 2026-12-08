@@ -1,9 +1,11 @@
 import { ROUTE_AUTH_WEB_SIGN_IN } from "@repo/models/AuthUser"
+import { getTimezoneLabel, TIMEZONES } from "@repo/models/I18n"
+import { getTimeZone } from "@repo/utils/date"
 import { useMutation } from "@tanstack/react-query"
-import { useLocale } from "use-intl"
+import { useLocale, useTimeZone, useTranslations } from "use-intl"
 import { signOutAuthServer } from "../../../auth.functions.ts"
 import { useAsyncHandler } from "../../../Hook/useAsyncHandler.ts"
-import { useI18nMutation } from "../../../i18n/i18n.functions.ts"
+import { useI18nMutation, useTimezoneMutation } from "../../../i18n/i18n.functions.ts"
 import type { SidebarNavUserUIProps } from "./SidebarNavUserUI.tsx"
 import { SidebarNavUserUI } from "./SidebarNavUserUI.tsx"
 
@@ -15,12 +17,15 @@ export const SidebarNavUser: React.FC<SidebarNavUserProps> = (props) => {
 
   const i18nLocaleCurrent = useLocale()
   const i18nMutation = useI18nMutation()
+  const timezoneCurrent = useTimeZone() ?? getTimeZone()
+  const timezoneMutation = useTimezoneMutation()
   const signOutMutation = useMutation({
     mutationFn: async () => {
       await signOutAuthServer()
     },
   })
   const { handleAsync } = useAsyncHandler()
+  const t = useTranslations()
 
   return (
     <SidebarNavUserUI
@@ -30,6 +35,16 @@ export const SidebarNavUser: React.FC<SidebarNavUserProps> = (props) => {
         await handleAsync({
           handle: async () => {
             await i18nMutation.mutateAsync(i18nLocale)
+          },
+        })
+      }}
+      timezoneCurrent={timezoneCurrent}
+      timezones={TIMEZONES}
+      onTimezoneChange={async (input) => {
+        await handleAsync({
+          success: t("User.timezone.updated", { timezone: getTimezoneLabel(input.timezone) }),
+          handle: async () => {
+            await timezoneMutation.mutateAsync(input)
           },
         })
       }}

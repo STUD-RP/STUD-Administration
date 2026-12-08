@@ -1,6 +1,7 @@
 import { expect, fn, within } from "storybook/test"
 import { preview } from "../../../.storybook/preview.tsx"
 import { Button } from "../Button/Button.tsx"
+import { clickDropdownMenuSubItem } from "./clickDropdownMenuSubItem.ts"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -118,7 +119,10 @@ SubMenu.test(
     await userEvent.click(await body.findByRole("menuitem", { name: "Language" }))
 
     // Act - When
-    await userEvent.click(await body.findByRole("menuitem", { name: "English" }))
+    await clickDropdownMenuSubItem({
+      userEvent,
+      item: await body.findByRole("menuitem", { name: "English" }),
+    })
 
     // Assert - Then
     await expect(args.onSelect).toHaveBeenCalled()

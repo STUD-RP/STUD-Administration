@@ -133,6 +133,7 @@ A component lives where its consumers are.
 - `Design/` and `Hook/`: UI primitives and hooks with no business entity. Lint lists the `@repo/models` files they may import.
 - `Layout/`: the app shell. `i18n/`: locale, price and timezone UI.
 - `DataDisplay/<Entity>/`: domain components used by 2 or more feature areas, grouped by the `@repo/models` file of the type they render.
+- `DataDisplay/Search/`: the search framework of every list page (table, columns, filters, pagination, selection). `routes/user/users/-components/UserSearch.tsx` is the reference page.
 - `routes/**/-components/`: components used by one feature area, a page and its child routes (`routes/auth/`). The `-` prefix keeps them out of the route tree.
 
 A component moves up when a second feature area uses it, moves down when one is left, and is deleted when none are. It lives in its own folder next to its stories (a single file if it has none), and its sub-components live inside that folder.

@@ -9,7 +9,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = (props) => {
   const { title, subtitle, children } = props
 
   return (
-    <main className="flex min-h-full items-center justify-center bg-linear-to-br from-primary/15 via-background to-background-gray px-4 py-8">
+    <main className="flex flex-1 items-center justify-center bg-linear-to-br from-primary/15 via-background to-background-gray px-4 py-8">
       <div className="relative w-full max-w-md rounded-xl bg-white/80 px-5 pt-12 pb-6 shadow-lg ring-1 ring-black/5 backdrop-blur sm:px-8">
         <I18nLocaleSwitcher className="absolute top-2 left-2" />
 

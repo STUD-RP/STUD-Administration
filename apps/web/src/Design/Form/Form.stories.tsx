@@ -1,6 +1,7 @@
 import { Mail } from "lucide-react"
-import { expect } from "storybook/test"
+import { expect, fn } from "storybook/test"
 import { preview } from "../../../.storybook/preview.tsx"
+import { FormCheckbox } from "./FormCheckbox.tsx"
 import { FormField, FormFieldError, FormFieldLabel } from "./FormField.tsx"
 import { FormInput } from "./FormInput.tsx"
 import { FormInputGroup, FormInputGroupAddon, FormInputGroupInput } from "./FormInputGroup.tsx"
@@ -130,3 +131,29 @@ ReadOnlyInput.test(
     await expect(output.color).toBe(editable.color)
   },
 )
+
+export const Checkbox = meta.story({
+  args: { onCheckedChange: fn() },
+  render: (args) => {
+    return (
+      <FormCheckbox aria-label="Sélectionner la ligne" onCheckedChange={args.onCheckedChange} />
+    )
+  },
+})
+Checkbox.test("should ask to be checked when clicked", async ({ canvas, userEvent, args }) => {
+  // Arrange - Given
+  const checkbox = await canvas.findByRole("checkbox", { name: "Sélectionner la ligne" })
+
+  // Act - When
+  await userEvent.click(checkbox)
+
+  // Assert - Then
+  await expect(checkbox).not.toBeChecked()
+  await expect(args.onCheckedChange).toHaveBeenCalledWith(true)
+})
+
+export const CheckboxChecked = meta.story({
+  render: () => {
+    return <FormCheckbox aria-label="Sélectionner la ligne" checked />
+  },
+})

@@ -9,7 +9,29 @@
     "signOut": "Se déconnecter",
     "openSidebar": "Ouvrir le menu latéral",
     "closeSidebar": "Fermer le menu latéral",
-    "sidebar": "Menu latéral"
+    "sidebar": "Menu latéral",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "close": "Fermer",
+    "clear": "Effacer",
+    "validate": "Valider",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "start": "Début",
+    "end": "Fin",
+    "delete": "Supprimer",
+    "moreInformation": "Plus d'informations",
+    "reset": "Réinitialiser"
+  },
+  "date": {
+    "select": "Date",
+    "today": "Aujourd'hui"
+  },
+  "dialog": {
+    "delete": {
+      "areYouSure": "Êtes-vous sûr de vouloir supprimer ?"
+    },
+    "irreversible": "Cette action est irréversible."
   },
   "errors": {
     "invalid": "Vérifiez ce champ.",
@@ -37,8 +59,65 @@
     "month": "{amount, plural, one {# mois} other {# mois}}",
     "year": "{amount, plural, one {# an} other {# ans}}"
   },
+  "data": {
+    "columns": {
+      "title": "Colonnes",
+      "description": "Affichez, réorganisez, triez et regroupez les colonnes du tableau.",
+      "columnHeader": "Colonne",
+      "groupByHeader": "Grouper",
+      "showColumn": "Afficher la colonne",
+      "hideColumn": "Masquer la colonne",
+      "reorderColumn": "Déplacer la colonne",
+      "dragHandle": "Glisser pour réorganiser",
+      "groupByColumn": "Grouper par cette colonne",
+      "groupByNone": "Sans regroupement",
+      "sortColumn": "Trier par cette colonne",
+      "sortHeader": "Trier",
+      "cellOverflow": {
+        "label": "Texte trop long",
+        "truncate": "Tronquer avec des points de suspension",
+        "wrap": "Renvoyer à la ligne"
+      },
+      "reset": "Réinitialiser"
+    },
+    "empty": "Aucune donnée disponible.",
+    "selectEmpty": "Aucun",
+    "expandAllGroups": "Déplier tous les groupes",
+    "collapseAllGroups": "Replier tous les groupes",
+    "expandGroup": "Déplier le groupe",
+    "collapseGroup": "Replier le groupe",
+    "selection": {
+      "selectAll": "Tout sélectionner",
+      "selectRow": "Sélectionner la ligne",
+      "selectGroup": "Sélectionner toutes les lignes du groupe",
+      "clear": "Effacer la sélection",
+      "actions": "Actions"
+    },
+    "pagination": {
+      "firstPage": "Première page",
+      "previousPage": "Page précédente",
+      "nextPage": "Page suivante",
+      "lastPage": "Dernière page",
+      "pageOf": "{page, number} sur {pagesCount, number}",
+      "totalItems": "{totalItems, plural, =0 {0 résultats} =1 {1 résultat} other {# résultats}}"
+    },
+    "filters": {
+      "title": "Filtres",
+      "description": "Affinez les résultats.",
+      "activeFields": "Filtres actifs :",
+      "selectAll": "Tout sélectionner",
+      "all": "Tous"
+    },
+    "search": {
+      "placeholder": "Rechercher...",
+      "clear": "Effacer"
+    }
+  },
   "User": {
     "labelPlural": "Utilisateurs",
+    "displayName": {
+      "label": "Nom"
+    },
     "email": {
       "label": "E-mail",
       "placeholder": "Votre adresse e-mail"
@@ -48,6 +127,46 @@
       "placeholder": "Mot de passe",
       "show": "Afficher le mot de passe",
       "hide": "Masquer le mot de passe"
+    },
+    "role": {
+      "label": "Rôle",
+      "values": {
+        "superAdministrator": "Super administrateur",
+        "associationAdministrator": "Administrateur d'association"
+      }
+    },
+    "associations": {
+      "label": "Associations",
+      "all": "Toutes les associations"
+    },
+    "timezone": {
+      "label": "Fuseau horaire",
+      "description": "La plateforme et les e-mails affichent les dates et les heures dans ce fuseau horaire.",
+      "updated": "La plateforme affiche désormais les dates et les heures dans le fuseau horaire {timezone}."
+    },
+    "timezoneAutoDetected": {
+      "label": "Fuseau horaire automatique",
+      "description": "La plateforme suit le fuseau horaire de votre navigateur."
+    },
+    "createdAt": {
+      "label": "Créé le"
+    },
+    "lastConnection": {
+      "label": "Dernière connexion",
+      "value": "{date, date, medium} à {date, time, short}{hasOperatingSystem, select, true { sur <operatingSystem></operatingSystem>} other {}}{hasBrowser, select, true { avec <browser></browser>} other {}}"
+    },
+    "updateRole": {
+      "ownAccount": "Vous ne pouvez pas modifier votre propre rôle.",
+      "untouched": "Les utilisateurs qui ont déjà ce rôle ne changent pas.",
+      "success": "Rôles mis à jour.",
+      "superAdministrator": {
+        "action": "Définir comme super administrateur",
+        "description": "{count, plural, =1 {L'utilisateur sélectionné devient super administrateur et perd ses associations.} other {Les # utilisateurs sélectionnés deviennent super administrateurs et perdent leurs associations.}}"
+      },
+      "associationAdministrator": {
+        "action": "Définir comme administrateur d'association",
+        "description": "{count, plural, =1 {L'utilisateur sélectionné devient administrateur d'association, sans association.} other {Les # utilisateurs sélectionnés deviennent administrateurs d'association, sans association.}}"
+      }
     },
     "signIn": {
       "forgotPassword": "Mot de passe oublié ?",

@@ -32,6 +32,13 @@ export type I18nLocale = "en-GB" | "fr-FR"
 
 export type UserAccountProvider = "classic"
 
+export type UserRole = "associationAdministrator" | "superAdministrator"
+
+export interface Association {
+  id: Generated<string>
+  name: string
+}
+
 export interface User {
   createdAt: Generated<Timestamp>
   displayName: string
@@ -43,6 +50,7 @@ export interface User {
   id: Generated<string>
   passwordResetToken: string | null
   passwordResetTokenExpirationDate: Timestamp | null
+  role: UserRole
   timezone: Generated<string>
   timezoneAutoDetected: Generated<boolean>
 }
@@ -62,8 +70,15 @@ export interface UserAccountSession {
   userAccountId: string
 }
 
+export interface UserAssociation {
+  associationId: string
+  userId: string
+}
+
 export interface DB {
+  Association: Association
   User: User
   UserAccount: UserAccount
   UserAccountSession: UserAccountSession
+  UserAssociation: UserAssociation
 }

@@ -6,6 +6,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools"
 import { createRootRouteWithContext, HeadContent, Scripts } from "@tanstack/react-router"
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools"
+import { TableDevtoolsPanel } from "@tanstack/react-table-devtools"
 import { IntlProvider } from "use-intl"
 import { getAuthQueryOptions } from "../auth.functions.ts"
 import { seo } from "../configuration.ts"
@@ -64,6 +65,10 @@ const RootDocument = (props: RootDocumentProps): React.ReactNode => {
             {
               name: "TanStack Form",
               render: <FormDevtoolsPanel />,
+            },
+            {
+              name: "TanStack Table",
+              render: <TableDevtoolsPanel />,
             },
           ]}
         />

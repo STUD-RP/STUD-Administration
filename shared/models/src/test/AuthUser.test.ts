@@ -8,6 +8,7 @@ import {
   USER_DISPLAY_NAME_MAX_LENGTH,
   USER_DISPLAY_NAME_MIN_LENGTH,
   UserAccountZodObject,
+  UserSearchQueryZodObject,
   UserZod,
 } from "../AuthUser.ts"
 
@@ -309,6 +310,32 @@ describe("AuthUser", () => {
       // Assert - Then
       const expected = false
       assert.strictEqual(output.success, expected)
+    })
+  })
+
+  describe("UserSearchQueryZodObject", () => {
+    it("should read a cleared search the same as a missing one, so stripping the defaults leaves it out of the URL", () => {
+      // Arrange - Given
+      const input = { query: "", role: "", associationIds: "", createdAtFrom: "", groupBy: "" }
+
+      // Act - When
+      const output = UserSearchQueryZodObject.parse(input)
+
+      // Assert - Then
+      const expected = UserSearchQueryZodObject.parse({})
+      assert.deepEqual(output, expected)
+    })
+
+    it("should fall back to the defaults when the page, the sort and a filter are invalid", () => {
+      // Arrange - Given
+      const input = { page: "abc", sortBy: "password", role: "owner" }
+
+      // Act - When
+      const output = UserSearchQueryZodObject.parse(input)
+
+      // Assert - Then
+      const expected = UserSearchQueryZodObject.parse({})
+      assert.deepEqual(output, expected)
     })
   })
 })

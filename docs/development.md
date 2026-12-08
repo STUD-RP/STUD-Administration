@@ -56,13 +56,17 @@ bun run dev
 
 #### Seeded accounts
 
-`bun run database:seed` creates the following accounts, all with the password `test`:
+`bun run database:seed` creates 12 Associations and 253 Users. Every account signs in with the password `test`.
+
+The 3 team accounts are Super Administrators:
 
 | Name        | Email                     |
 | ----------- | ------------------------- |
 | Théo LUDWIG | `contact@theoludwig.fr`   |
 | Mina TOUAMA | `mina.touama@example.com` |
 | Aude BRUANT | `aude.bruant@example.com` |
+
+The seed generates the 250 other Users, mostly Association Administrators, for example `adele.bernard@example.com`.
 
 ### Database
 

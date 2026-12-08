@@ -1,0 +1,474 @@
+import type { ColumnSizingState, Header, Row, RowData } from "@tanstack/react-table"
+import { ChevronRight } from "lucide-react"
+import { Fragment, useRef } from "react"
+import { useFormatter, useTranslations } from "use-intl"
+import { classNames } from "../../configuration.ts"
+import { BadgeHeadingContext } from "../../Design/Badge/Badge.tsx"
+import { Button } from "../../Design/Button/Button.tsx"
+import { DataEmpty } from "../../Design/DataEmpty/DataEmpty.tsx"
+import { DataError } from "../../Design/DataError/DataError.tsx"
+import { FormCheckbox } from "../../Design/Form/FormCheckbox.tsx"
+import { Skeleton } from "../../Design/Skeleton/Skeleton.tsx"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../../Design/Table/Table.tsx"
+import { TooltipHelper } from "../../Design/Tooltip/Tooltip.tsx"
+import {
+  getSearchColumnCanAutoWidth,
+  getSearchColumnSizeStyle,
+  SEARCH_CELL_OVERFLOW_WRAP,
+} from "./Search.ts"
+import type { SearchCellOverflow, SearchColumn, SearchGroupBy, SearchRowId } from "./Search.ts"
+import { SearchButtonGroupsCollapse } from "./SearchButtonGroupsCollapse.tsx"
+import { SearchButtonHeaderSort } from "./SearchButtonHeaderSort.tsx"
+import { SearchColumnsPopover } from "./SearchColumnsPopover.tsx"
+import type { SearchTableFeatures } from "./SearchContext.tsx"
+import { useSearch, useSearchTable } from "./SearchContext.tsx"
+import { SearchFlexRender } from "./SearchFlexRender.tsx"
+import { useSearchColumnAutoWidths } from "./useSearchColumnAutoWidths.ts"
+import { useSearchItems } from "./useSearchItems.tsx"
+import type {
+  SearchGroupByElement,
+  SearchTableInstance,
+  UseSearchItemsOutput,
+} from "./useSearchItems.tsx"
+
+interface SearchTableHeadProps<Item extends RowData> {
+  header: Header<SearchTableFeatures, Item>
+  columnWidth: number | undefined
+}
+
+const SearchTableHead = <Item extends RowData>(
+  props: SearchTableHeadProps<Item>,
+): React.ReactNode => {
+  const { header, columnWidth } = props
+  const { sort, preferences, setColumnSizing } = useSearch()
+  const tableHeadReference = useRef<HTMLTableCellElement>(null)
+
+  const columnId = header.column.id
+  const columnSize = preferences.columnSizing[columnId]
+  const isSorted = sort.sortBy === columnId
+  const isWrapping = preferences.cellOverflow === SEARCH_CELL_OVERFLOW_WRAP
+
+  const handleResizeStart = (event: React.MouseEvent | React.TouchEvent): void => {
+    const resizeHandler = header.getResizeHandler()
+    if (columnSize == null && tableHeadReference.current != null) {
+      const renderedWidth = tableHeadReference.current.getBoundingClientRect().width
+      setColumnSizing((previousColumnSizing) => {
+        return { ...previousColumnSizing, [columnId]: renderedWidth }
+      })
+      requestAnimationFrame(() => {
+        resizeHandler(event)
+      })
+      return
+    }
+    resizeHandler(event)
+  }
+
+  return (
+    <TableHead
+      ref={tableHeadReference}
+      style={getSearchColumnSizeStyle(columnWidth)}
+      aria-sort={isSorted ? (sort.sortDirection === "asc" ? "ascending" : "descending") : undefined}
+      className={classNames("group", {
+        "wrap-break-word whitespace-normal": isWrapping,
+        "whitespace-nowrap": !isWrapping && columnWidth == null,
+        truncate: !isWrapping && columnWidth != null,
+      })}
+    >
+      <div data-search-column-id={columnId}>
+        <SearchButtonHeaderSort columnId={columnId} label={<SearchFlexRender header={header} />} />
+      </div>
+
+      {header.column.getCanResize() ? (
+        <div
+          aria-hidden="true"
+          onMouseDown={handleResizeStart}
+          onTouchStart={handleResizeStart}
+          onDoubleClick={() => {
+            setColumnSizing((previousColumnSizing) => {
+              return Object.fromEntries(
+                Object.entries(previousColumnSizing).filter(([sizedColumnId]) => {
+                  return sizedColumnId !== columnId
+                }),
+              )
+            })
+          }}
+          className={classNames(
+            "absolute top-0 right-0 h-full w-1 cursor-col-resize touch-none bg-border-default opacity-0 transition-opacity select-none group-hover:opacity-100 hover:bg-primary",
+            { "opacity-100": header.column.getIsResizing() },
+          )}
+        />
+      ) : (
+        <></>
+      )}
+    </TableHead>
+  )
+}
+
+export type { SearchGroupByElement } from "./useSearchItems.tsx"
+
+export interface SearchTableProps<Item extends RowData> {
+  items: Item[]
+  columns: Array<SearchColumn<Item>>
+
+  getRowId?: (item: Item) => string
+  getRowCanSelect?: (item: Item) => boolean
+  getRowSelectionTooltip?: (item: Item) => string | null
+
+  groupByElement?: SearchGroupByElement<Item>
+}
+
+export const SearchTable = <Item extends RowData>(
+  props: SearchTableProps<Item>,
+): React.ReactNode => {
+  const { items, columns, getRowId, getRowCanSelect, getRowSelectionTooltip, groupByElement } =
+    props
+
+  const table = useSearchTable({ items, columns, getRowId, getRowCanSelect })
+  const searchItems = useSearchItems({ table, groupByElement })
+
+  return (
+    <SearchTableContent
+      table={table}
+      searchItems={searchItems}
+      getRowSelectionTooltip={getRowSelectionTooltip}
+    />
+  )
+}
+
+export interface SearchTableContentProps<Item extends RowData> {
+  table: SearchTableInstance<Item>
+  searchItems: UseSearchItemsOutput<Item>
+  getRowSelectionTooltip?: (item: Item) => string | null
+}
+
+export const SearchTableContent = <Item extends RowData>(
+  props: SearchTableContentProps<Item>,
+): React.ReactNode => {
+  const { table, searchItems, getRowSelectionTooltip } = props
+  const {
+    rows,
+    isSelectable,
+    groups,
+    getRowNumber,
+    selectableRowIds,
+    areAllRowsSelected,
+    toggleRowsSelected,
+    areAllGroupsCollapsed,
+    toggleGroupCollapsed,
+    toggleAllGroupsCollapsed,
+    skeletonItemsCount,
+  } = searchItems
+  const t = useTranslations()
+  const format = useFormatter()
+  const { preferences, grouping, isLoading, isError, rowSelection } = useSearch()
+
+  const visibleColumnsCount = table.getVisibleFlatColumns().length
+  const groupByColumnId = grouping.groupBy
+
+  const headerColumnsCount = visibleColumnsCount - (groupByColumnId == null ? 0 : 1)
+
+  /**
+   * Leading columns rendered before the data ones: the column holding the columns popover and the row numbers + the selection checkbox when the search supports it.
+   */
+  const leadingColumnsCount = isSelectable ? 2 : 1
+  const totalColumnsCount = headerColumnsCount + leadingColumnsCount
+
+  const tableReference = useRef<HTMLTableElement>(null)
+  const columnAutoWidths = useSearchColumnAutoWidths(tableReference)
+  const columnAutoWidthsEnabled: ColumnSizingState = Object.fromEntries(
+    Object.entries(columnAutoWidths).filter(([columnId]) => {
+      const column = table.getColumn(columnId)
+      return column != null && getSearchColumnCanAutoWidth(column.columnDef)
+    }),
+  )
+  const columnWidths: ColumnSizingState = {
+    ...columnAutoWidthsEnabled,
+    ...preferences.columnSizing,
+  }
+
+  return (
+    <div className="min-h-0 flex-1 overflow-auto rounded-md border border-border-default bg-white">
+      <Table ref={tableReference} className="min-w-max">
+        <TableHeader>
+          {table.getHeaderGroups().map((headerGroup) => {
+            return (
+              <TableRow key={headerGroup.id}>
+                <TableHead className="w-10 px-1">
+                  <span className="sr-only">{t("data.columns.title")}</span>
+                  <span className="flex items-center gap-1">
+                    <SearchColumnsPopover table={table} />
+
+                    {groups.length > 0 ? (
+                      <SearchButtonGroupsCollapse
+                        areAllGroupsCollapsed={areAllGroupsCollapsed}
+                        onToggle={toggleAllGroupsCollapsed}
+                      />
+                    ) : (
+                      <></>
+                    )}
+                  </span>
+                </TableHead>
+
+                {isSelectable ? (
+                  <TableHead className="w-6 px-1 text-center">
+                    <FormCheckbox
+                      checked={areAllRowsSelected}
+                      className="size-4"
+                      aria-label={t("data.selection.selectAll")}
+                      onCheckedChange={(checked) => {
+                        toggleRowsSelected(selectableRowIds, checked)
+                      }}
+                    />
+                  </TableHead>
+                ) : (
+                  <></>
+                )}
+
+                {headerGroup.headers
+                  .filter((header) => {
+                    return header.column.id !== groupByColumnId
+                  })
+                  .map((header) => {
+                    return (
+                      <SearchTableHead
+                        key={header.id}
+                        header={header}
+                        columnWidth={columnWidths[header.column.id]}
+                      />
+                    )
+                  })}
+              </TableRow>
+            )
+          })}
+        </TableHeader>
+
+        <TableBody>
+          {isLoading ? (
+            Array.from({ length: skeletonItemsCount }).map((_, rowIndex) => {
+              return (
+                <TableRow key={rowIndex}>
+                  {Array.from({ length: totalColumnsCount }).map((__, cellIndex) => {
+                    return (
+                      <TableCell key={cellIndex}>
+                        <Skeleton className="h-4 w-full" />
+                      </TableCell>
+                    )
+                  })}
+                </TableRow>
+              )
+            })
+          ) : isError ? (
+            <TableRow>
+              <TableCell colSpan={totalColumnsCount}>
+                <DataError small />
+              </TableCell>
+            </TableRow>
+          ) : rows.length <= 0 ? (
+            <TableRow>
+              <TableCell colSpan={totalColumnsCount}>
+                <DataEmpty small />
+              </TableCell>
+            </TableRow>
+          ) : groups.length <= 0 ? (
+            rows.map((row) => {
+              return (
+                <SearchTableRow
+                  key={row.id}
+                  row={row}
+                  rowNumber={getRowNumber(row)}
+                  isSelectable={isSelectable}
+                  isSelectionDisabled={!row.getCanSelect()}
+                  selectionTooltip={getRowSelectionTooltip?.(row.original) ?? null}
+                  isSelected={rowSelection[row.id] ?? false}
+                  onSelectedChange={toggleRowsSelected}
+                  groupByColumnId={groupByColumnId}
+                  columnWidths={columnWidths}
+                  cellOverflow={preferences.cellOverflow}
+                />
+              )
+            })
+          ) : (
+            groups.map((group) => {
+              return (
+                <Fragment key={group.key}>
+                  <TableRow className="border-y border-border-default odd:bg-background-gray even:bg-background-gray hover:bg-background-gray">
+                    <TableCell colSpan={totalColumnsCount} className="py-2.5">
+                      <span className="flex items-center gap-2 text-base font-medium text-content-primary">
+                        <Button
+                          variant="ghost"
+                          type="button"
+                          className="px-1 py-0"
+                          aria-expanded={!group.isCollapsed}
+                          aria-label={
+                            group.isCollapsed ? t("data.expandGroup") : t("data.collapseGroup")
+                          }
+                          onClick={() => {
+                            toggleGroupCollapsed(group.key)
+                          }}
+                        >
+                          <ChevronRight
+                            size={18}
+                            className={classNames("transition-transform duration-200", {
+                              "rotate-90": !group.isCollapsed,
+                            })}
+                          />
+                        </Button>
+
+                        {isSelectable ? (
+                          <FormCheckbox
+                            checked={group.areAllRowsSelected}
+                            className="size-4"
+                            aria-label={t("data.selection.selectGroup")}
+                            onCheckedChange={(checked) => {
+                              toggleRowsSelected(group.selectableRowIds, checked)
+                            }}
+                          />
+                        ) : (
+                          <></>
+                        )}
+
+                        <BadgeHeadingContext value>{group.label}</BadgeHeadingContext>
+                        <span className="text-sm font-normal text-content-secondary tabular-nums">
+                          {isSelectable
+                            ? `${format.number(group.selectedRowsCount)} / ${format.number(group.rows.length)}`
+                            : format.number(group.rows.length)}
+                        </span>
+                      </span>
+                    </TableCell>
+                  </TableRow>
+
+                  {group.isCollapsed ? (
+                    <></>
+                  ) : (
+                    group.rows.map((row) => {
+                      return (
+                        <SearchTableRow
+                          key={row.id}
+                          row={row}
+                          rowNumber={getRowNumber(row)}
+                          isSelectable={isSelectable}
+                          isSelectionDisabled={!row.getCanSelect()}
+                          selectionTooltip={getRowSelectionTooltip?.(row.original) ?? null}
+                          isSelected={rowSelection[row.id] ?? false}
+                          onSelectedChange={toggleRowsSelected}
+                          groupByColumnId={groupByColumnId}
+                          columnWidths={columnWidths}
+                          cellOverflow={preferences.cellOverflow}
+                        />
+                      )
+                    })
+                  )}
+                </Fragment>
+              )
+            })
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}
+
+interface SearchTableRowProps<Item extends RowData> {
+  row: Row<SearchTableFeatures, Item>
+  rowNumber: number
+  isSelectable: boolean
+  isSelectionDisabled: boolean
+  selectionTooltip: string | null
+
+  isSelected: boolean
+  onSelectedChange: (rowIds: SearchRowId[], isSelected: boolean) => void
+
+  groupByColumnId: SearchGroupBy
+  columnWidths: ColumnSizingState
+  cellOverflow: SearchCellOverflow
+}
+
+const SearchTableRow = <Item extends RowData>(
+  props: SearchTableRowProps<Item>,
+): React.ReactNode => {
+  const {
+    row,
+    rowNumber,
+    isSelectable,
+    isSelectionDisabled,
+    selectionTooltip,
+    isSelected,
+    onSelectedChange,
+    groupByColumnId,
+    columnWidths,
+    cellOverflow,
+  } = props
+  const t = useTranslations()
+  const format = useFormatter()
+
+  const isWrapping = cellOverflow === SEARCH_CELL_OVERFLOW_WRAP
+
+  const selectionCheckbox = (
+    <FormCheckbox
+      checked={isSelected}
+      disabled={isSelectionDisabled}
+      className="size-4"
+      aria-label={t("data.selection.selectRow")}
+      onCheckedChange={(checked) => {
+        onSelectedChange([row.id], checked)
+      }}
+    />
+  )
+
+  return (
+    <TableRow data-state={isSelected ? "selected" : undefined}>
+      <TableCell className="w-10 px-1 text-center text-xs text-content-body tabular-nums">
+        {format.number(rowNumber)}
+      </TableCell>
+
+      {isSelectable ? (
+        <TableCell className="w-6 px-1 text-center">
+          {selectionTooltip == null ? (
+            selectionCheckbox
+          ) : (
+            <TooltipHelper label={selectionTooltip}>
+              <span className="inline-flex">{selectionCheckbox}</span>
+            </TooltipHelper>
+          )}
+        </TableCell>
+      ) : (
+        <></>
+      )}
+
+      {row
+        .getVisibleCells()
+        .filter((cell) => {
+          return cell.column.id !== groupByColumnId
+        })
+        .map((cell) => {
+          const columnWidth = columnWidths[cell.column.id]
+          return (
+            <TableCell
+              key={cell.id}
+              style={getSearchColumnSizeStyle(columnWidth)}
+              className={classNames({
+                "wrap-break-word whitespace-normal": isWrapping,
+                "whitespace-nowrap": !isWrapping && columnWidth == null,
+              })}
+            >
+              <div
+                data-search-column-id={cell.column.id}
+                className={classNames({
+                  "truncate *:max-w-full *:truncate": !isWrapping && columnWidth != null,
+                })}
+              >
+                <SearchFlexRender cell={cell} />
+              </div>
+            </TableCell>
+          )
+        })}
+    </TableRow>
+  )
+}

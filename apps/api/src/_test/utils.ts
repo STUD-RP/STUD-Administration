@@ -1,9 +1,10 @@
 import crypto from "node:crypto"
 import type { InferContractRouterInputs } from "@orpc/contract"
 import { call } from "@orpc/server"
+import type { Association } from "@repo/models/Association"
 import type { AuthAuthorization, User } from "@repo/models/AuthUser"
 import { AUTH_COOKIE_NAME, AUTH_PROVIDER_CLASSIC, AUTH_TOKEN_TYPE } from "@repo/models/AuthUser"
-import { I18N_LOCALE_DEFAULT, TIMEZONE_DEFAULT } from "@repo/models/I18n"
+import { I18N_LOCALE_DEFAULT, TIMEZONE_DEFAULT, TimezoneListedZod } from "@repo/models/I18n"
 import { passwordHash } from "@repo/utils/crypto"
 import type { Duration } from "@repo/utils/date"
 import { calculateDate } from "@repo/utils/date"
@@ -37,6 +38,11 @@ export interface CreateClassicUserTestInput {
   password: string
   email?: string
   displayName?: User["displayName"]
+  role?: User["role"]
+  i18nLocale?: User["i18nLocale"]
+  timezone?: User["timezone"]
+  createdAt?: User["createdAt"]
+  associationIds?: Array<Association["id"]>
 }
 export interface CreateClassicUserTestOutput {
   userId: User["id"]
@@ -49,13 +55,17 @@ export const createClassicUserTest = async (
   const id = crypto.randomUUIDv7()
   const email = input.email ?? `classic-${id}@example.com`
   const passwordHashed = await passwordHash(input.password)
+  const associationIds = input.associationIds ?? []
   await database.transaction().execute(async (transaction) => {
     await transaction
       .insertInto("User")
       .values({
         id,
         displayName: input.displayName ?? `Classic ${id.slice(0, 8)}`,
-        i18nLocale: I18N_LOCALE_DEFAULT,
+        i18nLocale: input.i18nLocale ?? I18N_LOCALE_DEFAULT,
+        timezone: TimezoneListedZod.parse(input.timezone ?? TIMEZONE_DEFAULT),
+        role: input.role ?? "associationAdministrator",
+        createdAt: input.createdAt,
         email,
       })
       .executeTakeFirst()
@@ -68,13 +78,32 @@ export const createClassicUserTest = async (
         information: passwordHashed,
       })
       .executeTakeFirst()
+    if (associationIds.length > 0) {
+      await transaction
+        .insertInto("UserAssociation")
+        .values(
+          associationIds.map((associationId) => {
+            return { userId: id, associationId }
+          }),
+        )
+        .executeTakeFirst()
+    }
   })
   return { userId: id, email, password: input.password }
+}
+
+export const createAssociationTest = async (name: Association["name"]): Promise<Association> => {
+  return await database
+    .insertInto("Association")
+    .values({ name })
+    .returning(["Association.id", "Association.name"])
+    .executeTakeFirstOrThrow()
 }
 
 export interface SignInClassicTestInput {
   email: string
   password: string
+  userAgent?: string
 }
 export interface SignInClassicTestOutput {
   authorization: AuthAuthorization
@@ -93,7 +122,7 @@ export const signInClassicTest = async (
         timezone: TIMEZONE_DEFAULT,
       },
     },
-    { context: getTestContext() },
+    { context: getTestContext({ "user-agent": input.userAgent }) },
   )
   const authToken = new URL(signInOutput.redirectURL).searchParams.get(AUTH_COOKIE_NAME)
   if (authToken == null) {
@@ -102,14 +131,15 @@ export const signInClassicTest = async (
   return { authorization: `${AUTH_TOKEN_TYPE} ${authToken}` }
 }
 
-export interface CreateAuthTestInput extends Partial<CreateClassicUserTestInput> {}
+export interface CreateAuthTestInput
+  extends Partial<CreateClassicUserTestInput>, Pick<SignInClassicTestInput, "userAgent"> {}
 export interface CreateAuthTestOutput
   extends CreateClassicUserTestOutput, SignInClassicTestOutput {}
 export const createAuthTest = async (
   input: CreateAuthTestInput = {},
 ): Promise<CreateAuthTestOutput> => {
   const user = await createClassicUserTest({ password: "password-test", ...input })
-  const { authorization } = await signInClassicTest(user)
+  const { authorization } = await signInClassicTest({ ...user, userAgent: input.userAgent })
   return { ...user, authorization }
 }
 

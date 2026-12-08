@@ -33,6 +33,9 @@ export const Variants = meta.story({
         <Button variant="primary" {...args}>
           primary
         </Button>
+        <Button variant="subtle" {...args}>
+          subtle
+        </Button>
         <Button variant="ghost" {...args}>
           ghost
         </Button>

@@ -10,7 +10,7 @@ const meta = preview.meta({
   title: "Layout/HeaderSidebar",
   component: HeaderSidebarComponent,
   args: {
-    user: USER_THEO_MOCK,
+    user: { ...USER_THEO_MOCK, timezoneAutoDetected: true },
     children: (
       <>
         <Header title="Page title" />

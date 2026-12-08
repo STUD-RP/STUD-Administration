@@ -1,4 +1,6 @@
+import { Info } from "lucide-react"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
+import { useTranslations } from "use-intl"
 import { classNames } from "../../configuration.ts"
 import { useBoolean } from "../../Hook/useBoolean.ts"
 
@@ -110,4 +112,36 @@ const TooltipHelperLabel: React.FC<TooltipHelperLabelProps> = (props) => {
 
   const resolvedLabel = typeof label === "function" ? label() : label
   return typeof resolvedLabel === "string" ? <p>{resolvedLabel}</p> : <>{resolvedLabel}</>
+}
+
+export interface TooltipInfoProps {
+  label: React.ReactNode
+
+  /** Names the trigger for assistive technology, when the surrounding text does not already say what it explains. */
+  accessibleName?: string
+
+  icon?: React.ReactNode
+  size?: number
+  className?: string
+  tooltipContentProps?: React.ComponentProps<typeof TooltipContent>
+}
+export const TooltipInfo: React.FC<TooltipInfoProps> = (props) => {
+  const { label, accessibleName, icon, size = 16, className, tooltipContentProps } = props
+  const t = useTranslations()
+
+  return (
+    <TooltipHelper label={label} tooltipContentProps={tooltipContentProps}>
+      <span
+        role="note"
+        tabIndex={0}
+        aria-label={accessibleName ?? t("actions.moreInformation")}
+        className={classNames(
+          "inline-flex shrink-0 cursor-help items-center justify-center rounded-full text-content-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-primary",
+          className,
+        )}
+      >
+        {icon ?? <Info size={size} />}
+      </span>
+    </TooltipHelper>
+  )
 }
