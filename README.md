@@ -21,5 +21,5 @@ Application STUD'EDITEUR destinée à la société STUD'RP.
 ## Membres du groupe
 
 - [Théo LUDWIG](https://github.com/theoludwig)
-- [Mina TOUMA](https://github.com/mtouama)
+- [Mina TOUAMA](https://github.com/mtouama)
 - [Aude BRUANT](https://github.com/odosam)

@@ -17,8 +17,8 @@ export const USER_THEO_MOCK = {
 
 export const USER_MINA_MOCK = {
   id: "01a1c53d-1a37-736b-9665-418bf73a02d5",
-  displayName: "Mina TOUMA",
-  email: "mina.touma@example.com",
+  displayName: "Mina TOUAMA",
+  email: "mina.touama@example.com",
   i18nLocale: I18N_LOCALE_DEFAULT,
   timezone: TIMEZONE_DEFAULT,
 } as const satisfies UserMock
