@@ -4,9 +4,9 @@ import "zod/compile"
 import { OpenAPIHandler } from "@orpc/openapi/fetch"
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins"
 import { onError, ORPCError } from "@orpc/server"
-import { CORSPlugin, RequestHeadersPlugin, ResponseHeadersPlugin } from "@orpc/server/plugins"
+import { RequestHeadersPlugin, ResponseHeadersPlugin } from "@orpc/server/plugins"
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4"
-import { API_URL, IS_PRODUCTION, MEGABYTE, NAME, VERSION, WEB_URL } from "@repo/utils/configuration"
+import { API_URL, IS_PRODUCTION, MEGABYTE, NAME, VERSION } from "@repo/utils/configuration"
 import {
   calculateMillisecondsFromDuration,
   calculateSecondsFromDuration,
@@ -30,11 +30,6 @@ const openAPIHandler = new OpenAPIHandler(apiRouter, {
   plugins: [
     new RequestHeadersPlugin(),
     new ResponseHeadersPlugin(),
-    new CORSPlugin({
-      origin: WEB_URL,
-      credentials: true,
-      exposeHeaders: ["Content-Disposition"],
-    }),
     new OpenAPIReferencePlugin({
       docsProvider: "scalar",
       docsTitle: `${NAME} API`,
