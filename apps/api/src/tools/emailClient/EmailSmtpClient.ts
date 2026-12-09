@@ -1,13 +1,13 @@
 import type { EmailInput, EmailOutput, EmailSend } from "@repo/models/Email"
-import { API_KEY, API_KEY_HEADER_NAME, NAME, WEB_URL } from "@repo/utils/configuration"
+import { API_KEY, API_KEY_HEADER_NAME, NAME } from "@repo/utils/configuration"
 import ky from "ky"
 import * as nodemailer from "nodemailer"
-import { EMAIL_CONNECTION, EMAIL_USER } from "../../configuration.ts"
+import { EMAIL_CONNECTION, EMAIL_USER, WEB_INTERNAL_URL } from "../../configuration.ts"
 import type { EmailClient } from "./EmailClient.ts"
 
 const renderEmail = async (input: EmailSend): Promise<EmailOutput> => {
   return await ky
-    .post<EmailOutput>(`${WEB_URL}/api/email`, {
+    .post<EmailOutput>(`${WEB_INTERNAL_URL}/server/email`, {
       json: input,
       headers: {
         [API_KEY_HEADER_NAME]: API_KEY,

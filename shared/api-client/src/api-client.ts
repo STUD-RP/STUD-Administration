@@ -4,18 +4,12 @@ import type { ContractRouterClient } from "@orpc/contract"
 import { ResponseValidationPlugin } from "@orpc/contract/plugins"
 import { OpenAPILink } from "@orpc/openapi-client/fetch"
 import { apiContract } from "@repo/api"
-import { API_URL } from "@repo/utils/configuration"
+import { API_INTERNAL_URL, API_URL } from "@repo/utils/configuration"
 
 export const apiClient: ContractRouterClient<typeof apiContract> = createORPCClient(
   new OpenAPILink(apiContract, {
-    url: API_URL,
+    url: import.meta.env.SSR ? API_INTERNAL_URL : API_URL,
     plugins: [new ResponseValidationPlugin(apiContract)],
-    fetch: async (input: URL | RequestInfo, init?: RequestInit) => {
-      return await fetch(input, {
-        ...init,
-        credentials: "include",
-      })
-    },
   }),
 )
 

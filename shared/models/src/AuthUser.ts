@@ -21,7 +21,7 @@ import {
 } from "./Entity.ts"
 import { I18nLocaleZod, TimezoneListedZod, TimezoneZod } from "./I18n.ts"
 
-export const ROUTE_AUTH_WEB_CALLBACK = "/api/auth/callback"
+export const ROUTE_AUTH_WEB_CALLBACK = "/server/auth/callback"
 export const ROUTE_AUTH_WEB_SIGN_IN = "/auth/sign-in"
 export const ROUTE_AUTH_WEB_USER = "/user"
 

@@ -1,7 +1,7 @@
 import { VERSION } from "@repo/utils/configuration"
 import { createFileRoute } from "@tanstack/react-router"
 
-export const Route = createFileRoute("/api/health/")({
+export const Route = createFileRoute("/server/health/")({
   server: {
     handlers: {
       GET: () => {
