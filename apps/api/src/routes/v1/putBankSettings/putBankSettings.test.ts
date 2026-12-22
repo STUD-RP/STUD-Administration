@@ -4,7 +4,12 @@ import type { AssociationBankSettingsV1 } from "@repo/models/AssociationV1"
 import { ASSOCIATION_CNAMUS_BANK_SETTINGS_MOCK } from "@repo/models/mock/Association"
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
-import { createAssociationTest, createAuthTest, getTestContext } from "../../../_test/utils.ts"
+import {
+  createAssociationTest,
+  createAuthTest,
+  getHistoryTest,
+  getTestContext,
+} from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
 import type { Caller } from "../getCaller.ts"
 import type { RequestV1TestOutput } from "../_test/utils.ts"
@@ -150,5 +155,28 @@ describe("putBankSettings", () => {
     // Assert - Then
     const expected = 404
     assert.strictEqual(output, expected)
+  })
+
+  it("should record in the history the user of the administration app who called", async () => {
+    // Arrange - Given
+    const cnamus = await createAssociationTest("CNAMUS")
+    const alice = await createAuthTest({ role: "superAdministrator" })
+
+    // Act - When
+    await putBankSettingsTest({ ...CALLER_STUDRP_ADMIN, id: alice.userId }, BANK_SETTINGS)
+
+    // Assert - Then
+    const history = await getHistoryTest({
+      superAdministrator: alice,
+      entityTable: "Association",
+      entityId: cnamus.id,
+    })
+    const output = new Set(
+      history.map((change) => {
+        return change.modifiedBy
+      }),
+    )
+    const expected = new Set([alice.userId])
+    assert.deepEqual(output, expected)
   })
 })

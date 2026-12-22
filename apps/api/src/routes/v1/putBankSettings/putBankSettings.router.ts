@@ -2,14 +2,18 @@ import { updateAssociationBankSettings } from "../../../domain/Association/updat
 import { database } from "../../../tools/database/database.ts"
 import { getAssociationBySlug } from "../getAssociationBySlug.ts"
 import { getBankSettingsMasked } from "../getBankSettingsMasked.ts"
+import { getModifiedBy } from "../getModifiedBy.ts"
 import { requireAccess, v1Procedure } from "../procedures.ts"
 
 export const putBankSettingsRouter = v1Procedure
   .use(requireAccess("STUDRP_ADMIN"))
-  .putBankSettings.handler(async ({ input }) => {
+  .putBankSettings.handler(async ({ input, context }) => {
     const { iban, sumupMerchantCode, sumupApiKey } = input.body
 
-    const { id } = await getAssociationBySlug(input.params.association)
+    const [{ id }, modifiedBy] = await Promise.all([
+      getAssociationBySlug(input.params.association),
+      getModifiedBy(context.caller),
+    ])
     await database.transaction().execute(async (transaction) => {
       await updateAssociationBankSettings({
         transaction,
@@ -18,7 +22,7 @@ export const putBankSettingsRouter = v1Procedure
           bankAccount: { iban },
           sumupAccount: { merchantCode: sumupMerchantCode, apiKey: sumupApiKey },
         },
-        modifiedBy: null,
+        modifiedBy,
       })
     })
     return await getBankSettingsMasked(id)

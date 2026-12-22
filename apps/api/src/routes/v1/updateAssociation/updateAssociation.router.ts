@@ -5,6 +5,7 @@ import { updateAssociation } from "../../../domain/Association/updateAssociation
 import { database } from "../../../tools/database/database.ts"
 import { getAssociationBySlug } from "../getAssociationBySlug.ts"
 import { getHasAccess } from "../getHasAccess.ts"
+import { getModifiedBy } from "../getModifiedBy.ts"
 import { requireAccess, v1Procedure } from "../procedures.ts"
 
 const getIsSubscriptionChanged = (association: AssociationUpdateV1): boolean => {
@@ -27,14 +28,17 @@ export const updateAssociationRouter = v1Procedure
       })
     }
 
-    const { id } = await getAssociationBySlug(slug)
+    const [{ id }, modifiedBy] = await Promise.all([
+      getAssociationBySlug(slug),
+      getModifiedBy(context.caller),
+    ])
     await database.transaction().execute(async (transaction) => {
       await updateAssociation({
         transaction,
         associationId: id,
         managedAssociationsCondition: null,
         changes: getAssociationChangesFromV1(input.body),
-        modifiedBy: null,
+        modifiedBy,
         requestId: context.requestId,
         now: context.now,
       })

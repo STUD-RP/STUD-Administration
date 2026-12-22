@@ -243,4 +243,27 @@ describe("updateAssociation", () => {
     ]
     assert.deepEqual(output, expected)
   })
+
+  it("should record in the history the board member who updated the association", async () => {
+    // Arrange - Given
+    const cnamus = await createAssociationTest("CNAMUS")
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const bob = await createAuthTest({ associationIds: [cnamus.id] })
+    const caller = { ...getAssociationCaller("cnamus", "BUREAU"), id: bob.userId }
+
+    // Act - When
+    await updateCnamusTest(caller, { displayName: "CNAMUS Strasbourg" })
+
+    // Assert - Then
+    const history = await getHistoryTest({
+      superAdministrator: alice,
+      entityTable: "Association",
+      entityId: cnamus.id,
+    })
+    const output = history.map((change) => {
+      return change.modifiedBy
+    })
+    const expected = [bob.userId]
+    assert.deepEqual(output, expected)
+  })
 })

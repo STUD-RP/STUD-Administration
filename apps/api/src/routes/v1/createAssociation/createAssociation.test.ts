@@ -114,6 +114,36 @@ describe("createAssociation", () => {
     assert.strictEqual(location.href, `${gatewayURL}/cnamus`)
   })
 
+  it("should record the creation in the history, by the user of the administration app who called", async () => {
+    // Arrange - Given
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const headers = { authorization: alice.authorization }
+
+    // Act - When
+    await requestV1Test({
+      ...ROUTE,
+      caller: { ...CALLER_STUDRP_ADMIN, id: alice.userId },
+      body: { slug: "cnamus", displayName: "CNAMUS" },
+    })
+
+    // Assert - Then
+    const { items } = await call(
+      apiRouter.association.search,
+      { headers, query: {} },
+      { context: getTestContext(headers) },
+    )
+    const history = await getHistoryTest({
+      superAdministrator: alice,
+      entityTable: "Association",
+      entityId: items[0]?.id ?? "",
+    })
+    const output = history.map((change) => {
+      return change.modifiedBy
+    })
+    const expected = [alice.userId]
+    assert.deepEqual(output, expected)
+  })
+
   it("should record the creation in the history, by nobody known", async () => {
     // Arrange - Given
     const alice = await createAuthTest({ role: "superAdministrator" })
