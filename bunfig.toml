@@ -8,7 +8,7 @@ silent = true
 onlyFailures = true
 
 [install]
-minimumReleaseAge = "24 hours"
+minimumReleaseAge = "10 hours"
 
 # Use "hoisted" for node-modules-inspector
 # linker = "hoisted"

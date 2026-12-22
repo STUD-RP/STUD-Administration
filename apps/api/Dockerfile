@@ -1,8 +1,8 @@
-FROM docker.io/oven/bun:canary-slim@sha256:427f26046f50cb7f6bb91ef12cd0aa8b0e6723d4fbb4e4138078792936cafafb AS bun-base
+FROM docker.io/oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS bun-base
 WORKDIR /usr/src/app
 
 FROM bun-base AS bun-turbo
-RUN bun install --global turbo@2.11.13
+RUN bun install --global turbo@2.11.17
 ENV DO_NOT_TRACK=1
 ENV TURBO_TELEMETRY_DISABLED=1
 

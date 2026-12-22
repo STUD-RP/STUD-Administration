@@ -4,7 +4,7 @@
 
 ### Prerequisites
 
-- [Bun](https://bun.com/) canary >= v1.4.6-canary.1 (`bun upgrade --canary`). No stable release ships `bun lint` and `bun fmt` yet.
+- [Bun](https://bun.com/) v1.5.0
 - [Docker](https://www.docker.com/)
 
 ### Installation

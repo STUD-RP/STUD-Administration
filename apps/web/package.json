@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun run vite dev",
-    "dev:storybook": "bun run --env-file=.env storybook dev --port 6006 --no-open",
+    "dev:storybook": "bun run --env-file=.env storybook dev --port 6006",
     "dev:email": "bun run --env-file=../../.env email dev --dir=src/Email --port=3500",
     "build": "bun run vite build",
     "build:storybook": "bun run --env-file=.env storybook build",
@@ -60,6 +60,7 @@
     "nitro": "catalog:",
     "oxc-transform-react": "catalog:",
     "playwright": "catalog:",
+    "react-docgen": "catalog:",
     "storybook": "catalog:",
     "tailwindcss": "catalog:",
     "tw-animate-css": "catalog:",

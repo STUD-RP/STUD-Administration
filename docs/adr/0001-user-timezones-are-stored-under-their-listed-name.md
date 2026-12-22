@@ -17,7 +17,7 @@ The API stores the listed name of the zone, the one its runtime returns in its l
 - Two copies of the timezone data remain, the database's and the API runtime's. The API can list a name the database does not know. The names test (`apps/api/src/tools/database/timezones.test.ts`) fails first.
 - Each copy changes with a version:
     - The database's with the digest of its image, pinned in `compose.yaml`, `compose.dev.yaml` and `apps/api/src/_test/global-setup.ts`.
-    - The runtime's with the Bun build: the image digest in `apps/api/Dockerfile` and `apps/web/Dockerfile`, and `packageManager` in `package.json`. CI installs a floating `canary`, so the names test can fail with no change in the repository.
+    - The runtime's with the Bun build: the image digest in `apps/api/Dockerfile` and `apps/web/Dockerfile`, `packageManager` in `package.json`, and `bun-version` in the GitHub workflows.
 
 ## When the names test fails
 
