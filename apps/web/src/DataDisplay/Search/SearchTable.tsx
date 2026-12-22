@@ -327,7 +327,8 @@ export const SearchTableContent = <Item extends RowData>(
   } = searchItems
   const t = useTranslations()
   const format = useFormatter()
-  const { preferences, setColumnOrder, grouping, isLoading, isError, rowSelection } = useSearch()
+  const { preferences, setColumnOrder, grouping, isLoading, isError, rowSelection, canSelectRows } =
+    useSearch()
 
   const visibleColumnsCount = table.getVisibleFlatColumns().length
   const groupByColumnId = grouping.groupBy
@@ -408,6 +409,7 @@ export const SearchTableContent = <Item extends RowData>(
                     <TableHead className="w-6 px-1 text-center">
                       <FormCheckbox
                         checked={areAllRowsSelected}
+                        disabled={!canSelectRows && !areAllRowsSelected}
                         className="size-4"
                         aria-label={t("data.selection.selectAll")}
                         onCheckedChange={(checked) => {
@@ -463,7 +465,7 @@ export const SearchTableContent = <Item extends RowData>(
                     cells={row.getVisibleCells()}
                     rowNumber={getRowNumber(row)}
                     isSelectable={isSelectable}
-                    isSelectionDisabled={!row.getCanSelect()}
+                    isSelectionDisabled={!canSelectRows || !row.getCanSelect()}
                     selectionTooltip={getRowSelectionTooltip?.(row.original) ?? null}
                     isSelected={rowSelection[row.id] ?? false}
                     onSelectedChange={toggleRowsSelected}
@@ -503,6 +505,7 @@ export const SearchTableContent = <Item extends RowData>(
                           {isSelectable ? (
                             <FormCheckbox
                               checked={group.areAllRowsSelected}
+                              disabled={!canSelectRows && !group.areAllRowsSelected}
                               className="size-4"
                               aria-label={t("data.selection.selectGroup")}
                               onCheckedChange={(checked) => {
@@ -537,7 +540,7 @@ export const SearchTableContent = <Item extends RowData>(
                             cells={row.getVisibleCells()}
                             rowNumber={getRowNumber(row)}
                             isSelectable={isSelectable}
-                            isSelectionDisabled={!row.getCanSelect()}
+                            isSelectionDisabled={!canSelectRows || !row.getCanSelect()}
                             selectionTooltip={getRowSelectionTooltip?.(row.original) ?? null}
                             isSelected={rowSelection[row.id] ?? false}
                             onSelectedChange={toggleRowsSelected}
@@ -601,7 +604,7 @@ const SearchTableRowComponent = <Item extends RowData>(
   const selectionCheckbox = (
     <FormCheckbox
       checked={isSelected}
-      disabled={isSelectionDisabled}
+      disabled={!isSelected && isSelectionDisabled}
       className="size-4"
       aria-label={t("data.selection.selectRow")}
       onCheckedChange={(checked) => {

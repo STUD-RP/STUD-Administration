@@ -68,6 +68,7 @@ interface SearchContextValue {
 
   rowSelection: RowSelectionState
   setRowSelection: (rowSelection: React.SetStateAction<RowSelectionState>) => void
+  canSelectRows: boolean
 
   sort: SearchSort
   paginationInformation: PaginationInformation
@@ -145,6 +146,11 @@ export interface SearchProviderProps<Item extends RowData> extends React.PropsWi
    */
   initialColumnVisibility?: ColumnVisibilityState
 
+  /**
+   * Whether the items are still those of the previous search while the new one loads. Rows cannot be selected meanwhile, as they are about to be replaced.
+   */
+  isShowingPreviousItems?: boolean
+
   sort: SearchSort
   grouping: SearchGrouping
   paginationInformation: PaginationInformation
@@ -162,6 +168,7 @@ export const SearchProvider = <Item extends RowData>(
     preferencesKey,
     columns,
     initialColumnVisibility = COLUMN_VISIBILITY_DEFAULT,
+    isShowingPreviousItems = false,
     sort,
     grouping,
     paginationInformation,
@@ -228,6 +235,7 @@ export const SearchProvider = <Item extends RowData>(
       resetPreferences,
       rowSelection,
       setRowSelection,
+      canSelectRows: !isShowingPreviousItems,
       sort,
       grouping,
       paginationInformation,
@@ -243,6 +251,7 @@ export const SearchProvider = <Item extends RowData>(
     setCellOverflow,
     resetPreferences,
     rowSelection,
+    isShowingPreviousItems,
     sort,
     grouping,
     paginationInformation,

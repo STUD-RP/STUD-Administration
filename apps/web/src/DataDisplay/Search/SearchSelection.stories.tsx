@@ -5,6 +5,7 @@ import { useState } from "react"
 import { expect, fn, within } from "storybook/test"
 import { preview } from "../../../.storybook/preview.tsx"
 import { Button } from "../../Design/Button/Button.tsx"
+import { useBoolean } from "../../Hook/useBoolean.ts"
 import type { SearchColumn, SearchRowId } from "./Search.ts"
 import { SearchActionGroup, SearchActionsContainer } from "./SearchActionsContainer.tsx"
 import { SearchProvider } from "./SearchContext.tsx"
@@ -44,6 +45,7 @@ const ROWS_SELECT_ALL_LABEL = "Tout sélectionner"
 const SELECTION_CLEAR_LABEL = "Effacer la sélection"
 const SELECTION_ACTIONS_LABEL = "Actions"
 const DELETE_LABEL = "Supprimer"
+const SEARCH_SLOWLY_LABEL = "Lancer une recherche lente"
 
 const columns: Array<SearchColumn<Person>> = [
   {
@@ -65,6 +67,7 @@ const SearchSelectionHarness: React.FC<SearchSelectionHarnessProps> = (props) =>
   const { lockedPersonIds = LOCKED_PERSON_IDS_DEFAULT, onDelete } = props
   const [page, setPage] = useState(1)
   const [query, setQuery] = useState("")
+  const { value: isShowingPreviousItems, setTrue: showPreviousItems } = useBoolean()
 
   const items =
     query === ""
@@ -99,6 +102,7 @@ const SearchSelectionHarness: React.FC<SearchSelectionHarnessProps> = (props) =>
     <SearchProvider
       preferencesKey="search.selection.stories.preferences"
       columns={columns}
+      isShowingPreviousItems={isShowingPreviousItems}
       sort={sort}
       grouping={grouping}
       paginationInformation={paginationInformation}
@@ -118,6 +122,10 @@ const SearchSelectionHarness: React.FC<SearchSelectionHarnessProps> = (props) =>
           </Button>
         )
       })}
+
+      <Button type="button" onClick={showPreviousItems}>
+        {SEARCH_SLOWLY_LABEL}
+      </Button>
 
       <SearchTable
         items={items}
@@ -281,5 +289,33 @@ LockedRow.test(
     const [, lockedRowCheckbox] = await canvas.findAllByRole("checkbox", { name: ROW_SELECT_LABEL })
     await expect(lockedRowCheckbox).toBeDisabled()
     await expect(lockedRowCheckbox).not.toBeChecked()
+  },
+)
+
+export const PreviousItems = meta.story({})
+
+PreviousItems.test(
+  "should not let more rows be selected while the previous items show, but let the selected ones be cleared",
+  async ({ canvas, userEvent }) => {
+    // Arrange - Given
+    const [aliceCheckbox, bobCheckbox] = await canvas.findAllByRole("checkbox", {
+      name: ROW_SELECT_LABEL,
+    })
+    if (aliceCheckbox == null) {
+      throw new Error("The first row checkbox is missing.")
+    }
+    await userEvent.click(aliceCheckbox)
+
+    // Act - When
+    await userEvent.click(await canvas.findByRole("button", { name: SEARCH_SLOWLY_LABEL }))
+
+    // Assert - Then
+    await expect(bobCheckbox).toBeDisabled()
+    await expect(
+      await canvas.findByRole("checkbox", { name: ROWS_SELECT_ALL_LABEL }),
+    ).toBeDisabled()
+    await userEvent.click(aliceCheckbox)
+    await expect(aliceCheckbox).not.toBeChecked()
+    await expect(aliceCheckbox).toBeDisabled()
   },
 )
