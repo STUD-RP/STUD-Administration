@@ -1,4 +1,4 @@
-# Groupe 6 : Administration STUD'EDITEUR
+# Administration STUD'EDITEUR
 
 ## À propos
 
