@@ -118,11 +118,50 @@ Default.test(
     })
 
     // Act - When
-    await userEvent.click(await body.findByRole("button", { name: "Suivant" }))
+    await userEvent.click(await body.findByRole("button", { name: "Mois suivant" }))
 
     // Assert - Then
     const expected = SAVED_TIMEZONE_ON_ANOTHER_DAY_THAN_THE_BROWSER.nextMonthShown
     await expect(monthShown).toHaveAccessibleName(expected)
+  },
+)
+Default.test(
+  "should open without showing the tooltip of an arrow",
+  async ({ canvas, canvasElement, userEvent }) => {
+    // Arrange - Given
+    const trigger = await canvas.findByRole("button")
+    const body = within(canvasElement.ownerDocument.body)
+
+    // Act - When
+    await userEvent.click(trigger)
+
+    // Assert - Then
+    await expect(await body.findByRole("dialog")).toBeVisible()
+    await expect(trigger).toHaveFocus()
+    await expect(body.queryByRole("tooltip")).toBeNull()
+  },
+)
+Default.test(
+  "should name the arrows after the decade they step through in the year view",
+  async ({ canvas, canvasElement, userEvent }) => {
+    // Arrange - Given
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await canvas.findByRole("button"))
+    await userEvent.click(
+      await body.findByRole("button", {
+        name: SAVED_TIMEZONE_ON_ANOTHER_DAY_THAN_THE_BROWSER.monthShown,
+      }),
+    )
+    await userEvent.click(await body.findByRole("button", { name: "2026" }))
+    const nextDecade = await body.findByRole("button", { name: "Décennie suivante" })
+
+    // Act - When
+    await userEvent.hover(nextDecade)
+
+    // Assert - Then
+    const expected = "Décennie suivante"
+    await expect(await body.findByRole("tooltip")).toHaveTextContent(expected)
+    await expect(body.getByRole("button", { name: "Décennie précédente" })).toBeVisible()
   },
 )
 

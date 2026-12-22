@@ -15,8 +15,6 @@
     "close": "Fermer",
     "clear": "Effacer",
     "validate": "Valider",
-    "previous": "Précédent",
-    "next": "Suivant",
     "start": "Début",
     "end": "Fin",
     "delete": "Supprimer",
@@ -26,7 +24,13 @@
   },
   "date": {
     "select": "Date",
-    "today": "Aujourd'hui"
+    "today": "Aujourd'hui",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "previousYear": "Année précédente",
+    "nextYear": "Année suivante",
+    "previousDecade": "Décennie précédente",
+    "nextDecade": "Décennie suivante"
   },
   "dialog": {
     "delete": {

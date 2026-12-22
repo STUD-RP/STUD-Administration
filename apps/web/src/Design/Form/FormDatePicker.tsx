@@ -17,6 +17,7 @@ import { useBoolean } from "../../Hook/useBoolean.ts"
 import { Button } from "../Button/Button.tsx"
 import { getDaysInMonth, getFirstDayOfMonth } from "../Calendar/Calendar.ts"
 import { Popover, PopoverContent, PopoverTrigger } from "../Popover/Popover.tsx"
+import { TooltipHelper } from "../Tooltip/Tooltip.tsx"
 
 /** The date picker reads and writes the days of local midnights in the browser. */
 export const getDatePickerDate = (calendarDay: CalendarDay): Date => {
@@ -354,6 +355,12 @@ export const FormDatePicker: React.FC<FormDatePickerProps> = (props) => {
     year: `${decadeFirstYear}-${decadeFirstYear + YEARS_PER_DECADE - 1}`,
   } as const satisfies Record<DatePickerView, string>
 
+  const navigationLabels = {
+    day: { previous: t("date.previousMonth"), next: t("date.nextMonth") },
+    month: { previous: t("date.previousYear"), next: t("date.nextYear") },
+    year: { previous: t("date.previousDecade"), next: t("date.nextDecade") },
+  }[view]
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <div className={classNames("w-full", className)}>
@@ -390,14 +397,16 @@ export const FormDatePicker: React.FC<FormDatePickerProps> = (props) => {
         >
           <div className="p-3">
             <div className="mb-4 flex items-center justify-between">
-              <button
-                type="button"
-                aria-label={t("actions.previous")}
-                onClick={handlePrevious}
-                className="rounded-full p-1 transition duration-200 hover:bg-background-gray"
-              >
-                <ChevronLeft className="size-5 text-content-secondary" />
-              </button>
+              <TooltipHelper label={navigationLabels.previous}>
+                <button
+                  type="button"
+                  aria-label={navigationLabels.previous}
+                  onClick={handlePrevious}
+                  className="rounded-full p-1 transition duration-200 hover:bg-background-gray"
+                >
+                  <ChevronLeft className="size-5 text-content-secondary" />
+                </button>
+              </TooltipHelper>
 
               <button
                 type="button"
@@ -407,14 +416,16 @@ export const FormDatePicker: React.FC<FormDatePickerProps> = (props) => {
                 {headerLabels[view]}
               </button>
 
-              <button
-                type="button"
-                aria-label={t("actions.next")}
-                onClick={handleNext}
-                className="rounded-full p-1 transition duration-200 hover:bg-background-gray"
-              >
-                <ChevronRight className="size-5 text-content-secondary" />
-              </button>
+              <TooltipHelper label={navigationLabels.next}>
+                <button
+                  type="button"
+                  aria-label={navigationLabels.next}
+                  onClick={handleNext}
+                  className="rounded-full p-1 transition duration-200 hover:bg-background-gray"
+                >
+                  <ChevronRight className="size-5 text-content-secondary" />
+                </button>
+              </TooltipHelper>
             </div>
 
             {view === "day" ? (
