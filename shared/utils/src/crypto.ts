@@ -162,6 +162,13 @@ export const decrypt = (encrypted: string, secret: string): string => {
   )
 }
 
+/**
+ * Takes the same time wherever the 2 texts differ, so an attacker cannot guess the secret character by character.
+ */
+export const getIsSecretEqual = (value: string, secret: string): boolean => {
+  return timingSafeEqual(hash("sha256", value, "buffer"), hash("sha256", secret, "buffer"))
+}
+
 const API_KEY_HASH = Buffer.from(hash("sha256", API_KEY, "hex"))
 
 export const getIsApiKeyValid = (apiKey: string | null | undefined): boolean => {

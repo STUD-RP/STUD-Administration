@@ -76,6 +76,7 @@ interface HealthResponse {
 }
 
 interface StartServerOutput {
+  url: string
   server: Bun.Subprocess<"ignore", "pipe", "pipe">
   healthAtStart: HealthResponse
   getHealth: () => Promise<HealthResponse>
@@ -102,7 +103,12 @@ const startServer = async (
     })
     return { httpStatus: response.status, body: await response.json() }
   }
-  return { server, healthAtStart: await getHealth(), getHealth }
+  return {
+    url: `http://localhost:${port}`,
+    server,
+    healthAtStart: await getHealth(),
+    getHealth,
+  }
 }
 
 const stopServer = async (server: Bun.Subprocess): Promise<number> => {
@@ -163,6 +169,33 @@ describe("server", () => {
     const logs = await new Response(server.stderr).text()
     assert.match(logs, new RegExp(`"${NEWER_MIGRATION_NAME}"`, "u"))
   })
+
+  it("should answer a problem to another service that does not go through the gateway", async () => {
+    // Arrange - Given
+    const { url } = await startServer()
+
+    // Act - When
+    const response = await ky.get(`${url}/v1/associations`, { throwHttpErrors: false })
+
+    // Assert - Then
+    const output = { status: response.status, contentType: response.headers.get("content-type") }
+    const expected = { status: 401, contentType: "application/problem+json" }
+    assert.deepEqual(output, expected)
+  })
+
+  for (const name of ["ENCRYPTION_KEY", "GATEWAY_SECRET"]) {
+    it(`should exit 1 in production without "${name}"`, async () => {
+      // Arrange - Given
+      const environment = { NODE_ENV: "production", [name]: "" }
+
+      // Act - When
+      const output = await runCommand("serve", environment).exited
+
+      // Assert - Then
+      const expected = 1
+      assert.strictEqual(output, expected)
+    })
+  }
 
   it("should exit 1 when it cannot migrate the database", async () => {
     // Arrange - Given

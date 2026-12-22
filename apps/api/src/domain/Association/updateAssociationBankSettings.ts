@@ -1,5 +1,9 @@
 import { ORPCError } from "@orpc/server"
-import type { Association, AssociationBankSettingsUpdate } from "@repo/models/Association"
+import type {
+  Association,
+  AssociationBankAccount,
+  AssociationBankSettingsUpdate,
+} from "@repo/models/Association"
 import type { User } from "@repo/models/AuthUser"
 import type { AssociationBankSettingsLogDataFields } from "@repo/models/LogData"
 import type { Transaction } from "kysely"
@@ -25,7 +29,10 @@ const getBankSettingsLogDataFields = (
 export interface UpdateAssociationBankSettingsInput {
   transaction: Transaction<Database>
   associationId: Association["id"]
-  bankSettings: AssociationBankSettingsUpdate
+  bankSettings: Pick<AssociationBankSettingsUpdate, "sumupAccount"> & {
+    /** A holder name or a BIC left out is kept with the same IBAN, and removed with another one. */
+    bankAccount: (Pick<AssociationBankAccount, "iban"> & Partial<AssociationBankAccount>) | null
+  }
   modifiedBy: User["id"] | null
 }
 
@@ -47,8 +54,15 @@ export const updateAssociationBankSettings = async (
       message: `Association "${associationId}" has no SumUp API key to keep.`,
     })
   }
+  const bankAccountKept =
+    bankSettingsStored.bankAccount?.iban === bankAccount?.iban
+      ? bankSettingsStored.bankAccount
+      : null
   const bankSettingsUpdated: AssociationBankSettingsSecret = {
-    bankAccount,
+    bankAccount:
+      bankAccount == null
+        ? null
+        : { holderName: null, bic: null, ...bankAccountKept, ...bankAccount },
     sumupAccount:
       sumupAccount == null || sumupApiKey == null
         ? null

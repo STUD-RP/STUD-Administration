@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./Association": "./src/Association.ts",
+    "./AssociationV1": "./src/AssociationV1.ts",
     "./AuthUser": "./src/AuthUser.ts",
     "./Email": "./src/Email.ts",
     "./Entity": "./src/Entity.ts",

@@ -1,0 +1,22 @@
+import { listAssociationsContract } from "./listAssociations/listAssociations.contract.ts"
+import { createAssociationContract } from "./createAssociation/createAssociation.contract.ts"
+import { getAssociationContract } from "./getAssociation/getAssociation.contract.ts"
+import { updateAssociationContract } from "./updateAssociation/updateAssociation.contract.ts"
+import { getBankSettingsContract } from "./getBankSettings/getBankSettings.contract.ts"
+import { putBankSettingsContract } from "./putBankSettings/putBankSettings.contract.ts"
+import { getBankSettingsForMoneyContract } from "./getBankSettingsForMoney/getBankSettingsForMoney.contract.ts"
+
+/**
+ * Named after the operations of the contract between the services.
+ *
+ * @see https://github.com/STUD-RP/api-gateway/blob/main/contracts/admin.openapi.yaml
+ */
+export const v1Contract = {
+  listAssociations: listAssociationsContract,
+  createAssociation: createAssociationContract,
+  getAssociation: getAssociationContract,
+  updateAssociation: updateAssociationContract,
+  getBankSettings: getBankSettingsContract,
+  putBankSettings: putBankSettingsContract,
+  getBankSettingsForMoney: getBankSettingsForMoneyContract,
+}

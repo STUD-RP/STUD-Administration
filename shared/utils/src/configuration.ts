@@ -26,6 +26,17 @@ export const WEB_URL: string =
   "http://localhost:4000"
 export const API_PATH_PREFIX = "/api"
 export const API_URL = `${WEB_URL}${API_PATH_PREFIX}`
+
+const V1_PATH_REGEX = /^\/+v1(?:\/|$)/u
+
+/**
+ * Whether the path is one where the other services call the API, through their gateway only.
+ * It may start with several slashes, as forwarding a request merges them.
+ */
+export const getIsV1Path = (path: string): boolean => {
+  return V1_PATH_REGEX.test(path)
+}
+
 export const API_INTERNAL_URL = process.env["API_INTERNAL_URL"] ?? "http://localhost:4500"
 
 export const getRuntimeConfigurationScript = (): string => {

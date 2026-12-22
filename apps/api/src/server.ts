@@ -7,7 +7,14 @@ import { onError, ORPCError } from "@orpc/server"
 import { RequestHeadersPlugin, ResponseHeadersPlugin } from "@orpc/server/plugins"
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4"
 import { getHealthResponse } from "@repo/models/Health"
-import { API_URL, IS_PRODUCTION, MEGABYTE, NAME, VERSION } from "@repo/utils/configuration"
+import {
+  API_URL,
+  getIsV1Path,
+  IS_PRODUCTION,
+  MEGABYTE,
+  NAME,
+  VERSION,
+} from "@repo/utils/configuration"
 import {
   calculateMillisecondsFromDuration,
   calculateSecondsFromDuration,
@@ -17,6 +24,7 @@ import Bun from "bun"
 import util from "node:util"
 import { HOST, PORT } from "./configuration.ts"
 import { apiRouter } from "./routes/router.ts"
+import { handleV1Request } from "./routes/v1/handleV1Request.ts"
 import { cleanup, startDraining } from "./tools/cleanup.ts"
 import { migrateDatabase } from "./tools/database/migrateDatabase.ts"
 import { getHealthStatus, ROUTE_HEALTH } from "./tools/health.ts"
@@ -66,9 +74,11 @@ const server = Bun.serve({
     },
   },
   fetch: async (request) => {
-    const { matched, response } = await openAPIHandler.handle(request, {
-      context: { now: new Date() },
-    })
+    const now = new Date()
+    if (getIsV1Path(new URL(request.url).pathname)) {
+      return await handleV1Request({ request, now })
+    }
+    const { matched, response } = await openAPIHandler.handle(request, { context: { now } })
     if (matched) {
       return response
     }

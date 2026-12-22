@@ -7,17 +7,20 @@ export const WEB_INTERNAL_URL = process.env["WEB_INTERNAL_URL"] ?? "http://local
 
 export const AUTH_SECRET = process.env["AUTH_SECRET"] ?? "secret"
 
-const getEncryptionKey = (): string => {
-  const encryptionKey = process.env["ENCRYPTION_KEY"] ?? ""
-  if (encryptionKey.length > 0) {
-    return encryptionKey
+const getSecret = (name: string): string => {
+  const secret = process.env[name] ?? ""
+  if (secret.length > 0) {
+    return secret
   }
   if (IS_PRODUCTION) {
-    throw new Error('"ENCRYPTION_KEY" is required in production.')
+    throw new Error(`"${name}" is required in production.`)
   }
   return "secret"
 }
-export const ENCRYPTION_KEY = getEncryptionKey()
+export const ENCRYPTION_KEY = getSecret("ENCRYPTION_KEY")
+
+/** Proves that a request comes from the gateway, which sends it along with each request. */
+export const GATEWAY_SECRET = getSecret("GATEWAY_SECRET")
 
 export const EMAIL_HOST = process.env["EMAIL_HOST"] ?? "0.0.0.0"
 export const EMAIL_PORT = Math.trunc(Number(process.env["EMAIL_PORT"] ?? "1026"))
