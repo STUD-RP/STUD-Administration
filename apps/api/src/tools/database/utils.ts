@@ -7,6 +7,12 @@ interface SearchStringExpressionInput<Table extends DatabaseTable> {
   query: string
 }
 
+const LIKE_PATTERN_SPECIAL_CHARACTERS_REGEX = /[\\%_]/gu
+
+const getLikeContainsPattern = (query: string): string => {
+  return `%${query.replace(LIKE_PATTERN_SPECIAL_CHARACTERS_REGEX, "\\$&")}%`
+}
+
 /**
  * Matches a column against a search query, ignoring case and accents.
  *
@@ -21,6 +27,6 @@ export const searchStringExpression = <Table extends DatabaseTable>(
   return expression(
     expression.fn("unaccent", [column]),
     "ilike",
-    expression.fn("unaccent", [expression.val(`%${query}%`)]),
+    expression.fn("unaccent", [expression.val(getLikeContainsPattern(query))]),
   )
 }

@@ -385,6 +385,34 @@ describe("user.search", () => {
       assert.deepEqual(output, expected)
     })
 
+    for (const specialCharacter of ["%", "_", "\\"]) {
+      it(`should find "${specialCharacter}" typed in the query as a literal character`, async () => {
+        // Arrange - Given
+        const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
+        const displayNameLiteral = `Bob${specialCharacter}Carol`
+        await createClassicUserTest({
+          password: "password-test",
+          displayName: displayNameLiteral,
+        })
+        await createClassicUserTest({ password: "password-test", displayName: "BobXCarol" })
+        const input: ApiInputs["user"]["search"] = {
+          headers: { authorization: alice.authorization },
+          query: { query: displayNameLiteral },
+        }
+        const context = getTestContext(input.headers)
+
+        // Act - When
+        const { items } = await call(apiRouter.user.search, input, { context })
+        const output = items.map((item) => {
+          return item.displayName
+        })
+
+        // Assert - Then
+        const expected = [displayNameLiteral]
+        assert.deepEqual(output, expected)
+      })
+    }
+
     it("should filter by role", async () => {
       // Arrange - Given
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
