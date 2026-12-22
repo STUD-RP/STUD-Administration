@@ -1,6 +1,8 @@
+import type { Argon2Parameters } from "node:crypto"
 import { argon2 as argon2Callback, hash, randomBytes, timingSafeEqual } from "node:crypto"
 import { promisify } from "node:util"
 import { API_KEY, PASSWORD_HASH_MEMORY_KIB, PASSWORD_HASH_MEMORY_KIB_MAX } from "./configuration.ts"
+import { createConcurrencyLimit } from "./function.ts"
 
 const argon2 = promisify(argon2Callback)
 
@@ -11,6 +13,15 @@ const ARGON2_PARALLELISM = 4
 const ARGON2_SALT_LENGTH = 16
 const ARGON2_TAG_LENGTH = 32
 const ARGON2_PHC_SEGMENTS_COUNT = 6
+const ARGON2_CONCURRENCY_MAX = 2
+
+const limitArgon2Concurrency = createConcurrencyLimit(ARGON2_CONCURRENCY_MAX)
+
+const computeArgon2Tag = async (parameters: Argon2Parameters): Promise<Buffer> => {
+  return await limitArgon2Concurrency(async () => {
+    return await argon2(ARGON2_ALGORITHM, parameters)
+  })
+}
 
 const encodeBase64NoPadding = (buffer: Buffer): string => {
   return buffer.toString("base64").replaceAll("=", "")
@@ -18,7 +29,7 @@ const encodeBase64NoPadding = (buffer: Buffer): string => {
 
 export const passwordHash = async (password: string): Promise<string> => {
   const salt = randomBytes(ARGON2_SALT_LENGTH)
-  const tag = await argon2(ARGON2_ALGORITHM, {
+  const tag = await computeArgon2Tag({
     message: Buffer.from(password),
     nonce: salt,
     parallelism: ARGON2_PARALLELISM,
@@ -72,7 +83,7 @@ export const passwordVerify = async (
     }
     const salt = Buffer.from(saltB64, "base64")
     const expectedTag = Buffer.from(tagB64, "base64")
-    const computedTag = await argon2(ARGON2_ALGORITHM, {
+    const computedTag = await computeArgon2Tag({
       message: Buffer.from(password),
       nonce: salt,
       parallelism,
