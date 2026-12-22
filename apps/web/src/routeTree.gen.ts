@@ -16,6 +16,7 @@ import { Route as UserIndexRouteImport } from "./routes/user/index"
 import { Route as ApiEmailIndexRouteImport } from "./routes/api/email/index"
 import { Route as ApiHealthIndexRouteImport } from "./routes/api/health/index"
 import { Route as AuthSignInIndexRouteImport } from "./routes/auth/sign-in/index"
+import { Route as UserAssociationsIndexRouteImport } from "./routes/user/associations/index"
 import { Route as UserUsersIndexRouteImport } from "./routes/user/users/index"
 import { Route as ApiAuthCallbackIndexRouteImport } from "./routes/api/auth/callback/index"
 import { Route as AuthPasswordForgotIndexRouteImport } from "./routes/auth/password/forgot/index"
@@ -56,6 +57,11 @@ const AuthSignInIndexRoute = AuthSignInIndexRouteImport.update({
   path: "/sign-in/",
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const UserAssociationsIndexRoute = UserAssociationsIndexRouteImport.update({
+  id: "/associations/",
+  path: "/associations/",
+  getParentRoute: () => UserRouteRoute,
+} as any)
 const UserUsersIndexRoute = UserUsersIndexRouteImport.update({
   id: "/users/",
   path: "/users/",
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   "/api/email/": typeof ApiEmailIndexRoute
   "/api/health/": typeof ApiHealthIndexRoute
   "/auth/sign-in/": typeof AuthSignInIndexRoute
+  "/user/associations/": typeof UserAssociationsIndexRoute
   "/user/users/": typeof UserUsersIndexRoute
   "/api/auth/callback/": typeof ApiAuthCallbackIndexRoute
   "/auth/password/forgot/": typeof AuthPasswordForgotIndexRoute
@@ -97,6 +104,7 @@ export interface FileRoutesByTo {
   "/api/email": typeof ApiEmailIndexRoute
   "/api/health": typeof ApiHealthIndexRoute
   "/auth/sign-in": typeof AuthSignInIndexRoute
+  "/user/associations": typeof UserAssociationsIndexRoute
   "/user/users": typeof UserUsersIndexRoute
   "/api/auth/callback": typeof ApiAuthCallbackIndexRoute
   "/auth/password/forgot": typeof AuthPasswordForgotIndexRoute
@@ -111,6 +119,7 @@ export interface FileRoutesById {
   "/api/email/": typeof ApiEmailIndexRoute
   "/api/health/": typeof ApiHealthIndexRoute
   "/auth/sign-in/": typeof AuthSignInIndexRoute
+  "/user/associations/": typeof UserAssociationsIndexRoute
   "/user/users/": typeof UserUsersIndexRoute
   "/api/auth/callback/": typeof ApiAuthCallbackIndexRoute
   "/auth/password/forgot/": typeof AuthPasswordForgotIndexRoute
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | "/api/email/"
     | "/api/health/"
     | "/auth/sign-in/"
+    | "/user/associations/"
     | "/user/users/"
     | "/api/auth/callback/"
     | "/auth/password/forgot/"
@@ -138,6 +148,7 @@ export interface FileRouteTypes {
     | "/api/email"
     | "/api/health"
     | "/auth/sign-in"
+    | "/user/associations"
     | "/user/users"
     | "/api/auth/callback"
     | "/auth/password/forgot"
@@ -151,6 +162,7 @@ export interface FileRouteTypes {
     | "/api/email/"
     | "/api/health/"
     | "/auth/sign-in/"
+    | "/user/associations/"
     | "/user/users/"
     | "/api/auth/callback/"
     | "/auth/password/forgot/"
@@ -217,6 +229,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthSignInIndexRouteImport
       parentRoute: typeof AuthRouteRoute
     }
+    "/user/associations/": {
+      id: "/user/associations/"
+      path: "/associations"
+      fullPath: "/user/associations/"
+      preLoaderRoute: typeof UserAssociationsIndexRouteImport
+      parentRoute: typeof UserRouteRoute
+    }
     "/user/users/": {
       id: "/user/users/"
       path: "/users"
@@ -266,11 +285,13 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
 
 interface UserRouteRouteChildren {
   UserIndexRoute: typeof UserIndexRoute
+  UserAssociationsIndexRoute: typeof UserAssociationsIndexRoute
   UserUsersIndexRoute: typeof UserUsersIndexRoute
 }
 
 const UserRouteRouteChildren: UserRouteRouteChildren = {
   UserIndexRoute: UserIndexRoute,
+  UserAssociationsIndexRoute: UserAssociationsIndexRoute,
   UserUsersIndexRoute: UserUsersIndexRoute,
 }
 
