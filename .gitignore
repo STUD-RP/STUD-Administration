@@ -21,7 +21,9 @@ out
 dist
 build
 apps/api/admin-api
+apps/api/cnam-erp-api
 apps/web/admin-web
+apps/web/cnam-erp-web
 .output
 .vinxi
 .tanstack
