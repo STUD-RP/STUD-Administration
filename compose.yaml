@@ -81,29 +81,6 @@ services:
       retries: 5
       start_period: "30s"
 
-  cnam-erp-redis:
-    image: "docker.io/redis:8.12.2@sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a"
-    restart: "unless-stopped"
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10M"
-        max-file: "3"
-    environment:
-      TZ: ${TZ-Europe/Paris}
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
-    command: "redis-server --requirepass ${REDIS_PASSWORD} --appendonly yes"
-    networks:
-      - "backend"
-    volumes:
-      - "cnam-erp-redis-data:/data"
-    healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "--no-auth-warning", "ping"]
-      interval: "10s"
-      timeout: "5s"
-      retries: 5
-      start_period: "2s"
-
 networks:
   frontend:
     name: "cnam-erp-frontend"
@@ -115,4 +92,3 @@ networks:
 
 volumes:
   cnam-erp-postgres-data:
-  cnam-erp-redis-data:

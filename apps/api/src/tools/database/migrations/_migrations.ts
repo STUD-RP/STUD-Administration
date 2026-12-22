@@ -5,6 +5,7 @@ import * as m1796804030733_association_settings from "./1796804030733_associatio
 import * as m1797932321599_user_theme from "./1797932321599_user_theme.ts"
 import * as m1797934103838_log_data from "./1797934103838_log_data.ts"
 import * as m1797935009586_log_data_modified_at_index from "./1797935009586_log_data_modified_at_index.ts"
+import * as m1797937296322_queue_tables from "./1797937296322_queue_tables.ts"
 
 export const MIGRATIONS: Record<string, Migration> = {
   "1794304800000_init": m1794304800000_init,
@@ -13,4 +14,5 @@ export const MIGRATIONS: Record<string, Migration> = {
   "1797932321599_user_theme": m1797932321599_user_theme,
   "1797934103838_log_data": m1797934103838_log_data,
   "1797935009586_log_data_modified_at_index": m1797935009586_log_data_modified_at_index,
+  "1797937296322_queue_tables": m1797937296322_queue_tables,
 }

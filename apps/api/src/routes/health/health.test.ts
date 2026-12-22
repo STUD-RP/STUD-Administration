@@ -41,7 +41,6 @@ describe("health", () => {
         "Memory RSS check",
         "Disk space check",
         "Database health check",
-        "Redis health check",
       ],
     }
     const outputSummary = {

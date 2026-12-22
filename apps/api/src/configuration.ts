@@ -21,12 +21,3 @@ export const EMAIL_CONNECTION = {
   },
   ignoreTLS: !IS_PRODUCTION,
 }
-
-export const REDIS_HOST = process.env["REDIS_HOST"] ?? "0.0.0.0"
-export const REDIS_PASSWORD = process.env["REDIS_PASSWORD"] ?? "password"
-export const REDIS_PORT = Math.trunc(Number(process.env["REDIS_PORT"] ?? "6380"))
-export const REDIS_CONNECTION = {
-  host: REDIS_HOST,
-  port: REDIS_PORT,
-  password: REDIS_PASSWORD,
-}

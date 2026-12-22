@@ -16,7 +16,6 @@ import { baseProcedure } from "../../oRPC.ts"
 import { getIsDraining } from "../../tools/cleanup.ts"
 import { DATABASE_DIALECT } from "../../tools/database/configuration.ts"
 import { database } from "../../tools/database/database.ts"
-import { redis } from "../../tools/redis.ts"
 
 class DatabaseCheck extends BaseCheck {
   public name = "Database health check"
@@ -48,29 +47,6 @@ class DatabaseCheck extends BaseCheck {
   }
 }
 
-class RedisCheck extends BaseCheck {
-  public name = "Redis health check"
-
-  async #ping(): Promise<void> {
-    const pong = await redis.ping()
-    if (pong !== "PONG") {
-      throw new Error("Unexpected redis response.")
-    }
-  }
-
-  public async run(): Promise<HealthCheckResult> {
-    try {
-      await this.#ping()
-      return Result.ok("Successfully connected to the redis server")
-    } catch (error) {
-      if (error instanceof Error) {
-        return Result.failed(error.message, error)
-      }
-      return Result.failed("Connection failed")
-    }
-  }
-}
-
 const healthChecks = new HealthChecks().register([
   new MemoryHeapCheck()
     .warnWhenExceedsPercentage(85)
@@ -88,7 +64,6 @@ const healthChecks = new HealthChecks().register([
     }
   }),
   new DatabaseCheck().cacheFor("1 minute"),
-  new RedisCheck().cacheFor("1 minute"),
 ])
 
 export const healthRouter = baseProcedure.health.handler(async ({ input }) => {

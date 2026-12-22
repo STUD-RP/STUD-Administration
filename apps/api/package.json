@@ -27,7 +27,6 @@
     "@orpc/zod": "catalog:",
     "@repo/models": "workspace:*",
     "@repo/utils": "workspace:*",
-    "ioredis": "catalog:",
     "jose": "catalog:",
     "ky": "catalog:",
     "kysely": "catalog:",
@@ -38,7 +37,6 @@
   },
   "devDependencies": {
     "@testcontainers/postgresql": "catalog:",
-    "@testcontainers/redis": "catalog:",
     "testcontainers": "catalog:"
   }
 }

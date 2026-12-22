@@ -10,12 +10,15 @@ import { I18N_LOCALE_DEFAULT, TIMEZONE_DEFAULT, TimezoneListedZod } from "@repo/
 import { passwordHash } from "@repo/utils/crypto"
 import type { Duration } from "@repo/utils/date"
 import { calculateDate } from "@repo/utils/date"
+import type { Transaction } from "kysely"
 import type { AssociationSettings } from "../domain/Association/getAssociationColumns.ts"
 import { getAssociationColumns } from "../domain/Association/getAssociationColumns.ts"
 import type { ORPCContext } from "../oRPC.ts"
 import type { apiContract } from "../routes/contract.ts"
 import { apiRouter } from "../routes/router.ts"
 import { database } from "../tools/database/database.ts"
+import type { Database } from "../tools/database/types.ts"
+import { queueDestroy, queueInit, queueStartWorker } from "../tools/queue.ts"
 
 export type ApiInputs = InferContractRouterInputs<typeof apiContract>
 
@@ -231,4 +234,26 @@ export const getTestContextAfter = (duration: Duration): ORPCContext => {
     duration: { amount: duration.amount + 1, unit: duration.unit },
   })
   return getTestContext(undefined, now)
+}
+
+export const runInTransactionTest = async (
+  callback: (transaction: Transaction<Database>) => Promise<void>,
+): Promise<void> => {
+  await database.transaction().execute(callback)
+}
+
+const QUEUED_JOBS_POLLING_MILLISECONDS = 10
+
+const getHasQueuedJobs = async (): Promise<boolean> => {
+  const queuedJob = await database.selectFrom("queue_jobs").select("id").limit(1).executeTakeFirst()
+  return queuedJob != null
+}
+
+export const runQueuedJobsTest = async (): Promise<void> => {
+  await queueStartWorker()
+  while (await getHasQueuedJobs()) {
+    await setTimeout(QUEUED_JOBS_POLLING_MILLISECONDS)
+  }
+  await queueDestroy()
+  await queueInit()
 }

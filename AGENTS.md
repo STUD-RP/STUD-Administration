@@ -272,7 +272,7 @@ Emails go through `SendEmailJob.dispatch(...)`. The job hands the email to `emai
 
 ### Queue
 
-Class-based jobs in `src/jobs/`, listed in `_jobs.ts`, dispatched with `Job.dispatch(payload)`, backed by Redis. Anything slow, retryable, or third-party belongs in a job, not in a request handler.
+Class-based jobs in `src/jobs/`, listed in `_jobs.ts`, dispatched with `Job.dispatch(payload)`, saved in PostgreSQL. Anything slow, retryable, or third-party belongs in a job, not in a request handler.
 
 ```typescript
 export class SendEmailJob extends Job<EmailInput> {
@@ -283,11 +283,17 @@ export class SendEmailJob extends Job<EmailInput> {
 
 A failed or timed-out job runs again, so `execute` is idempotent: a retry after a partial run ends in the same state, and a third-party call carries an idempotency key.
 
-Tests assert on the dispatched jobs with `QueueManager.fake()` (`fake.assertPushed(SendEmailJob, ...)`).
+A job that follows from a write is dispatched in the transaction of that write, so a rollback drops the job, and a commit never loses it:
+
+```typescript
+await SendEmailJob.dispatch(payload).with(queueAdapter(transaction))
+```
+
+Tests assert on the dispatched jobs with `QueueManager.fake()` (`fake.assertPushed(SendEmailJob, ...)`). It does not see a job dispatched in a transaction. Those tests run the saved jobs with `runQueuedJobsTest()`, then assert on what the fake of the third-party service recorded.
 
 ### Testing (Backend)
 
-`bun:test` + `node:assert/strict`. Real PostgreSQL and Redis via testcontainers.
+`bun:test` + `node:assert/strict`. Real PostgreSQL via testcontainers.
 
 ```bash
 cd apps/api && bun run test

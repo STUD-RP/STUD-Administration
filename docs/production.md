@@ -74,8 +74,8 @@ export VERSION=1.0.0
 # Pull the images of the version
 docker compose pull
 
-# Start the database and Redis, and wait until they are healthy
-docker compose up --detach --wait cnam-erp-database cnam-erp-redis
+# Start the database, and wait until it is healthy
+docker compose up --detach --wait cnam-erp-database
 
 # Migrate the database in a one-off container of the new version
 docker compose run --rm --no-deps cnam-erp-api migrate

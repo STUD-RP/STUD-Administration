@@ -1,5 +1,4 @@
 import { PostgreSqlContainer } from "@testcontainers/postgresql"
-import { RedisContainer } from "@testcontainers/redis"
 import Bun from "bun"
 import { spawn } from "node:child_process"
 import os from "node:os"
@@ -31,20 +30,15 @@ const POSTGRES_COMMAND = [
   "full_page_writes=off",
 ]
 
-const startContainers = async (): Promise<{
+const startDatabase = async (): Promise<{
   stop: () => Promise<void>
 }> => {
-  const [postgresContainer, redisContainer] = await Promise.all([
-    new PostgreSqlContainer(
-      "docker.io/postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579",
-    )
-      .withEnvironment({ TZ: TIMEZONE })
-      .withCommand(POSTGRES_COMMAND)
-      .start(),
-    new RedisContainer(
-      "docker.io/redis:8.12.2@sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a",
-    ).start(),
-  ])
+  const postgresContainer = await new PostgreSqlContainer(
+    "docker.io/postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579",
+  )
+    .withEnvironment({ TZ: TIMEZONE })
+    .withCommand(POSTGRES_COMMAND)
+    .start()
 
   process.env["DATABASE_HOST"] = postgresContainer.getHost()
   process.env["DATABASE_PORT"] = postgresContainer.getPort().toString()
@@ -54,16 +48,12 @@ const startContainers = async (): Promise<{
   process.env["DATABASE_ADMIN_NAME"] = postgresContainer.getDatabase()
   process.env["DATABASE_POOL_CONNECTIONS_MAX"] = DATABASE_POOL_CONNECTIONS_PER_WORKER_MAX.toString()
 
-  process.env["REDIS_HOST"] = redisContainer.getHost()
-  process.env["REDIS_PORT"] = redisContainer.getPort().toString()
-  process.env["REDIS_PASSWORD"] = redisContainer.getPassword()
-
   process.env["AUTH_SECRET"] = "test-secret-for-jwt-signing"
   process.env["PASSWORD_HASH_MEMORY_KIB"] = PASSWORD_HASH_MEMORY_KIB_MIN.toString()
 
   return {
     stop: async () => {
-      await Promise.all([postgresContainer.stop(), redisContainer.stop()])
+      await postgresContainer.stop()
     },
   }
 }
@@ -117,7 +107,7 @@ const dropOrphanWorkerDatabases = async (): Promise<void> => {
 }
 
 const main = async (): Promise<void> => {
-  const containers = await startContainers()
+  const databaseContainer = await startDatabase()
   try {
     await buildTemplateDatabase()
     await dropOrphanWorkerDatabases()
@@ -142,7 +132,7 @@ const main = async (): Promise<void> => {
 
     await dropOrphanWorkerDatabases()
   } finally {
-    await containers.stop()
+    await databaseContainer.stop()
   }
 }
 

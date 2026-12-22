@@ -314,6 +314,39 @@ export interface LogData {
   table: string
 }
 
+export interface queue_jobs {
+  acquired_at: Int8 | null
+  data: string
+  dedup_at: Int8 | null
+  dedup_id: string | null
+  dedup_ttl: Int8 | null
+  error: string | null
+  execute_at: Int8 | null
+  finished_at: Int8 | null
+  id: string
+  queue: string
+  score: Int8 | null
+  status: string
+  worker_id: string | null
+}
+
+export interface queue_schedules {
+  created_at: Int8
+  cron_expression: string | null
+  every_ms: Int8 | null
+  from_date: Int8 | null
+  id: string
+  last_run_at: Int8 | null
+  name: string
+  next_run_at: Int8 | null
+  payload: string
+  run_count: Generated<number>
+  run_limit: number | null
+  status: Generated<string>
+  timezone: Generated<string>
+  to_date: Int8 | null
+}
+
 export interface User {
   createdAt: Generated<Timestamp>
   displayName: string
@@ -354,6 +387,8 @@ export interface UserAssociation {
 export interface DB {
   Association: Association
   LogData: LogData
+  queue_jobs: queue_jobs
+  queue_schedules: queue_schedules
   User: User
   UserAccount: UserAccount
   UserAccountSession: UserAccountSession
