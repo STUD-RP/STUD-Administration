@@ -88,32 +88,39 @@ services:
             KEYCLOAK_URL: https://stud-api.tompr.fr/auth
             KEYCLOAK_INTERNAL_URL: http://keycloak:8080/auth
             GATEWAY_URL: http://gateway-api:8080
+        secrets:
+            - ENCRYPTION_KEY
+            - ADMIN_SERVICE_SECRET
+            - GATEWAY_SECRET: gateway
+            - ADMIN_WEBHOOK_SECRET: webhook-admin
 ```
+
+`secrets` lists names only. The server generates each value once, keeps it, and gives it to the API. `gateway` and `webhook-admin` are the identifiers of the secrets that the server also gives to the gateway.
 
 `GATEWAY_URL` is the container of the gateway on the internal network, `<application>-<service>`. Its name and its port come from the declaration of the gateway in STUD-INFRA, which does not exist yet. Confirm them with the Gateway team before the first deployment.
 
 ### Environment variables
 
-| Variable                                                                                | Service      | Set by                                                  |
-| --------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------- |
-| `PORT`, `TZ`                                                                            | `web`, `api` | The server                                              |
-| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD` | `api`        | The server                                              |
-| `WEB_URL`                                                                               | `web`, `api` | `apps/admin.yml`                                        |
-| `API_INTERNAL_URL`                                                                      | `web`        | `apps/admin.yml`                                        |
-| `KEYCLOAK_URL`                                                                          | `web`, `api` | `apps/admin.yml`                                        |
-| `KEYCLOAK_INTERNAL_URL`                                                                 | `api`        | `apps/admin.yml`                                        |
-| `GATEWAY_URL`                                                                           | `api`        | `apps/admin.yml`                                        |
-| `ENCRYPTION_KEY`                                                                        | `api`        | The infrastructure team                                 |
-| `ADMIN_SERVICE_SECRET`                                                                  | `api`        | The infrastructure team, the same value as in Keycloak  |
-| `GATEWAY_SECRET`, `ADMIN_WEBHOOK_SECRET`                                                | `api`        | The infrastructure team, the same values as the gateway |
+| Variable                                                                                | Service      | Set by                                     |
+| --------------------------------------------------------------------------------------- | ------------ | ------------------------------------------ |
+| `PORT`, `TZ`                                                                            | `web`, `api` | The server                                 |
+| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD` | `api`        | The server                                 |
+| `WEB_URL`                                                                               | `web`, `api` | `apps/admin.yml`                           |
+| `API_INTERNAL_URL`                                                                      | `web`        | `apps/admin.yml`                           |
+| `KEYCLOAK_URL`                                                                          | `web`, `api` | `apps/admin.yml`                           |
+| `KEYCLOAK_INTERNAL_URL`                                                                 | `api`        | `apps/admin.yml`                           |
+| `GATEWAY_URL`                                                                           | `api`        | `apps/admin.yml`                           |
+| `ENCRYPTION_KEY`                                                                        | `api`        | The server, which generates it             |
+| `ADMIN_SERVICE_SECRET`                                                                  | `api`        | The server, the same value as in Keycloak  |
+| `GATEWAY_SECRET`, `ADMIN_WEBHOOK_SECRET`                                                | `api`        | The server, the same values as the gateway |
 
 `KEYCLOAK_URL` is the address browsers reach Keycloak at, and the one it signs its tokens with. `KEYCLOAK_INTERNAL_URL` is the address the API calls it at, inside the network of the server.
 
-`ENCRYPTION_KEY`, `ADMIN_SERVICE_SECRET`, `GATEWAY_SECRET` and `ADMIN_WEBHOOK_SECRET` are secrets. The infrastructure team generates them and keeps them in its vault. A pull request only lists their names. `ENCRYPTION_KEY` never changes once set: the stored bank details become unreadable without it. `ADMIN_SERVICE_SECRET` is the secret of the Keycloak client `admin-service`. `GATEWAY_SECRET` proves to the API that a `/v1` request comes from the gateway. `ADMIN_WEBHOOK_SECRET` signs the events that the gateway delivers. Never write a value in a repository.
+`ENCRYPTION_KEY`, `ADMIN_SERVICE_SECRET`, `GATEWAY_SECRET` and `ADMIN_WEBHOOK_SECRET` are secrets, generated on the server and never written in a repository. `ENCRYPTION_KEY` never changes once set: the stored bank details become unreadable without it, so the backups of the server must include it. `ADMIN_SERVICE_SECRET` is the secret of the Keycloak client `admin-service`. The server shares no secret with Keycloak yet, so the infrastructure team gives both the same value. `GATEWAY_SECRET` proves to the API that a `/v1` request comes from the gateway. `ADMIN_WEBHOOK_SECRET` signs the events that the gateway delivers.
 
 Each service refuses to start in production when one of its variables is missing, except the ones the server sets, and names it.
 
-A new variable is added to the `.env.example` of its application with a fake value, then to `apps/admin.yml`, before the release that reads it.
+A new variable is added to the `.env.example` of its application with a fake value, then to `apps/admin.yml` (in `env`, or in `secrets` when it is one), before the release that reads it.
 
 ### Work that could not be finished
 
