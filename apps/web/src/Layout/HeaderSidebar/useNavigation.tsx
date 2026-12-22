@@ -1,9 +1,9 @@
 import type { LinkProps } from "@tanstack/react-router"
 import { useMatches } from "@tanstack/react-router"
-import { Users } from "lucide-react"
+import { Building2, Users } from "lucide-react"
 import { useTranslations } from "use-intl"
 
-const NAVIGATION_ITEM_KEYS = ["users"] as const
+const NAVIGATION_ITEM_KEYS = ["associations", "users"] as const
 export type NavigationItemKey = (typeof NAVIGATION_ITEM_KEYS)[number]
 
 export interface NavigationItem {
@@ -25,6 +25,12 @@ export const useNavigation = (): NavigationItem[] => {
   const t = useTranslations()
 
   return [
+    {
+      key: "associations",
+      label: t("Association.labelPlural"),
+      icon: <Building2 />,
+      to: "/user/associations",
+    },
     {
       key: "users",
       label: t("User.labelPlural"),

@@ -1,6 +1,8 @@
+import { useState } from "react"
+import type { ComboboxDataItem, ComboboxMultiProps } from "./Combobox.tsx"
 import { Combobox as ComboboxComponent } from "./Combobox.tsx"
 import { preview } from "../../../.storybook/preview.tsx"
-import { expect, fn, within } from "storybook/test"
+import { expect, fn, waitFor, within } from "storybook/test"
 
 const meta = preview.meta({
   title: "Design/Combobox",
@@ -139,5 +141,178 @@ Multiple.test(
     // Assert - Then
     const expected: string[] = []
     await expect(args.onSelect).toHaveBeenCalledWith(expected)
+  },
+)
+
+const ASYNC_PAGE_SIZE = 10
+const ASYNC_DATA: ComboboxDataItem[] = Array.from({ length: 3 * ASYNC_PAGE_SIZE }, (_, index) => {
+  const position = index + 1
+  return { value: `framework-${position}`, label: `Framework ${position}` }
+})
+
+const ComboboxAsyncDataSource: React.FC<ComboboxMultiProps<ComboboxDataItem[]>> = (props) => {
+  const { search, selectedValues: initialSelectedValues = [], onSelect, ...rest } = props
+  const [searchValue, setSearchValue] = useState("")
+  const [loadedPagesCount, setLoadedPagesCount] = useState(1)
+  const [selectedValues, setSelectedValues] = useState(initialSelectedValues)
+
+  const matchingItems = ASYNC_DATA.filter((item) => {
+    return item.label.toLowerCase().includes(searchValue.toLowerCase())
+  })
+  const loadedItems = matchingItems.slice(0, loadedPagesCount * ASYNC_PAGE_SIZE)
+  const selectedItemsNotLoaded = ASYNC_DATA.filter((item) => {
+    return selectedValues.includes(item.value) && !loadedItems.includes(item)
+  })
+
+  return (
+    <ComboboxComponent
+      {...rest}
+      variant="multiple"
+      data={[...loadedItems, ...selectedItemsNotLoaded]}
+      selectedValues={selectedValues}
+      onSelect={(values) => {
+        onSelect(values)
+        setSelectedValues(values)
+      }}
+      search={{
+        value: searchValue,
+        onChange: (value) => {
+          search?.onChange(value)
+          setSearchValue(value)
+          setLoadedPagesCount(1)
+        },
+        isLoading: false,
+        isError: false,
+        hasMore: loadedItems.length < matchingItems.length,
+        isLoadingMore: false,
+        onLoadMore: () => {
+          search?.onLoadMore()
+          setLoadedPagesCount((count) => {
+            return count + 1
+          })
+        },
+      }}
+    />
+  )
+}
+
+export const Async = meta.story({
+  args: {
+    variant: "multiple",
+    data: [],
+    onSelect: fn(),
+    search: {
+      value: "",
+      onChange: fn(),
+      isLoading: false,
+      isError: false,
+      hasMore: true,
+      isLoadingMore: false,
+      onLoadMore: fn(),
+    },
+  },
+  render: (args) => {
+    return <ComboboxAsyncDataSource {...(args as ComboboxMultiProps<ComboboxDataItem[]>)} />
+  },
+})
+
+Async.test(
+  "should hand the typed search to the parent",
+  async ({ canvas, canvasElement, userEvent, args }) => {
+    // Arrange - Given
+    await userEvent.click(await canvas.findByRole("combobox"))
+    const body = within(canvasElement.ownerDocument.body)
+    const searchInput = await body.findByPlaceholderText("Rechercher...")
+
+    // Act - When
+    await userEvent.type(searchInput, "Framework 2")
+
+    // Assert - Then
+    const expected = "Framework 2"
+    await expect(args.search?.onChange).toHaveBeenLastCalledWith(expected)
+    await expect(await body.findByRole("option", { name: "Framework 20" })).toBeVisible()
+  },
+)
+
+Async.test(
+  "should load the next page once scrolled to the end of the list",
+  async ({ canvas, canvasElement, userEvent, args }) => {
+    // Arrange - Given
+    await userEvent.click(await canvas.findByRole("combobox"))
+    const body = within(canvasElement.ownerDocument.body)
+    const list = await body.findByRole("listbox")
+
+    // Act - When
+    list.scrollTop = list.scrollHeight
+
+    // Assert - Then
+    await waitFor(async () => {
+      await expect(args.search?.onLoadMore).toHaveBeenCalled()
+    })
+    await expect(await body.findByRole("option", { name: "Framework 11" })).toBeInTheDocument()
+  },
+)
+
+Async.test(
+  "should clear the search once closed",
+  async ({ canvas, canvasElement, userEvent, args }) => {
+    // Arrange - Given
+    await userEvent.click(await canvas.findByRole("combobox"))
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.type(await body.findByPlaceholderText("Rechercher..."), "Framework 2")
+
+    // Act - When
+    await userEvent.keyboard("{Escape}")
+
+    // Assert - Then
+    const expected = ""
+    await expect(args.search?.onChange).toHaveBeenLastCalledWith(expected)
+  },
+)
+
+export const AsyncWithSelectedValue = meta.story({
+  ...Async.input,
+  args: { ...Async.input.args, selectedValues: ["framework-30"] },
+})
+
+AsyncWithSelectedValue.test(
+  "should keep the label of a selected item outside the loaded page",
+  async ({ canvas, canvasElement, userEvent }) => {
+    // Arrange - Given
+    const trigger = await canvas.findByRole("combobox")
+    const body = within(canvasElement.ownerDocument.body)
+
+    // Act - When
+    await userEvent.click(trigger)
+
+    // Assert - Then
+    const expected = "Framework 30"
+    await expect(trigger).toHaveAccessibleName(expected)
+    await expect(await body.findByRole("option", { name: expected })).toBeVisible()
+  },
+)
+
+export const AsyncError = meta.story({
+  args: {
+    variant: "multiple",
+    data: [],
+    onSelect: fn(),
+    search: { ...Async.input.args.search, hasMore: false, isError: true },
+  },
+})
+
+AsyncError.test(
+  "should show an error instead of an empty list when the search fails",
+  async ({ canvas, canvasElement, userEvent }) => {
+    // Arrange - Given
+    const trigger = await canvas.findByRole("combobox")
+    const body = within(canvasElement.ownerDocument.body)
+
+    // Act - When
+    await userEvent.click(trigger)
+
+    // Assert - Then
+    const expected = "Une erreur s'est produite, veuillez réessayer plus tard."
+    await expect(await body.findByRole("heading", { name: expected })).toBeVisible()
   },
 )

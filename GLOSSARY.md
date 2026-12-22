@@ -8,6 +8,14 @@ The back office of STUD'RP, the company that sells a white-label ERP to student 
 A student association that is a customer of STUD'RP.
 _Avoid_: Club, organisation, tenant
 
+**SIRET**:
+The 14-digit identifier of the establishment of an **Association**, registered with INSEE. An Association may have none.
+_Avoid_: SIREN, company number
+
+**Bank Account**:
+Where the STUD'RP MONEY team pays an **Association** its share of each transaction: the holder name, the IBAN and the BIC. An Association without one receives no payment.
+_Avoid_: RIB, bank details
+
 **User**:
 A person who can sign in to this administration app. Students and members of an **Association** are not Users.
 _Avoid_: Account, member, person

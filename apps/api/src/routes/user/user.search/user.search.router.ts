@@ -35,8 +35,6 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
     const isSuperAdministrator = context.auth.role === "superAdministrator"
     const expression = expressionBuilder<Database, "User">()
 
-    const authenticatedUser = { id: authenticatedUserId, role: context.auth.role }
-
     const getLastSessionQuery = (): SelectQueryBuilder<
       Database,
       "User" | "UserAccountSession" | "UserAccount",
@@ -56,7 +54,7 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
         return getLastSessionQuery().select("UserAccountSession.lastUsed")
       }
       if (field === "associations") {
-        return getVisibleUserAssociationsQuery({ expression, authenticatedUser }).select(
+        return getVisibleUserAssociationsQuery({ expression, auth: context.auth }).select(
           (associationExpression) => {
             return associationExpression.fn
               .agg<string>("string_agg", [
@@ -100,7 +98,7 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
         "User.timezone",
         "User.createdAt",
         jsonArrayFrom(
-          getVisibleUserAssociationsQuery({ expression, authenticatedUser })
+          getVisibleUserAssociationsQuery({ expression, auth: context.auth })
             .select(["Association.id", "Association.name"])
             .orderBy("Association.name", "asc"),
         ).as("associations"),
@@ -143,7 +141,7 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
         isSuperAdministrator
           ? null
           : expression.exists(
-              getVisibleUserAssociationsQuery({ expression, authenticatedUser }).select(
+              getVisibleUserAssociationsQuery({ expression, auth: context.auth }).select(
                 "UserAssociation.userId",
               ),
             ),
@@ -151,7 +149,7 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
         associationIds == null
           ? null
           : expression.exists(
-              getVisibleUserAssociationsQuery({ expression, authenticatedUser })
+              getVisibleUserAssociationsQuery({ expression, auth: context.auth })
                 .select("UserAssociation.userId")
                 .where("UserAssociation.associationId", "in", associationIds),
             ),

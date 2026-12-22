@@ -1,4 +1,5 @@
 import { userGetRouter } from "./user.get/user.get.router.ts"
+import { userGetFilterValuesRouter } from "./user.getFilterValues/user.getFilterValues.router.ts"
 import { userSearchRouter } from "./user.search/user.search.router.ts"
 import { userUpdateRouter } from "./user.update/user.update.router.ts"
 import { userUpdateRoleRouter } from "./user.updateRole/user.updateRole.router.ts"
@@ -6,6 +7,7 @@ import { userUpdateRoleRouter } from "./user.updateRole/user.updateRole.router.t
 export const userRouter = {
   get: userGetRouter,
   search: userSearchRouter,
+  getFilterValues: userGetFilterValuesRouter,
   update: userUpdateRouter,
   updateRole: userUpdateRoleRouter,
 }

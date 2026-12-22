@@ -8,7 +8,6 @@ import { getVisibleUserAssociationsQuery } from "../getVisibleUserAssociationsQu
 
 export const userGetRouter = authenticatedProcedure.user.get.handler(async ({ input, context }) => {
   const { id } = input.params
-  const authenticatedUser = { id: context.auth.authJWT.userId, role: context.auth.role }
   const expression = expressionBuilder<Database, "User">()
 
   let userQuery = database
@@ -19,16 +18,16 @@ export const userGetRouter = authenticatedProcedure.user.get.handler(async ({ in
       "User.email",
       "User.role",
       jsonArrayFrom(
-        getVisibleUserAssociationsQuery({ expression, authenticatedUser })
+        getVisibleUserAssociationsQuery({ expression, auth: context.auth })
           .select(["Association.id", "Association.name"])
           .orderBy("Association.name", "asc"),
       ).as("associations"),
     ])
     .where("User.id", "=", id)
-  if (authenticatedUser.role !== "superAdministrator") {
+  if (context.auth.role !== "superAdministrator") {
     userQuery = userQuery.where(
       expression.exists(
-        getVisibleUserAssociationsQuery({ expression, authenticatedUser }).select(
+        getVisibleUserAssociationsQuery({ expression, auth: context.auth }).select(
           "UserAssociation.userId",
         ),
       ),

@@ -27,7 +27,7 @@ const Component: ReactEmail<AuthEmailVerifyProps> = async (props) => {
 
   const t = createTranslator(await getIntlConfig(i18nLocale, timezone))
 
-  const verificationURL = new URL("/auth/user/email-verify", apiURL)
+  const verificationURL = new URL(`${apiURL}/auth/user/email-verify`)
   verificationURL.searchParams.set("token", emailPendingToken)
 
   return (

@@ -645,7 +645,7 @@
       }
     },
     {
-      "files": ["shared/api-client/src/api-client.ts"],
+      "files": ["apps/web/src/routes/api/$.ts"],
       "rules": {
         "no-restricted-globals": "off"
       }

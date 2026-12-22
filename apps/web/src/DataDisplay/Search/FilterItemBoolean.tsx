@@ -71,9 +71,9 @@ export const FilterItemBoolean: React.FC<FilterItemBooleanProps> = (props) => {
               {
                 "data-checked:border-primary/40 data-checked:bg-primary/10 data-checked:text-primary data-unchecked:hover:bg-primary/5":
                   choice === "all",
-                "data-checked:border-state-success/40 data-checked:bg-state-success/10 data-checked:text-state-success data-unchecked:hover:bg-state-success/5":
+                "data-checked:border-state-success/40 data-checked:bg-state-success/10 data-checked:text-state-success-strong data-unchecked:hover:bg-state-success/5":
                   choice === "positive",
-                "data-checked:border-state-error/40 data-checked:bg-state-error/10 data-checked:text-state-error data-unchecked:hover:bg-state-error/5":
+                "data-checked:border-state-error/40 data-checked:bg-state-error/10 data-checked:text-state-error-strong data-unchecked:hover:bg-state-error/5":
                   choice === "negative",
               },
             )}

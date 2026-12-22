@@ -164,6 +164,8 @@ A price is integer cents next to its currency (`Price` of `@repo/models/I18n`), 
 
 `apiClientQuery` for oRPC + React Query. `createServerFn` for server-only logic (auth/i18n preferences cookies).
 
+The web app forwards every `/api/**` request to `apps/api`. Its own server endpoints live under `/server/`.
+
 Every page lives under `/user` and is private: `routes/user/route.tsx` redirects to `/auth/sign-in` when signed out, and exposes `auth` in the route context.
 
 ### Testing (Frontend)
@@ -256,7 +258,7 @@ Messages and `data` never carry stack traces, SQL, third-party responses or secr
 
 Third-party SDKs are wrapped behind a client in `tools/`. Do not import the vendor SDK from routers. Wrapper has a matching fake used by tests.
 
-Emails go through `SendEmailJob.dispatch(...)`. The job hands the email to `emailClient`, which asks the web app to render the React Email template (`apps/web/src/Email/`, `POST /api/email`), then sends it over SMTP (Mailpit in development).
+Emails go through `SendEmailJob.dispatch(...)`. The job hands the email to `emailClient`, which asks the web app to render the React Email template (`apps/web/src/Email/`, `POST /server/email`), then sends it over SMTP (Mailpit in development).
 
 ### Queue
 

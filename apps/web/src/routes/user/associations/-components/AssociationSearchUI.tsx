@@ -1,0 +1,179 @@
+import type {
+  Association,
+  AssociationGroupableField,
+  AssociationSortableField,
+} from "@repo/models/Association"
+import {
+  ASSOCIATION_GROUPABLE_FIELDS,
+  ASSOCIATION_SORTABLE_FIELDS,
+  formatIBAN,
+  formatSIRET,
+} from "@repo/models/Association"
+import type { CountryISO } from "@repo/models/I18n"
+import type { PaginationInformation, SortDirection } from "@repo/models/Entity"
+import { useMemo } from "react"
+import { useTranslations } from "use-intl"
+import type { SearchColumn } from "../../../../DataDisplay/Search/Search.ts"
+import {
+  SearchActionGroup,
+  SearchActionsContainer,
+  SearchMainLayout,
+} from "../../../../DataDisplay/Search/SearchActionsContainer.tsx"
+import { SearchProvider } from "../../../../DataDisplay/Search/SearchContext.tsx"
+import { SearchPagination } from "../../../../DataDisplay/Search/SearchPagination.tsx"
+import { SearchTable } from "../../../../DataDisplay/Search/SearchTable.tsx"
+import { useSearchGrouping } from "../../../../DataDisplay/Search/useSearchGrouping.ts"
+import { useSearchSort } from "../../../../DataDisplay/Search/useSearchSort.ts"
+import { CountryDisplay } from "../../../../i18n/CountryDisplay/CountryDisplay.tsx"
+
+const INITIAL_COLUMN_VISIBILITY = { addressCity: false }
+
+export interface AssociationSearchUIProps {
+  items: Association[]
+
+  paginationInformation: PaginationInformation
+  isLoading: boolean
+  isError: boolean
+
+  sortBy: AssociationSortableField
+  sortDirection: SortDirection
+  onSortChange: (sort: { sortBy: AssociationSortableField; sortDirection: SortDirection }) => void
+
+  groupBy: AssociationGroupableField | null
+  onGroupByChange: (groupBy: AssociationGroupableField | null) => void
+
+  goToPage: (page: number) => void | Promise<void>
+}
+
+export const AssociationSearchUI: React.FC<AssociationSearchUIProps> = (props) => {
+  const {
+    items,
+    paginationInformation,
+    isLoading,
+    isError,
+    sortBy,
+    sortDirection,
+    onSortChange,
+    groupBy,
+    onGroupByChange,
+    goToPage,
+  } = props
+  const t = useTranslations()
+
+  const columns = useMemo((): Array<SearchColumn<Association>> => {
+    return [
+      {
+        accessorKey: "name",
+        header: t("Association.name.label"),
+        cell: ({ getValue }) => {
+          return <span className="font-medium">{getValue<Association["name"]>()}</span>
+        },
+      },
+      {
+        accessorKey: "siret",
+        header: t("Association.siret.label"),
+        cell: ({ getValue }) => {
+          const siret = getValue<Association["siret"]>()
+          return siret == null ? <></> : <span className="tabular-nums">{formatSIRET(siret)}</span>
+        },
+      },
+      {
+        id: "address",
+        accessorFn: (association) => {
+          const { address } = association
+          return address == null ? null : `${address.street}, ${address.zipCode} ${address.city}`
+        },
+        header: t("Association.address.label"),
+        enableGrouping: false,
+      },
+      {
+        id: "addressCity",
+        accessorFn: (association) => {
+          return association.address?.city ?? null
+        },
+        header: t("Association.address.city"),
+      },
+      {
+        id: "addressCountryISO",
+        accessorFn: (association) => {
+          return association.address?.countryISO ?? null
+        },
+        header: t("Association.address.countryISO"),
+        cell: ({ getValue }) => {
+          const countryISO = getValue<CountryISO | null>()
+          return countryISO == null ? <></> : <CountryDisplay countryISO={countryISO} />
+        },
+      },
+      {
+        id: "bankAccountHolderName",
+        accessorFn: (association) => {
+          return association.bankAccount?.holderName ?? null
+        },
+        header: t("Association.bankAccount.holderName"),
+        enableGrouping: false,
+      },
+      {
+        id: "bankAccountIBAN",
+        accessorFn: (association) => {
+          return association.bankAccount?.iban ?? null
+        },
+        header: t("Association.bankAccount.iban"),
+        enableGrouping: false,
+        cell: ({ getValue }) => {
+          const iban = getValue<string | null>()
+          return iban == null ? <></> : <span className="tabular-nums">{formatIBAN(iban)}</span>
+        },
+      },
+      {
+        id: "bankAccountBIC",
+        accessorFn: (association) => {
+          return association.bankAccount?.bic ?? null
+        },
+        header: t("Association.bankAccount.bic"),
+        enableGrouping: false,
+      },
+    ]
+  }, [t])
+
+  const sort = useSearchSort({
+    sortableColumnIds: ASSOCIATION_SORTABLE_FIELDS,
+    sortBy,
+    sortDirection,
+    onSortChange,
+  })
+
+  const grouping = useSearchGrouping({
+    groupableColumnIds: ASSOCIATION_GROUPABLE_FIELDS,
+    groupBy,
+    onGroupByChange,
+  })
+
+  return (
+    <SearchMainLayout>
+      <SearchProvider
+        preferencesKey="association.search.preferences"
+        columns={columns}
+        initialColumnVisibility={INITIAL_COLUMN_VISIBILITY}
+        sort={sort}
+        grouping={grouping}
+        paginationInformation={paginationInformation}
+        isLoading={isLoading}
+        isError={isError}
+      >
+        <SearchTable items={items} columns={columns} />
+
+        <SearchActionsContainer>
+          <SearchActionGroup />
+
+          <SearchPagination
+            paginationInformation={paginationInformation}
+            isLoading={isLoading}
+            goToPage={goToPage}
+          />
+
+          <SearchActionGroup />
+        </SearchActionsContainer>
+      </SearchProvider>
+    </SearchMainLayout>
+  )
+}

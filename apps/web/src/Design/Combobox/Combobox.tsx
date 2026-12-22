@@ -13,6 +13,7 @@ import {
 import { useTranslations } from "use-intl"
 import { classNames } from "../../configuration.ts"
 import { useBoolean } from "../../Hook/useBoolean.ts"
+import { useInfiniteScroll } from "../../Hook/useInfiniteScroll.ts"
 import { Button } from "../Button/Button.tsx"
 import {
   Command,
@@ -25,13 +26,16 @@ import {
 } from "../Command/Command.tsx"
 import type { DataEmptyProps } from "../DataEmpty/DataEmpty.tsx"
 import { DataEmpty } from "../DataEmpty/DataEmpty.tsx"
+import { DataError } from "../DataError/DataError.tsx"
 import { Popover, PopoverContent, PopoverTrigger } from "../Popover/Popover.tsx"
+import { Spinner } from "../Spinner/Spinner.tsx"
 
 const GROUP_DEFAULT = "GROUP_DEFAULT"
 const KEYWORDS_DEFAULT: string[] = []
 const SELECTED_VALUES_DEFAULT: string[] = []
 
 const SCORE_RELEVANCE_MINIMUM = 0.05
+const ON_LOAD_MORE_DEFAULT = noop
 
 export interface ComboboxDataItem {
   value: string
@@ -58,6 +62,19 @@ interface MultiSelectProps<T extends readonly ComboboxDataItem[]> {
   onSelect: (values: Array<T[number]["value"]>) => void
 }
 
+/**
+ * The parent searches and paginates `data` itself, so the list shows `data` as given instead of filtering it.
+ */
+export interface ComboboxSearch {
+  value: string
+  onChange: (value: string) => void
+  isLoading: boolean
+  isError: boolean
+  hasMore: boolean
+  isLoadingMore: boolean
+  onLoadMore: () => void
+}
+
 export interface ComboboxHandle {
   focus: () => void
   open: () => void
@@ -80,6 +97,9 @@ interface SharedProps<T extends readonly ComboboxDataItem[]> {
   isModal?: boolean
 
   onCloseAutoFocus?: (event: Event) => void
+
+  search?: ComboboxSearch
+  onOpenChange?: (isOpen: boolean) => void
 }
 
 export type ComboboxSingleProps<T extends readonly ComboboxDataItem[]> = SingleSelectProps<T> &
@@ -112,13 +132,12 @@ export const Combobox = <T extends readonly ComboboxDataItem[]>(
     selectedItemsVariant = "text",
     isModal = false,
     onCloseAutoFocus,
+    search,
+    onOpenChange,
   } = props
 
   const t = useTranslations()
-  const [listboxId, setListboxId] = useState<string | undefined>(undefined)
-  const listboxRef = useCallback((listbox: HTMLDivElement | null) => {
-    setListboxId(listbox?.id)
-  }, [])
+  const [listElement, setListElement] = useState<HTMLDivElement | null>(null)
   const isMultiple = isMultipleVariant(props)
 
   const internalSelectedValues: string[] = useMemo(() => {
@@ -128,18 +147,41 @@ export const Combobox = <T extends readonly ComboboxDataItem[]>(
     return props.selectedValue == null ? SELECTED_VALUES_DEFAULT : [props.selectedValue]
   }, [isMultiple, props])
 
+  const [internalSearchValue, setInternalSearchValue] = useState("")
+  const searchValue = search?.value ?? internalSearchValue
+  const setSearchValue = search?.onChange ?? setInternalSearchValue
+  const isSearchResult = search != null && searchValue.length > 0
+
   /**
-   * Selected items come first, and the other items keep their original order.
+   * Selected items come first, and the other items keep their original order. The results of a search the parent runs keep the order of their relevance.
    */
   const data = useMemo(() => {
+    if (isSearchResult) {
+      return dataRaw
+    }
     return dataRaw.toSorted((item1, item2) => {
       const isSelected1 = internalSelectedValues.includes(item1.value)
       const isSelected2 = internalSelectedValues.includes(item2.value)
       return Number(isSelected2) - Number(isSelected1)
     })
-  }, [dataRaw, internalSelectedValues])
+  }, [dataRaw, internalSelectedValues, isSearchResult])
 
-  const { value: isOpen, setValue: setIsOpen } = useBoolean()
+  const { value: isOpen, setValue: setIsOpenValue } = useBoolean()
+
+  const setIsOpen = (nextIsOpen: boolean): void => {
+    setIsOpenValue(nextIsOpen)
+    onOpenChange?.(nextIsOpen)
+    if (!nextIsOpen) {
+      setSearchValue("")
+    }
+  }
+
+  const { sentinelRef } = useInfiniteScroll({
+    hasMore: search?.hasMore ?? false,
+    isLoading: search?.isLoadingMore ?? false,
+    onLoadMore: search?.onLoadMore ?? ON_LOAD_MORE_DEFAULT,
+    root: listElement,
+  })
 
   const onInternalSelect = (newValues: string[]): void => {
     if (isMultiple) {
@@ -215,8 +257,8 @@ export const Combobox = <T extends readonly ComboboxDataItem[]>(
   }, [data])
 
   const filter = useCallback(
-    (value: string, search: string, keywords?: string[]): number => {
-      const score = defaultFilter?.(labelByValue.get(value) ?? value, search, keywords) ?? 0
+    (value: string, searchQuery: string, keywords?: string[]): number => {
+      const score = defaultFilter?.(labelByValue.get(value) ?? value, searchQuery, keywords) ?? 0
       return score < SCORE_RELEVANCE_MINIMUM ? 0 : score
     },
     [labelByValue],
@@ -260,7 +302,7 @@ export const Combobox = <T extends readonly ComboboxDataItem[]>(
               : t("data.selectEmpty")
           }
           role="combobox"
-          aria-controls={listboxId}
+          aria-controls={listElement?.id}
           aria-expanded={isOpen}
           aria-invalid={isInvalid}
           className={classNames(
@@ -287,15 +329,25 @@ export const Combobox = <T extends readonly ComboboxDataItem[]>(
         }}
         onCloseAutoFocus={onCloseAutoFocus}
       >
-        <Command filter={filter}>
-          <CommandInput ref={searchInputRef} placeholder={t("data.search.placeholder")} />
+        <Command filter={filter} shouldFilter={search == null}>
+          <CommandInput
+            ref={searchInputRef}
+            placeholder={t("data.search.placeholder")}
+            value={searchValue}
+            onValueChange={setSearchValue}
+          />
+          {(search?.isError ?? false) ? (
+            <div className="py-6">
+              <DataError small />
+            </div>
+          ) : (
+            <></>
+          )}
           <CommandList
-            ref={listboxRef}
+            ref={setListElement}
             className={classNames({ "max-h-112": hasItemDescriptions })}
           >
-            <CommandEmpty>
-              <DataEmpty small {...dataEmptyProps} />
-            </CommandEmpty>
+            <ComboboxListStatus search={search} dataEmptyProps={dataEmptyProps} />
             {groups.map(([groupId, group], groupIndex) => {
               return (
                 <Fragment key={groupId}>
@@ -336,10 +388,41 @@ export const Combobox = <T extends readonly ComboboxDataItem[]>(
                 </Fragment>
               )
             })}
+            {search != null && search.hasMore && !search.isLoading ? (
+              <div ref={sentinelRef} className="flex justify-center py-2">
+                {search.isLoadingMore ? <Spinner size={20} /> : <></>}
+              </div>
+            ) : (
+              <></>
+            )}
           </CommandList>
         </Command>
       </PopoverContent>
     </Popover>
+  )
+}
+
+interface ComboboxListStatusProps {
+  search: ComboboxSearch | undefined
+  dataEmptyProps: DataEmptyProps | undefined
+}
+const ComboboxListStatus: React.FC<ComboboxListStatusProps> = (props) => {
+  const { search, dataEmptyProps } = props
+
+  if (search?.isLoading ?? false) {
+    return (
+      <div className="flex justify-center py-6">
+        <Spinner size={24} />
+      </div>
+    )
+  }
+  if (search?.isError ?? false) {
+    return <></>
+  }
+  return (
+    <CommandEmpty>
+      <DataEmpty small {...dataEmptyProps} />
+    </CommandEmpty>
   )
 }
 

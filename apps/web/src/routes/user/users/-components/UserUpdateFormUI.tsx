@@ -1,8 +1,10 @@
-import type { Association } from "@repo/models/Association"
+import type { AssociationSummary } from "@repo/models/Association"
 import type { UserGetOutput, UserInfo, UserUpdate } from "@repo/models/AuthUser"
 import { USER_ROLES, UserUpdateZodObject } from "@repo/models/AuthUser"
+import { deduplicateBy } from "@repo/utils/array"
 import { useSelector } from "@tanstack/react-form"
 import { Info, ShieldCheck } from "lucide-react"
+import { useState } from "react"
 import { useTranslations } from "use-intl"
 import { Combobox } from "../../../../Design/Combobox/Combobox.tsx"
 import { FormActions } from "../../../../Design/Form/FormActions.tsx"
@@ -19,6 +21,7 @@ import {
   handleFieldChangeAndLeave,
   useFormZodI18n,
 } from "../../../../Hook/useFormZodI18n.ts"
+import type { UseInfiniteSearchOutput } from "../../../../Hook/useInfiniteSearch.ts"
 import { UserRoleBadge } from "./UserRoleBadge.tsx"
 
 const USER_UPDATE_FIELD_LABEL_KEYS = {
@@ -29,14 +32,16 @@ const USER_UPDATE_FIELD_LABEL_KEYS = {
 
 export interface UserUpdateFormUIProps {
   user: UserGetOutput
-  associations: Association[]
+  associationSearch: UseInfiniteSearchOutput<AssociationSummary>
   authenticatedUser: Pick<UserInfo, "id" | "role">
   onUpdate: (userUpdate: UserUpdate) => Promise<boolean>
 }
 
 export const UserUpdateFormUI: React.FC<UserUpdateFormUIProps> = (props) => {
-  const { user, associations, authenticatedUser, onUpdate } = props
+  const { user, associationSearch, authenticatedUser, onUpdate } = props
   const t = useTranslations()
+
+  const [associationsPicked, setAssociationsPicked] = useState<AssociationSummary[]>([])
 
   const isReadOnly = authenticatedUser.role !== "superAdministrator"
   const isOwnAccount = authenticatedUser.id === user.id
@@ -79,9 +84,18 @@ export const UserUpdateFormUI: React.FC<UserUpdateFormUIProps> = (props) => {
       display: <UserRoleBadge role={role} />,
     }
   })
-  const associationItems = associations.map((association) => {
-    return { value: association.id, label: association.name }
-  })
+  const getAssociationOptions = (
+    associationIds: Array<AssociationSummary["id"]>,
+  ): AssociationSummary[] => {
+    const associationsSelected = [...user.associations, ...associationsPicked].filter(
+      (association) => {
+        return associationIds.includes(association.id)
+      },
+    )
+    return deduplicateBy([...associationSearch.items, ...associationsSelected], (association) => {
+      return association.id
+    })
+  }
 
   return (
     <form
@@ -169,6 +183,7 @@ export const UserUpdateFormUI: React.FC<UserUpdateFormUIProps> = (props) => {
 
           <form.Field name="associationIds">
             {(field) => {
+              const associationOptions = getAssociationOptions(field.state.value)
               const isInvalid = getIsFieldErrorVisible(field)
               return (
                 <FormField data-invalid={isInvalid}>
@@ -179,13 +194,21 @@ export const UserUpdateFormUI: React.FC<UserUpdateFormUIProps> = (props) => {
                     id={field.name}
                     variant="multiple"
                     selectedItemsVariant="chips"
-                    data={associationItems}
+                    data={associationOptions.map((association) => {
+                      return { value: association.id, label: association.name }
+                    })}
                     selectedValues={field.state.value}
                     onSelect={(associationIds) => {
                       handleFieldChangeAndLeave(field, associationIds)
+                      setAssociationsPicked(
+                        associationOptions.filter((association) => {
+                          return associationIds.includes(association.id)
+                        }),
+                      )
                     }}
                     disabled={isReadOnly || isSuperAdministrator}
                     aria-invalid={isInvalid}
+                    search={associationSearch.search}
                   />
                   {isSuperAdministrator ? (
                     <FormFieldDescription>

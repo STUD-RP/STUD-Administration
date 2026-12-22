@@ -47,7 +47,7 @@ bun run dev
 
 #### Services (with default `.env.example`)
 
-- [`apps/api`](../apps/api): <http://localhost:4500>
+- [`apps/api`](../apps/api): <http://localhost:4000/api> (directly at <http://localhost:4500>)
 - [`apps/web`](../apps/web): <http://localhost:4000> (main application)
 - [Mailpit](https://mailpit.axllent.org/): <http://localhost:8026>, SMTP port: `1026`
 - [PostgreSQL](https://www.postgresql.org/) database, port: `5434`

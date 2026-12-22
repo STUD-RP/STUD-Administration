@@ -1,10 +1,12 @@
-import type { User } from "@repo/models/AuthUser"
 import type { ExpressionBuilder, SelectQueryBuilder } from "kysely"
+import { expressionBuilder } from "kysely"
+import type { GetManagedAssociationsConditionInput } from "../../domain/Association/getManagedAssociationsCondition.ts"
+import { getManagedAssociationsCondition } from "../../domain/Association/getManagedAssociationsCondition.ts"
 import type { Database } from "../../tools/database/types.ts"
 
 export interface GetVisibleUserAssociationsQueryInput {
   expression: ExpressionBuilder<Database, "User">
-  authenticatedUser: Pick<User, "id" | "role">
+  auth: GetManagedAssociationsConditionInput["auth"]
 }
 
 /**
@@ -13,20 +15,17 @@ export interface GetVisibleUserAssociationsQueryInput {
 export const getVisibleUserAssociationsQuery = (
   input: GetVisibleUserAssociationsQueryInput,
 ): SelectQueryBuilder<Database, "User" | "UserAssociation" | "Association", {}> => {
-  const { expression, authenticatedUser } = input
+  const { expression, auth } = input
   const userAssociationsQuery = expression
     .selectFrom("UserAssociation")
     .innerJoin("Association", "Association.id", "UserAssociation.associationId")
     .whereRef("UserAssociation.userId", "=", "User.id")
-  if (authenticatedUser.role === "superAdministrator") {
+  const managedAssociationsCondition = getManagedAssociationsCondition({
+    expression: expressionBuilder<Database, "Association">(),
+    auth,
+  })
+  if (managedAssociationsCondition == null) {
     return userAssociationsQuery
   }
-  return userAssociationsQuery.where(
-    "UserAssociation.associationId",
-    "in",
-    expression
-      .selectFrom("UserAssociation as AuthenticatedUserAssociation")
-      .select("AuthenticatedUserAssociation.associationId")
-      .where("AuthenticatedUserAssociation.userId", "=", authenticatedUser.id),
-  )
+  return userAssociationsQuery.where(managedAssociationsCondition)
 }

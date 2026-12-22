@@ -1,4 +1,3 @@
-import type { Association } from "@repo/models/Association"
 import type { UserSearchFilters } from "@repo/models/AuthUser"
 import type { CalendarDayRange } from "@repo/models/Entity"
 import { CalendarDayZod } from "@repo/models/Entity"
@@ -14,7 +13,21 @@ const ROLE_FILTER_LABEL = "Rôle"
 const ASSOCIATION_FILTER_LABEL = "Associations"
 const RESET_LABEL = "Réinitialiser"
 
-const ASSOCIATIONS: Association[] = [...ASSOCIATIONS_MOCK]
+const ASSOCIATION_FILTER: UserSearchHeaderProps["associationFilter"] = {
+  items: ASSOCIATIONS_MOCK.map((association) => {
+    return { id: association.id, name: association.name }
+  }),
+  search: {
+    value: "",
+    onChange: fn(),
+    isLoading: false,
+    isError: false,
+    hasMore: false,
+    isLoadingMore: false,
+    onLoadMore: fn(),
+  },
+  onOpenChange: fn(),
+}
 const FILTERS_CLEARED: UserSearchFilters = { role: null, associationIds: null }
 const CREATED_AT_RANGE_CLEARED: CalendarDayRange = [null, null]
 
@@ -25,7 +38,7 @@ const defaultProps: UserSearchHeaderProps = {
   onFiltersChange: fn(),
   createdAtRange: CREATED_AT_RANGE_CLEARED,
   onCreatedAtRangeChange: fn(),
-  associations: ASSOCIATIONS,
+  associationFilter: ASSOCIATION_FILTER,
 }
 
 const chooseFilterValue = async (input: {
@@ -109,6 +122,48 @@ NoFilter.test(
     // Assert - Then
     const expected: UserSearchFilters = { role: null, associationIds: [ASSOCIATION_CNAMUS_MOCK.id] }
     await expect(args.onFiltersChange).toHaveBeenCalledWith(expected)
+  },
+)
+
+NoFilter.test(
+  "should search the associations to filter the users by",
+  async ({ canvasElement, userEvent, args }) => {
+    // Arrange - Given
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: FILTERS_LABEL }))
+    const filterSection = await body.findByRole("region", { name: ASSOCIATION_FILTER_LABEL })
+    await userEvent.click(await within(filterSection).findByRole("combobox"))
+    await body.findByRole("listbox")
+
+    // Act - When
+    await userEvent.paste("CNAM")
+
+    // Assert - Then
+    const expected = "CNAM"
+    await expect(args.associationFilter.search.onChange).toHaveBeenLastCalledWith(expected)
+    await expect(args.associationFilter.onOpenChange).toHaveBeenCalledWith(true)
+  },
+)
+
+NoFilter.test(
+  "should not offer to select every association, as only part of them is loaded",
+  async ({ canvasElement, userEvent }) => {
+    // Arrange - Given
+    const body = within(canvasElement.ownerDocument.body)
+
+    // Act - When
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: FILTERS_LABEL }))
+    await body.findByRole("region", { name: ASSOCIATION_FILTER_LABEL })
+
+    // Assert - Then
+    await expect(
+      body.getByRole("checkbox", { name: `Tout sélectionner - ${ROLE_FILTER_LABEL}` }),
+    ).toBeInTheDocument()
+    const output = body.queryByRole("checkbox", {
+      name: `Tout sélectionner - ${ASSOCIATION_FILTER_LABEL}`,
+    })
+    const expected = null
+    await expect(output).toBe(expected)
   },
 )
 

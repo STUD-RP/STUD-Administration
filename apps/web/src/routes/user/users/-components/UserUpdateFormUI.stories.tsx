@@ -1,13 +1,19 @@
 import type { UserGetOutput } from "@repo/models/AuthUser"
 import { USER_DISPLAY_NAME_MIN_LENGTH } from "@repo/models/AuthUser"
-import { ASSOCIATION_ADECAWEB_MOCK, ASSOCIATIONS_MOCK } from "@repo/models/mock/Association"
+import {
+  ASSOCIATION_ADECAWEB_MOCK,
+  ASSOCIATION_CNAMUS_MOCK,
+  ASSOCIATIONS_MOCK,
+} from "@repo/models/mock/Association"
 import {
   USER_SEARCH_ITEM_CAMILLE_MOCK,
   USER_SEARCH_ITEM_THEO_MOCK,
   USER_THEO_MOCK,
 } from "@repo/models/mock/AuthUser"
+import { useState } from "react"
 import { expect, fn, waitFor, within } from "storybook/test"
 import { preview } from "../../../../../.storybook/preview.tsx"
+import type { UserUpdateFormUIProps } from "./UserUpdateFormUI.tsx"
 import { UserUpdateFormUI } from "./UserUpdateFormUI.tsx"
 
 const DISPLAY_NAME_LABEL = /Nom/u
@@ -26,12 +32,25 @@ const getUserGetOutput = (
 
 const USER_CAMILLE = getUserGetOutput(USER_SEARCH_ITEM_CAMILLE_MOCK)
 
+const ASSOCIATION_SEARCH: UserUpdateFormUIProps["associationSearch"] = {
+  items: [...ASSOCIATIONS_MOCK],
+  search: {
+    value: "",
+    onChange: fn(),
+    isLoading: false,
+    isError: false,
+    hasMore: false,
+    isLoadingMore: false,
+    onLoadMore: fn(),
+  },
+}
+
 const meta = preview.meta({
   title: "User/UserUpdateFormUI",
   component: UserUpdateFormUI,
   args: {
     user: USER_CAMILLE,
-    associations: [...ASSOCIATIONS_MOCK],
+    associationSearch: ASSOCIATION_SEARCH,
     authenticatedUser: USER_THEO_MOCK,
     onUpdate: fn(async () => {
       return true
@@ -243,3 +262,72 @@ ReadOnly.test("should offer no way to save", async ({ canvas }) => {
   await expect(output).toBe(expected)
   await expect(await canvas.findByLabelText(DISPLAY_NAME_LABEL)).toHaveAttribute("readonly")
 })
+
+/** The associations load page by page, so the ones of the user may not be loaded yet. */
+export const AssociationsNotLoaded = meta.story({
+  args: {
+    associationSearch: { ...ASSOCIATION_SEARCH, items: [] },
+  },
+})
+
+AssociationsNotLoaded.test(
+  "should show the associations of the user before they are loaded",
+  async ({ canvas }) => {
+    // Arrange - Given
+    const expected = ASSOCIATION_ADECAWEB_MOCK.name
+
+    // Act - When
+    const output = await canvas.findByLabelText(ASSOCIATIONS_LABEL)
+
+    // Assert - Then
+    await expect(output).toHaveTextContent(expected)
+  },
+)
+
+const UserUpdateFormSearchingAssociations: React.FC<UserUpdateFormUIProps> = (props) => {
+  const { associationSearch } = props
+  const [searchValue, setSearchValue] = useState("")
+
+  return (
+    <UserUpdateFormUI
+      {...props}
+      associationSearch={{
+        items: associationSearch.items.filter((association) => {
+          return association.name.includes(searchValue)
+        }),
+        search: { ...associationSearch.search, value: searchValue, onChange: setSearchValue },
+      }}
+    />
+  )
+}
+
+export const SearchingAssociations = meta.story({
+  args: {
+    user: { ...USER_CAMILLE, associations: [] },
+  },
+  render: (args) => {
+    return <UserUpdateFormSearchingAssociations {...args} />
+  },
+})
+
+SearchingAssociations.test(
+  "should keep a chosen association while searching for another one",
+  async ({ canvas, canvasElement, userEvent }) => {
+    // Arrange - Given
+    const body = within(canvasElement.ownerDocument.body)
+    const associationsCombobox = await canvas.findByLabelText(ASSOCIATIONS_LABEL)
+    await userEvent.click(associationsCombobox)
+    await userEvent.click(await body.findByRole("option", { name: ASSOCIATION_CNAMUS_MOCK.name }))
+
+    // Act - When
+    await userEvent.type(
+      await body.findByPlaceholderText("Rechercher..."),
+      ASSOCIATION_ADECAWEB_MOCK.name,
+    )
+    await userEvent.click(await body.findByRole("option", { name: ASSOCIATION_ADECAWEB_MOCK.name }))
+
+    // Assert - Then
+    await expect(associationsCombobox).toHaveTextContent(ASSOCIATION_CNAMUS_MOCK.name)
+    await expect(associationsCombobox).toHaveTextContent(ASSOCIATION_ADECAWEB_MOCK.name)
+  },
+)
