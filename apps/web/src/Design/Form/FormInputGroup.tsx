@@ -11,6 +11,7 @@ export const FormInputGroup: React.FC<FormInputGroupProps> = (props) => {
       role="group"
       className={classNames(
         "flex h-10 w-full min-w-0 items-center rounded-md border border-gray bg-white has-[[aria-invalid=true]]:border-state-error has-[[data-slot=input-group-control]:focus-visible]:border-border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-[3px] has-[[data-slot=input-group-control]:focus-visible]:ring-border-primary/30",
+        "has-[[readonly]]:border-dashed has-[[readonly]]:border-content-secondary/50",
         className,
       )}
       {...rest}
