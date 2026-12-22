@@ -6,11 +6,12 @@ export interface FormActionsProps {
   isChanged: boolean
   isSubmitting: boolean
   onCancel: () => void
+  saveButtonRef?: React.Ref<HTMLButtonElement>
 }
 
 /** Sticky actions bar, staying in view at the bottom of the page. */
 export const FormActions: React.FC<FormActionsProps> = (props) => {
-  const { isChanged, isSubmitting, onCancel } = props
+  const { isChanged, isSubmitting, onCancel, saveButtonRef } = props
   const t = useTranslations()
 
   return (
@@ -25,7 +26,7 @@ export const FormActions: React.FC<FormActionsProps> = (props) => {
         {t("actions.cancel")}
       </Button>
 
-      <Button type="submit" isLoading={isSubmitting} disabled={!isChanged}>
+      <Button ref={saveButtonRef} type="submit" isLoading={isSubmitting} disabled={!isChanged}>
         {isSubmitting ? <></> : <Check size={18} />}
         {t("actions.save")}
       </Button>

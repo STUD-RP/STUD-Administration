@@ -41,7 +41,7 @@ export const isDeepSubset = (subset: unknown, superset: unknown): boolean => {
   return true
 }
 
-const getIsEmptyValue = (value: unknown): boolean => {
+export const getIsEmptyValue = (value: unknown): boolean => {
   if (typeof value === "string") {
     return value.trim().length <= 0
   }

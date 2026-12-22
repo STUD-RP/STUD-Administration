@@ -22,6 +22,8 @@ import { Route as UserUsersIndexRouteImport } from "./routes/user/users/index"
 import { Route as AuthPasswordForgotIndexRouteImport } from "./routes/auth/password/forgot/index"
 import { Route as AuthPasswordResetIndexRouteImport } from "./routes/auth/password/reset/index"
 import { Route as ServerAuthCallbackIndexRouteImport } from "./routes/server/auth/callback/index"
+import { Route as UserAssociationsAssociationIdIndexRouteImport } from "./routes/user/associations/$associationId/index"
+import { Route as UserAssociationsCreateIndexRouteImport } from "./routes/user/associations/create/index"
 import { Route as UserUsersUserIdIndexRouteImport } from "./routes/user/users/$userId/index"
 
 const IndexRoute = IndexRouteImport.update({
@@ -89,6 +91,18 @@ const ServerAuthCallbackIndexRoute = ServerAuthCallbackIndexRouteImport.update({
   path: "/server/auth/callback/",
   getParentRoute: () => rootRouteImport,
 } as any)
+const UserAssociationsAssociationIdIndexRoute =
+  UserAssociationsAssociationIdIndexRouteImport.update({
+    id: "/associations/$associationId/",
+    path: "/associations/$associationId/",
+    getParentRoute: () => UserRouteRoute,
+  } as any)
+const UserAssociationsCreateIndexRoute =
+  UserAssociationsCreateIndexRouteImport.update({
+    id: "/associations/create/",
+    path: "/associations/create/",
+    getParentRoute: () => UserRouteRoute,
+  } as any)
 const UserUsersUserIdIndexRoute = UserUsersUserIdIndexRouteImport.update({
   id: "/users/$userId/",
   path: "/users/$userId/",
@@ -109,6 +123,8 @@ export interface FileRoutesByFullPath {
   "/auth/password/forgot/": typeof AuthPasswordForgotIndexRoute
   "/auth/password/reset/": typeof AuthPasswordResetIndexRoute
   "/server/auth/callback/": typeof ServerAuthCallbackIndexRoute
+  "/user/associations/$associationId/": typeof UserAssociationsAssociationIdIndexRoute
+  "/user/associations/create/": typeof UserAssociationsCreateIndexRoute
   "/user/users/$userId/": typeof UserUsersUserIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -124,6 +140,8 @@ export interface FileRoutesByTo {
   "/auth/password/forgot": typeof AuthPasswordForgotIndexRoute
   "/auth/password/reset": typeof AuthPasswordResetIndexRoute
   "/server/auth/callback": typeof ServerAuthCallbackIndexRoute
+  "/user/associations/$associationId": typeof UserAssociationsAssociationIdIndexRoute
+  "/user/associations/create": typeof UserAssociationsCreateIndexRoute
   "/user/users/$userId": typeof UserUsersUserIdIndexRoute
 }
 export interface FileRoutesById {
@@ -141,6 +159,8 @@ export interface FileRoutesById {
   "/auth/password/forgot/": typeof AuthPasswordForgotIndexRoute
   "/auth/password/reset/": typeof AuthPasswordResetIndexRoute
   "/server/auth/callback/": typeof ServerAuthCallbackIndexRoute
+  "/user/associations/$associationId/": typeof UserAssociationsAssociationIdIndexRoute
+  "/user/associations/create/": typeof UserAssociationsCreateIndexRoute
   "/user/users/$userId/": typeof UserUsersUserIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -159,6 +179,8 @@ export interface FileRouteTypes {
     | "/auth/password/forgot/"
     | "/auth/password/reset/"
     | "/server/auth/callback/"
+    | "/user/associations/$associationId/"
+    | "/user/associations/create/"
     | "/user/users/$userId/"
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -174,6 +196,8 @@ export interface FileRouteTypes {
     | "/auth/password/forgot"
     | "/auth/password/reset"
     | "/server/auth/callback"
+    | "/user/associations/$associationId"
+    | "/user/associations/create"
     | "/user/users/$userId"
   id:
     | "__root__"
@@ -190,6 +214,8 @@ export interface FileRouteTypes {
     | "/auth/password/forgot/"
     | "/auth/password/reset/"
     | "/server/auth/callback/"
+    | "/user/associations/$associationId/"
+    | "/user/associations/create/"
     | "/user/users/$userId/"
   fileRoutesById: FileRoutesById
 }
@@ -296,6 +322,20 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof ServerAuthCallbackIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/user/associations/$associationId/": {
+      id: "/user/associations/$associationId/"
+      path: "/associations/$associationId"
+      fullPath: "/user/associations/$associationId/"
+      preLoaderRoute: typeof UserAssociationsAssociationIdIndexRouteImport
+      parentRoute: typeof UserRouteRoute
+    }
+    "/user/associations/create/": {
+      id: "/user/associations/create/"
+      path: "/associations/create"
+      fullPath: "/user/associations/create/"
+      preLoaderRoute: typeof UserAssociationsCreateIndexRouteImport
+      parentRoute: typeof UserRouteRoute
+    }
     "/user/users/$userId/": {
       id: "/user/users/$userId/"
       path: "/users/$userId"
@@ -326,6 +366,8 @@ interface UserRouteRouteChildren {
   UserIndexRoute: typeof UserIndexRoute
   UserAssociationsIndexRoute: typeof UserAssociationsIndexRoute
   UserUsersIndexRoute: typeof UserUsersIndexRoute
+  UserAssociationsAssociationIdIndexRoute: typeof UserAssociationsAssociationIdIndexRoute
+  UserAssociationsCreateIndexRoute: typeof UserAssociationsCreateIndexRoute
   UserUsersUserIdIndexRoute: typeof UserUsersUserIdIndexRoute
 }
 
@@ -333,6 +375,9 @@ const UserRouteRouteChildren: UserRouteRouteChildren = {
   UserIndexRoute: UserIndexRoute,
   UserAssociationsIndexRoute: UserAssociationsIndexRoute,
   UserUsersIndexRoute: UserUsersIndexRoute,
+  UserAssociationsAssociationIdIndexRoute:
+    UserAssociationsAssociationIdIndexRoute,
+  UserAssociationsCreateIndexRoute: UserAssociationsCreateIndexRoute,
   UserUsersUserIdIndexRoute: UserUsersUserIdIndexRoute,
 }
 

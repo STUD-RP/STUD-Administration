@@ -8,16 +8,14 @@ import type {
   ReactFormExtendedApi,
 } from "@tanstack/react-form"
 import { useForm } from "@tanstack/react-form"
+import { getIsEmptyValue } from "@repo/utils/object"
 import type { OmitStrict } from "@repo/utils/type"
 import { useLocale, useTranslations } from "use-intl"
 import type * as z from "zod"
 
 interface UseZodErrorMapI18nInput {
   getFieldNameLabel: (fieldName: string) => string
-}
-
-const isEmptyInput = (input: unknown): boolean => {
-  return typeof input === "string" && input.trim().length === 0
+  getFieldInvalidMessage?: (fieldName: string) => string | undefined
 }
 
 const getInnermostFieldName = (path: PropertyKey[] | undefined): string | undefined => {
@@ -37,7 +35,7 @@ const getFieldPathKey = (path: PropertyKey[]): string => {
 }
 
 const useZodErrorMapI18n = (input: UseZodErrorMapI18nInput): z.core.$ZodErrorMap => {
-  const { getFieldNameLabel } = input
+  const { getFieldNameLabel, getFieldInvalidMessage } = input
 
   const t = useTranslations()
 
@@ -61,7 +59,7 @@ const useZodErrorMapI18n = (input: UseZodErrorMapI18nInput): z.core.$ZodErrorMap
       }
     }
 
-    if (issue.code === "invalid_type" && issue.expected === "string") {
+    if (getIsEmptyValue(issue.input)) {
       return {
         message: t("errors.required", {
           fieldName: getFieldNameLabel(fieldName),
@@ -69,14 +67,12 @@ const useZodErrorMapI18n = (input: UseZodErrorMapI18nInput): z.core.$ZodErrorMap
       }
     }
 
+    const invalidMessage = getFieldInvalidMessage?.(fieldName)
+    if (invalidMessage != null) {
+      return { message: invalidMessage }
+    }
+
     if (issue.code === "too_small" && issue.origin === "string") {
-      if (isEmptyInput(issue.input)) {
-        return {
-          message: t("errors.required", {
-            fieldName: getFieldNameLabel(fieldName),
-          }),
-        }
-      }
       return {
         message: t("errors.minLength", {
           fieldName: getFieldNameLabel(fieldName),
@@ -162,7 +158,8 @@ export interface UseFormZodI18nInput<
   "validators"
 > {
   schema: TSchema
-  getFieldNameLabel: (fieldName: string) => string
+  getFieldNameLabel: UseZodErrorMapI18nInput["getFieldNameLabel"]
+  getFieldInvalidMessage?: UseZodErrorMapI18nInput["getFieldInvalidMessage"]
 }
 
 export type UseFormZodI18nOutput<TFormData> = ReactFormExtendedApi<
@@ -233,7 +230,7 @@ const getFocusTargetOfInvalidElement = (invalidElement: HTMLElement): HTMLElemen
   )
 }
 
-const focusFirstInvalidField = (fieldNames: string[]): void => {
+export const focusFirstInvalidField = (fieldNames: string[]): void => {
   requestAnimationFrame(() => {
     const invalidElement = getFormElementOfFields(fieldNames)?.querySelector<HTMLElement>(
       '[data-invalid="true"], [aria-invalid="true"]',
@@ -253,9 +250,10 @@ const focusFirstInvalidField = (fieldNames: string[]): void => {
 export const useFormZodI18n = <TSchema extends z.ZodType, TFormData = z.infer<TSchema>>(
   input: UseFormZodI18nInput<TSchema, TFormData>,
 ): UseFormZodI18nOutput<TFormData> => {
-  const { schema, getFieldNameLabel, onSubmitInvalid, ...formOptions } = input
+  const { schema, getFieldNameLabel, getFieldInvalidMessage, onSubmitInvalid, ...formOptions } =
+    input
 
-  const error = useZodErrorMapI18n({ getFieldNameLabel })
+  const error = useZodErrorMapI18n({ getFieldNameLabel, getFieldInvalidMessage })
 
   const validator = zodValidator<TFormData>(schema, error)
   const form = useForm({

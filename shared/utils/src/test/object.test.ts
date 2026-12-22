@@ -1,9 +1,37 @@
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import type { AutofillChanges, AutofillChangesInput } from "../object.ts"
-import { deepMerge, getAutofillChanges, isDeepSubset } from "../object.ts"
+import { deepMerge, getAutofillChanges, getIsEmptyValue, isDeepSubset } from "../object.ts"
 
 describe("object", () => {
+  describe("getIsEmptyValue", () => {
+    for (const input of [null, undefined, "", "  ", []]) {
+      it(`should be empty for ${JSON.stringify(input)}`, () => {
+        // Arrange - Given
+
+        // Act - When
+        const output = getIsEmptyValue(input)
+
+        // Assert - Then
+        const expected = true
+        assert.strictEqual(output, expected)
+      })
+    }
+
+    for (const input of ["a", 0, false, [""]]) {
+      it(`should not be empty for ${JSON.stringify(input)}`, () => {
+        // Arrange - Given
+
+        // Act - When
+        const output = getIsEmptyValue(input)
+
+        // Assert - Then
+        const expected = false
+        assert.strictEqual(output, expected)
+      })
+    }
+  })
+
   describe("deepMerge", () => {
     it("should merge two simple objects", () => {
       // Arrange - Given

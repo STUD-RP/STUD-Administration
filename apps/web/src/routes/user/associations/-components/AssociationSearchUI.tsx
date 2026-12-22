@@ -12,6 +12,7 @@ import {
 } from "@repo/models/Association"
 import type { CountryISO } from "@repo/models/I18n"
 import type { PaginationInformation, SortDirection } from "@repo/models/Entity"
+import { Link } from "@tanstack/react-router"
 import { useMemo } from "react"
 import { useTranslations } from "use-intl"
 import type { SearchColumn } from "../../../../DataDisplay/Search/Search.ts"
@@ -27,6 +28,7 @@ import { SearchPagination } from "../../../../DataDisplay/Search/SearchPaginatio
 import { SearchTable } from "../../../../DataDisplay/Search/SearchTable.tsx"
 import { useSearchGrouping } from "../../../../DataDisplay/Search/useSearchGrouping.ts"
 import { useSearchSort } from "../../../../DataDisplay/Search/useSearchSort.ts"
+import { Button } from "../../../../Design/Button/Button.tsx"
 import { CountryDisplay } from "../../../../i18n/CountryDisplay/CountryDisplay.tsx"
 
 const INITIAL_COLUMN_VISIBILITY = { addressCity: false }
@@ -75,8 +77,17 @@ export const AssociationSearchUI: React.FC<AssociationSearchUIProps> = (props) =
       {
         accessorKey: "name",
         header: t("Association.name.label"),
-        cell: ({ getValue }) => {
-          return <span className="font-medium">{getValue<Association["name"]>()}</span>
+        cell: ({ row, getValue }) => {
+          return (
+            <Button variant="link" className="inline-block text-left align-bottom" asChild>
+              <Link
+                to="/user/associations/$associationId"
+                params={{ associationId: row.original.id }}
+              >
+                {getValue<Association["name"]>()}
+              </Link>
+            </Button>
+          )
         },
       },
       {

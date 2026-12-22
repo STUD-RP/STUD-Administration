@@ -86,6 +86,19 @@ describe("Association", () => {
       assert.strictEqual(output, expected)
     })
 
+    for (const input of ["FR-6", "é", "FR76 !!!! 0000 0000 00"]) {
+      it(`should reject "${input}", which is not made of letters and digits only`, () => {
+        // Arrange - Given
+
+        // Act - When
+        const output = IBANZod.safeParse(input).success
+
+        // Assert - Then
+        const expected = false
+        assert.strictEqual(output, expected)
+      })
+    }
+
     it("should reject an IBAN longer than the maximum length", () => {
       // Arrange - Given
       const input = "FR76".padEnd(IBAN_MAX_LENGTH + 1, "1")

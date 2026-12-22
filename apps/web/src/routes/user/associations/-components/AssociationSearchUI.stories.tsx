@@ -110,6 +110,18 @@ Associations.test(
   },
 )
 
+Associations.test("should link each name to its association", async ({ canvas }) => {
+  // Arrange - Given
+  const nameLink = await canvas.findByRole("link", { name: ASSOCIATION_CNAMUS_MOCK.name })
+
+  // Act - When
+  const output = nameLink.getAttribute("href")
+
+  // Assert - Then
+  const expected = `/user/associations/${ASSOCIATION_CNAMUS_MOCK.id}`
+  await expect(output).toBe(expected)
+})
+
 Associations.test(
   "should show the settings of an association the way official documents print them",
   async ({ canvasElement }) => {

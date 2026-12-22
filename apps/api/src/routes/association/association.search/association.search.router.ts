@@ -1,7 +1,6 @@
 import { calculatePaginationOffset, SORT_BY_TIE_BREAKER } from "@repo/models/Entity"
 import type { Expression, SqlBool } from "kysely"
 import { expressionBuilder } from "kysely"
-import { jsonBuildObject } from "kysely/helpers/postgres"
 import { getManagedAssociationsCondition } from "../../../domain/Association/getManagedAssociationsCondition.ts"
 import { authenticatedProcedure } from "../../../oRPC.ts"
 import { database, searchStringExpression } from "../../../tools/database/database.ts"
@@ -11,6 +10,7 @@ import {
   getOrderByDirection,
 } from "../../../tools/database/search.ts"
 import type { Database } from "../../../tools/database/types.ts"
+import { getAssociationsQuery } from "../getAssociationsQuery.ts"
 
 export const associationSearchRouter = authenticatedProcedure.association.search.handler(
   async ({ input, context }) => {
@@ -60,38 +60,7 @@ export const associationSearchRouter = authenticatedProcedure.association.search
       ],
     })
 
-    let dataQuery = database
-      .selectFrom("Association")
-      .select([
-        "Association.id",
-        "Association.name",
-        "Association.siret",
-        expression
-          .case()
-          .when("Association.addressStreet", "is not", null)
-          .then(
-            jsonBuildObject({
-              street: expression.ref("Association.addressStreet").$notNull(),
-              zipCode: expression.ref("Association.addressZipCode").$notNull(),
-              city: expression.ref("Association.addressCity").$notNull(),
-              countryISO: expression.ref("Association.addressCountryISO").$notNull(),
-            }),
-          )
-          .end()
-          .as("address"),
-        expression
-          .case()
-          .when("Association.bankAccountIBAN", "is not", null)
-          .then(
-            jsonBuildObject({
-              holderName: expression.ref("Association.bankAccountHolderName").$notNull(),
-              iban: expression.ref("Association.bankAccountIBAN").$notNull(),
-              bic: expression.ref("Association.bankAccountBIC").$notNull(),
-            }),
-          )
-          .end()
-          .as("bankAccount"),
-      ])
+    let dataQuery = getAssociationsQuery()
       .limit(perPage)
       .offset(calculatePaginationOffset({ page, perPage }))
 
