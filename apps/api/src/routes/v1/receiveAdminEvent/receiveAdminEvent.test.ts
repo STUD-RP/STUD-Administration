@@ -25,6 +25,7 @@ const ROUTE = { method: "POST", path: "/v1/webhooks/events" } as const
 const RECEIVED = { status: 200, body: { received: true, duplicate: false } } as const
 const DUPLICATE = { status: 200, body: { received: true, duplicate: true } } as const
 
+const EVENT_SALE_RECORDED_READ = EventReceivedZodObject.parse(EVENT_SALE_RECORDED)
 const { "sale.recorded": SALE_RECORDED_HANDLER } = EVENT_HANDLERS
 
 const PAYMENT_DATA = {
@@ -93,6 +94,8 @@ describe("receiveAdminEvent", () => {
   })
 
   for (const [type, personalData] of [
+    ["student.anonymized", PAYMENT_DATA.studentId],
+    ["sale.recorded", EVENT_SALE_RECORDED.data.studentId],
     ["payment.succeeded", PAYMENT_DATA.studentId],
     ["payment.refunded", PAYMENT_DATA.studentId],
     ["accounting.entry.created", ACCOUNTING_ENTRY_DATA.lines[0].account],
@@ -159,11 +162,11 @@ describe("receiveAdminEvent", () => {
 
     // Act - When
     await deliverEventTest(EVENT_SALE_RECORDED)
-    await HandleEventJob.dispatch(EVENT_SALE_RECORDED)
+    await HandleEventJob.dispatch(EVENT_SALE_RECORDED_READ)
     await runQueuedJobsTest()
 
     // Assert - Then
-    const expected = [EVENT_SALE_RECORDED]
+    const expected = [EVENT_SALE_RECORDED_READ]
     assert.deepEqual(output, expected)
   })
 
@@ -174,7 +177,7 @@ describe("receiveAdminEvent", () => {
       throw error
     }
     await deliverEventTest(EVENT_SALE_RECORDED)
-    const job = createJobTest(HandleEventJob, EVENT_SALE_RECORDED)
+    const job = createJobTest(HandleEventJob, EVENT_SALE_RECORDED_READ)
     await assert.rejects(job.execute(), error)
 
     // Act - When

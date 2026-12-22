@@ -96,14 +96,19 @@ export const createTicketV1Test = async (input: CreateTicketV1TestInput): Promis
   return body as TicketV1
 }
 
-export const EVENT_SALE_RECORDED: EventReceived = {
+/** As the gateway delivers it. */
+export const EVENT_SALE_RECORDED = {
   id: "0b6c2f0e-6a4b-4a43-9d3c-2a6f8f0c1d11",
   type: "sale.recorded",
   version: 1,
   association: "cnamus",
   occurredAt: "2026-11-10T10:42:00Z",
-  data: { saleId: "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d", totalCents: 50 },
-}
+  data: {
+    saleId: "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+    studentId: "3f1c2a8e-7b6d-4e15-9c4a-1d2e3f4a5b6c",
+    totalCents: 50,
+  },
+} as const
 
 export const getEventSignature = (body: string): string => {
   const signature = crypto.createHmac("sha256", ADMIN_WEBHOOK_SECRET).update(body).digest("hex")

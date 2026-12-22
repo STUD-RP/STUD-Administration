@@ -102,7 +102,9 @@ export const EventReceivedZodObject = z.discriminatedUnion("type", [
   z.object({
     ...EventReceivedEnvelopeZod,
     type: z.literal(["student.anonymized", "sale.recorded", "sale.cancelled"]),
-    data: z.record(z.string(), z.unknown()),
+
+    /** This service reads nothing of these events, so all of their data is dropped before they are saved. */
+    data: z.object({}),
   }),
 ])
 export type EventReceived = z.infer<typeof EventReceivedZodObject>
