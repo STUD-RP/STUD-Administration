@@ -36,7 +36,7 @@ jobs:
 
           for APPLICATION in web api; do
             docker buildx imagetools create \
-              --tag "${IMAGE_NAMESPACE}/cnam-erp-${APPLICATION}:${VERSION}" \
-              --tag "${IMAGE_NAMESPACE}/cnam-erp-${APPLICATION}:${CHANNEL}" \
-              "${IMAGE_NAMESPACE}/cnam-erp-${APPLICATION}:${SOURCE_TAG}"
+              --tag "${IMAGE_NAMESPACE}/admin-${APPLICATION}:${VERSION}" \
+              --tag "${IMAGE_NAMESPACE}/admin-${APPLICATION}:${CHANNEL}" \
+              "${IMAGE_NAMESPACE}/admin-${APPLICATION}:${SOURCE_TAG}"
           done

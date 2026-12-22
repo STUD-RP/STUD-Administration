@@ -20,8 +20,8 @@ storybook.lock
 out
 dist
 build
-apps/api/cnam-erp-api
-apps/web/cnam-erp-web
+apps/api/admin-api
+apps/web/admin-web
 .output
 .vinxi
 .tanstack

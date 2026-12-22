@@ -6,9 +6,9 @@
     ".": "./src/routes/contract.ts"
   },
   "scripts": {
-    "start": "./cnam-erp-api serve",
+    "start": "./admin-api serve",
     "dev": "bun --watch --no-clear-screen ./src/main.ts serve",
-    "build": "bun compile --compile-autoload-dotenv ./src/main.ts --outfile cnam-erp-api",
+    "build": "bun compile --compile-autoload-dotenv ./src/main.ts --outfile admin-api",
     "test": "bun ./src/_test/global-setup.ts --aot",
     "generate-secret": "bun ./src/main.ts generate-secret",
     "password-hash": "bun ./src/main.ts password-hash",

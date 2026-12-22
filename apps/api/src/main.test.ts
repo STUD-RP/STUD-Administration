@@ -3,7 +3,6 @@ import Bun from "bun"
 import { describe, it } from "bun:test"
 import { fileURLToPath } from "node:url"
 import { passwordVerify } from "@repo/utils/crypto"
-import { ROUTE_HEALTH } from "./tools/health.ts"
 
 const MAIN_PATH = fileURLToPath(new URL("./main.ts", import.meta.url))
 
@@ -26,18 +25,6 @@ const runCommand = async (input: {
   return { exitCode, stdout, stderr }
 }
 
-const getUnusedPort = async (): Promise<string> => {
-  const server = Bun.serve({
-    port: 0,
-    fetch: () => {
-      return new Response()
-    },
-  })
-  const port = server.url.port
-  await server.stop()
-  return port
-}
-
 describe("main", () => {
   it("should exit 1 and list the commands when the command is unknown", async () => {
     // Arrange - Given
@@ -49,7 +36,7 @@ describe("main", () => {
     // Assert - Then
     const expected = {
       exitCode: 1,
-      commands: ["serve", "healthcheck", "migrate", "seed", "password-hash", "generate-secret"],
+      commands: ["serve", "migrate", "seed", "password-hash", "generate-secret"],
     }
     assert.equal(output.exitCode, expected.exitCode)
     for (const command of expected.commands) {
@@ -67,7 +54,7 @@ describe("main", () => {
     // Assert - Then
     const expected = {
       exitCode: 1,
-      commands: ["serve", "healthcheck", "migrate", "seed", "password-hash", "generate-secret"],
+      commands: ["serve", "migrate", "seed", "password-hash", "generate-secret"],
     }
     assert.equal(output.exitCode, expected.exitCode)
     for (const command of expected.commands) {
@@ -112,60 +99,6 @@ describe("main", () => {
     const expected = { firstExitCode: 0, exitCode: 1 }
     assert.equal(firstOutput.exitCode, expected.firstExitCode)
     assert.equal(output.exitCode, expected.exitCode)
-  })
-
-  it("should exit 1 on healthcheck when nothing listens on the API port", async () => {
-    // Arrange - Given
-    const input = {
-      arguments: ["healthcheck"],
-      environment: { PORT: await getUnusedPort() },
-    }
-
-    // Act - When
-    const output = await runCommand(input)
-
-    // Assert - Then
-    const expected = 1
-    assert.equal(output.exitCode, expected)
-  })
-
-  it("should exit 0 on healthcheck when the API port answers the health route", async () => {
-    // Arrange - Given
-    const server = Bun.serve({
-      port: 0,
-      routes: { [ROUTE_HEALTH]: new Response("ok") },
-      fetch: () => {
-        return new Response("Not Found", { status: 404 })
-      },
-    })
-    const input = { arguments: ["healthcheck"], environment: { PORT: server.url.port } }
-
-    // Act - When
-    const output = await runCommand(input)
-
-    // Assert - Then
-    await server.stop()
-    const expected = 0
-    assert.equal(output.exitCode, expected)
-  })
-
-  it("should exit 1 on healthcheck when the health route does not answer ok", async () => {
-    // Arrange - Given
-    const server = Bun.serve({
-      port: 0,
-      fetch: () => {
-        return new Response("Service Unavailable", { status: 503 })
-      },
-    })
-    const input = { arguments: ["healthcheck"], environment: { PORT: server.url.port } }
-
-    // Act - When
-    const output = await runCommand(input)
-
-    // Assert - Then
-    await server.stop()
-    const expected = 1
-    assert.equal(output.exitCode, expected)
   })
 
   it("should print 64 hexadecimal characters on generate-secret", async () => {

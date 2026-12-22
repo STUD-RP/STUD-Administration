@@ -20,7 +20,7 @@ COPY tsconfig.json tsconfig.json
 WORKDIR /usr/src/app/apps/api
 RUN bun run build
 RUN mkdir --parents /runtime/etc \
-    && ldd ./cnam-erp-api \
+    && ldd ./admin-api \
         | grep --only-matching '/[^ ]*' \
         | xargs cp --parents --dereference --target-directory=/runtime \
     && echo "applicationuser:x:1001:1001::/:/sbin/nologin" > /runtime/etc/passwd \
@@ -28,8 +28,10 @@ RUN mkdir --parents /runtime/etc \
 
 FROM scratch AS runner
 COPY --from=installer /runtime/ /
-COPY --from=installer /usr/src/app/apps/api/cnam-erp-api /usr/local/bin/cnam-erp-api
+COPY --from=installer /usr/src/app/apps/api/admin-api /usr/local/bin/admin-api
 ENV NODE_ENV=production
+ARG VERSION=0.0.0-develop
+ENV VERSION=$VERSION
 USER applicationuser
-ENTRYPOINT ["cnam-erp-api"]
+ENTRYPOINT ["admin-api"]
 CMD ["serve"]

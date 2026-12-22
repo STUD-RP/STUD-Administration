@@ -9,12 +9,6 @@ const COMMANDS = new Map<string, (commandArguments: string[]) => Promise<void>>(
     },
   ],
   [
-    "healthcheck",
-    async () => {
-      await import("./commands/healthcheck.ts")
-    },
-  ],
-  [
     "migrate",
     async (commandArguments) => {
       const { values } = parseArgs({
@@ -52,7 +46,7 @@ const COMMANDS = new Map<string, (commandArguments: string[]) => Promise<void>>(
 const [command = "", ...commandArguments] = process.argv.slice(2)
 const runCommand = COMMANDS.get(command)
 if (runCommand == null) {
-  console.error(`Usage: cnam-erp-api <${[...COMMANDS.keys()].join(" | ")}>`)
+  console.error(`Usage: admin-api <${[...COMMANDS.keys()].join(" | ")}>`)
   process.exitCode = 1
 } else {
   await runCommand(commandArguments)

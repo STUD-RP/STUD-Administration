@@ -8,8 +8,8 @@ const TIMEZONE = "Europe/Paris"
 process.env["TZ"] = TIMEZONE
 
 const PASSWORD_HASH_MEMORY_KIB_MIN = 32
-const TEMPLATE_DATABASE_NAME = "cnam_erp_test_template"
-const WORKER_DATABASE_PREFIX = "cnam_erp_test_worker_"
+const TEMPLATE_DATABASE_NAME = "admin_test_template"
+const WORKER_DATABASE_PREFIX = "admin_test_worker_"
 const SETUP_PATH = fileURLToPath(new URL("./setup.ts", import.meta.url))
 const TEST_WORKERS_COUNT_MAX = Number(process.env["TEST_CONCURRENCY"] ?? os.availableParallelism())
 const DATABASE_POOL_CONNECTIONS_PER_WORKER_MAX = 10

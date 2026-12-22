@@ -34,6 +34,7 @@ jobs:
         shell: "bash"
         run: |
           IMAGE_NAMESPACE="${REGISTRY}/${GITHUB_REPOSITORY_OWNER,,}"
-          IMAGE="${IMAGE_NAMESPACE}/cnam-erp-${{ matrix.application }}:sha-$(git rev-parse HEAD)"
-          docker build --file "apps/${{ matrix.application }}/Dockerfile" --tag "$IMAGE" ./
+          IMAGE="${IMAGE_NAMESPACE}/admin-${{ matrix.application }}:sha-$(git rev-parse HEAD)"
+          VERSION="${GITHUB_REF_NAME#release/v}"
+          docker build --file "apps/${{ matrix.application }}/Dockerfile" --build-arg "VERSION=$VERSION" --tag "$IMAGE" ./
           docker push "$IMAGE"

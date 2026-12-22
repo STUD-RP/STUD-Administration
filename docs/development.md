@@ -11,10 +11,10 @@
 
 ```sh
 # Clone the repository
-git clone https://github.com/theoludwig/cnam-erp.git
+git clone https://github.com/STUD-RP/STUD-Administration.git
 
 # Go to the project root
-cd cnam-erp
+cd STUD-Administration
 
 # Configure environment variables
 cp .env.example .env
@@ -139,7 +139,7 @@ bun run fmt
 # Tests
 bun run test
 
-# Build the executables `apps/api/cnam-erp-api` and `apps/web/cnam-erp-web`
+# Build the executables `apps/api/admin-api` and `apps/web/admin-web`
 bun run build
 
 # Build and start the executables
@@ -158,7 +158,7 @@ The [CI pipeline](../.github/workflows/ci.yml) verifies code best practices and 
 
 Each feature/fix gets a dedicated branch from `main`: `feat/<feature-name>` or `fix/<bug-name>`. Open a PR for review, merge to `main`, delete the branch.
 
-Releases live on ephemeral `release/*` branches. Delete them once tagged. Git tags are permanent and immutable, and the host deploys a tag:
+Releases live on ephemeral `release/*` branches. Delete them once tagged. Git tags are permanent and immutable, and the server deploys the latest stable one:
 
 - `v1.0.0-beta.1`: pre-release, for Quality Assurance (QA).
 - `v1.0.0`: stable version, for `production`.

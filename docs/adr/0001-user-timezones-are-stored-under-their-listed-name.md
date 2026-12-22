@@ -16,7 +16,7 @@ The API stores the listed name of the zone, the one its runtime returns in its l
 - The conversion only runs on a server, never in a browser, because a browser does not list the same names as the API. A browser keeps reporting its own name, so the web server, which runs the same Bun build as the API, tells the page whether the browser's zone is the one the User already has.
 - Two copies of the timezone data remain, the database's and the API runtime's. The API can list a name the database does not know. The names test (`apps/api/src/tools/database/timezones.test.ts`) fails first.
 - Each copy changes with a version:
-    - The database's with the digest of its image, pinned in `compose.yaml`, `compose.dev.yaml` and `apps/api/src/_test/global-setup.ts`.
+    - The database's with the digest of its image, pinned in `compose.dev.yaml` and `apps/api/src/_test/global-setup.ts`. The infrastructure team chooses the image of the production database, so the names test does not cover it.
     - The runtime's with the Bun build: the image digest in `apps/api/Dockerfile` and `apps/web/Dockerfile`, `packageManager` in `package.json`, and `bun-version` in the GitHub workflows.
 
 ## When the names test fails

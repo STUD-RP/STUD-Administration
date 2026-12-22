@@ -2,29 +2,33 @@
 
 See [Development / Branching](./development.md#branching) for the branching model.
 
+The infrastructure team hosts the application, on a server that nobody else accesses. This repository publishes Docker images, and the server follows them. The full rules are in [STUD-INFRA / Déployer une application](https://github.com/STUD-RP/STUD-INFRA/blob/main/docs/deployer-une-application.md) (in French).
+
 ## Overview
 
 | Trigger                  | CI does                                                                                     |
 | ------------------------ | ------------------------------------------------------------------------------------------- |
 | Push to `release/*`      | Runs the full test suite, then builds and pushes Docker images `sha-<sha>` for `web`, `api` |
 | Push tag `v1.0.0-beta.1` | Re-tags `sha-<sha>` as `1.0.0-beta.1` and `beta`. No rebuild.                               |
-| Push tag `v1.0.0`        | Re-tags `sha-<sha>` as `1.0.0` and `latest`. No rebuild.                                    |
+| Push tag `v1.0.0`        | Re-tags `sha-<sha>` as `1.0.0` and `latest`. No rebuild. This puts the version online.      |
 
 Git tags keep the `v` (`v1.0.0`), docker tags drop it (`1.0.0`).
 
 ### Registry
 
-Images live in the [GitHub Container Registry](https://docs.github.com/packages/working-with-a-github-packages-registry/working-with-the-container-registry):
+Images live in the [GitHub Container Registry](https://docs.github.com/packages/working-with-a-github-packages-registry/working-with-the-container-registry), and are public:
 
-- `ghcr.io/theoludwig/cnam-erp-web`
-- `ghcr.io/theoludwig/cnam-erp-api`
+- `ghcr.io/stud-rp/admin-web`
+- `ghcr.io/stud-rp/admin-api`
 
 | Docker tag  | Meaning                                                |
 | ----------- | ------------------------------------------------------ |
 | `1.0.0`     | Immutable, one per release                             |
 | `beta`      | Latest pre-release                                     |
-| `latest`    | Latest production release                              |
+| `latest`    | Latest production release, the tag the server follows  |
 | `sha-<sha>` | One per `release/*` push, full 40-character commit SHA |
+
+Each image holds one compiled executable, `admin-web` or `admin-api`, and no shell. It runs as a non-root user, and knows its version from the name of the release branch that built it.
 
 ## Release
 
@@ -35,80 +39,79 @@ git push
 
 1. Wait for CI to go green. The `build-push` job pushes Docker images `sha-<sha>` for `web` and `api`.
 2. Create the release with tag `v1.0.0` on the release branch. The `deploy` job runs in seconds.
-3. Deploy on the host (see [Deployment](#deployment)).
+3. The server deploys the new `latest` images within about 5 minutes.
 4. Delete the release branch: `git push origin --delete release/v1.0.0`.
+
+### What the server does
+
+Every 5 minutes, the server pulls the `latest` images. When one changed, it restarts the application, then checks the health route of each service.
+
+The API migrates the database when it starts, before it listens. Nobody runs a migration by hand.
+
+When a health route does not answer in time, the server goes back to the previous images and alerts the infrastructure team. The database keeps the migrations of the refused version. The previous version sees migrations it does not know, logs their names, and starts without migrating. So a migration must stay compatible with the previously released version.
 
 ## Deployment
 
-### Host
+### Services
 
-The host holds:
+| Container   | Port   | Reached by                                      | Health route     |
+| ----------- | ------ | ----------------------------------------------- | ---------------- |
+| `admin-web` | `4000` | Internet, <https://stud-admin.tompr.fr>         | `/server/health` |
+| `admin-api` | `4500` | The internal network only, `admin-web` included | `/health`        |
 
-```text
-cnam-erp/
-  compose.yaml
-  .env
-  apps/api/.env
-  apps/web/.env
+`admin-web` serves the application and forwards every `/api/**` request to `admin-api`. Cloudflare serves HTTPS in front of it. The authentication cookie is `secure`, so a browser drops it over plain HTTP. The pages and API responses of `admin-web` pin HTTPS for 2 years (`Strict-Transport-Security`), so the host and every subdomain below it must keep serving HTTPS.
+
+A health route answers `200` with `{ "status": "UP", "service": "admin", "version": "1.0.0" }`. The one of `admin-api` answers `503` with the status `DOWN` when the database is unreachable, or while the API shuts down.
+
+### Declaration
+
+The file `apps/admin.yml` of STUD-INFRA declares the application. Any change to it (variable, memory, service) goes through a pull request in that repository.
+
+```yaml
+services:
+    web:
+        image: ghcr.io/stud-rp/admin-web
+        port: 4000
+        public: true
+        health: /server/health
+        env:
+            WEB_URL: https://stud-admin.tompr.fr
+            API_INTERNAL_URL: http://admin-api:4500
+    api:
+        image: ghcr.io/stud-rp/admin-api
+        port: 4500
+        health: /health
+        database: true
+        smtp: true
+        env:
+            WEB_URL: https://stud-admin.tompr.fr
+            WEB_INTERNAL_URL: http://admin-web:4000
+            EMAIL_HOST: studrp-smtp
+            EMAIL_PORT: "587"
+            EMAIL_USER: noreply-admin@tompr.fr
 ```
 
-Copy the `.env.example` files to `.env` and adapt them to the host. In `apps/api/.env`, set `DATABASE_HOST=cnam-erp-database` and `DATABASE_PORT=5432`. Replace every `secret` and `password` value (`bun run --cwd apps/api generate-secret` generates a secret). The `EMAIL_*` variables in `apps/api/.env` point to the SMTP server of the host.
+### Environment variables
 
-The host publishes one port (`WEB_PORT`) and one public URL. `apps/web` serves the application and forwards every `/api/**` request to `apps/api` over the internal network. `compose.yaml` sets the internal URLs (`API_INTERNAL_URL`, `WEB_INTERNAL_URL`).
+| Variable                                                                                | Service      | Set by                                                    |
+| --------------------------------------------------------------------------------------- | ------------ | --------------------------------------------------------- |
+| `PORT`, `TZ`                                                                            | `web`, `api` | The server                                                |
+| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD` | `api`        | The server                                                |
+| `WEB_URL`                                                                               | `web`, `api` | `apps/admin.yml`                                          |
+| `API_INTERNAL_URL`                                                                      | `web`        | `apps/admin.yml`                                          |
+| `WEB_INTERNAL_URL`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`                            | `api`        | `apps/admin.yml`                                          |
+| `AUTH_SECRET`                                                                           | `api`        | The infrastructure team                                   |
+| `API_KEY`                                                                               | `web`, `api` | The infrastructure team, the same value for both services |
 
-| File            | Value                                        |
-| --------------- | -------------------------------------------- |
-| `.env`          | `WEB_PORT=49162`                             |
-| `apps/web/.env` | `VITE_WEB_URL="https://stud-admin.tompr.fr"` |
-| `apps/api/.env` | `WEB_URL="https://stud-admin.tompr.fr"`      |
+`AUTH_SECRET` and `API_KEY` are secrets. The infrastructure team generates them and keeps them in its vault. A pull request only lists their names. Never write a value in a repository.
 
-The reverse proxy in front of `WEB_PORT` serves HTTPS. The authentication cookie is `secure`, so a browser drops it over plain HTTP. The pages and API responses of `apps/web` pin HTTPS for 2 years (`Strict-Transport-Security`), so the host and every subdomain below it must keep serving HTTPS.
+A new variable is added to the `.env.example` of its application with a fake value, then to `apps/admin.yml`, before the release that reads it.
 
-The database migrates before the new API starts, so the new version never runs on a schema it does not know.
+### Try the images locally
 
 ```sh
-cd cnam-erp
-
-export VERSION=1.0.0
-
-# Pull the images of the version
-docker compose pull
-
-# Start the database, and wait until it is healthy
-docker compose up --detach --wait cnam-erp-database
-
-# Migrate the database in a one-off container of the new version
-docker compose run --rm --no-deps cnam-erp-api migrate
-
-# Start the services
-docker compose up --detach
+docker build --file apps/web/Dockerfile --build-arg VERSION=1.0.0 --tag admin-web ./
+docker build --file apps/api/Dockerfile --build-arg VERSION=1.0.0 --tag admin-api ./
 ```
 
-Each image holds one compiled executable, `cnam-erp-api` or `cnam-erp-web`, and no shell.
-
-### Services (default `.env.example`)
-
-- `apps/web`: <http://localhost:4000>
-- `apps/api`: <http://localhost:4000/api>
-
-```sh
-# To execute commands in a service (e.g: `cnam-erp-api`), `cnam-erp-api` alone lists its commands
-docker compose exec cnam-erp-api cnam-erp-api
-
-# To see the logs of a service (e.g: `cnam-erp-api`)
-docker compose logs --follow cnam-erp-api
-
-# To see the status of all services
-docker compose ps
-
-# Database migrations
-docker compose exec cnam-erp-api cnam-erp-api migrate
-
-# Database seeding
-docker compose exec cnam-erp-api cnam-erp-api seed
-
-# Execute a database query
-docker compose exec cnam-erp-database bash
-psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"
-\dt
-```
+`docker run --rm admin-api help` lists the commands of the API. Each one but `serve` runs once, then exits.

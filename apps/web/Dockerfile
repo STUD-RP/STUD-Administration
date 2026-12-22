@@ -19,7 +19,7 @@ COPY --from=builder /usr/src/app/out/full/ ./
 WORKDIR /usr/src/app/apps/web
 RUN bun run build
 RUN mkdir --parents /runtime/etc \
-    && ldd ./cnam-erp-web \
+    && ldd ./admin-web \
         | grep --only-matching '/[^ ]*' \
         | xargs cp --parents --dereference --target-directory=/runtime \
     && echo "applicationuser:x:1001:1001::/:/sbin/nologin" > /runtime/etc/passwd \
@@ -27,7 +27,9 @@ RUN mkdir --parents /runtime/etc \
 
 FROM scratch AS runner
 COPY --from=installer /runtime/ /
-COPY --from=installer /usr/src/app/apps/web/cnam-erp-web /usr/local/bin/cnam-erp-web
+COPY --from=installer /usr/src/app/apps/web/admin-web /usr/local/bin/admin-web
 ENV NODE_ENV=production
+ARG VERSION=0.0.0-develop
+ENV VERSION=$VERSION
 USER applicationuser
-ENTRYPOINT ["cnam-erp-web"]
+ENTRYPOINT ["admin-web"]

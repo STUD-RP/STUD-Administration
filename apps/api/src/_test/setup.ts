@@ -10,8 +10,8 @@ console.warn = noop
 console.error = noop
 console.debug = noop
 
-const TEMPLATE_DATABASE_NAME = "cnam_erp_test_template"
-const WORKER_DATABASE_PREFIX = "cnam_erp_test_worker_"
+const TEMPLATE_DATABASE_NAME = "admin_test_template"
+const WORKER_DATABASE_PREFIX = "admin_test_worker_"
 
 const databaseHost = process.env["DATABASE_HOST"]
 const databasePort = process.env["DATABASE_PORT"]

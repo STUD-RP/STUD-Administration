@@ -121,7 +121,7 @@ const HEALTH_DOWN: HealthResponse = {
 
 describe("server", () => {
   beforeEach(async () => {
-    databaseName = `cnam_erp_test_worker_${crypto.randomUUIDv7()}`
+    databaseName = `admin_test_worker_${crypto.randomUUIDv7()}`
     await runAdministrationStatement(`CREATE DATABASE "${databaseName}"`)
   })
 
