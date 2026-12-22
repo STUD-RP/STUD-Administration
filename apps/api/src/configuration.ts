@@ -1,4 +1,11 @@
-import { IS_PRODUCTION } from "@repo/utils/configuration"
+import { assertProductionVariables, IS_PRODUCTION, KEYCLOAK_URL } from "@repo/utils/configuration"
+
+assertProductionVariables([
+  "WEB_URL",
+  "KEYCLOAK_URL",
+  "KEYCLOAK_INTERNAL_URL",
+  "GATEWAY_URL",
+])
 
 export const PORT = Math.trunc(Number(process.env["PORT"] ?? "4500"))
 export const HOST = process.env["HOST"] ?? "0.0.0.0"
@@ -26,6 +33,11 @@ export const GATEWAY_SECRET = getSecret("GATEWAY_SECRET")
 export const ADMIN_WEBHOOK_SECRET = getSecret("ADMIN_WEBHOOK_SECRET")
 
 export const GATEWAY_URL = process.env["GATEWAY_URL"] ?? "http://localhost:8080"
+
+export const KEYCLOAK_INTERNAL_URL = process.env["KEYCLOAK_INTERNAL_URL"] ?? KEYCLOAK_URL
+
+/** Proves to Keycloak that a request comes from this API. */
+export const ADMIN_SERVICE_SECRET = getSecret("ADMIN_SERVICE_SECRET")
 
 export const EMAIL_HOST = process.env["EMAIL_HOST"] ?? "0.0.0.0"
 export const EMAIL_PORT = Math.trunc(Number(process.env["EMAIL_PORT"] ?? "1026"))

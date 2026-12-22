@@ -1,6 +1,7 @@
 export interface RuntimeConfiguration {
   VERSION: string
   WEB_URL: string
+  KEYCLOAK_URL: string
 }
 declare global {
   var RUNTIME_CONFIGURATION: Partial<RuntimeConfiguration> | undefined
@@ -17,6 +18,21 @@ export const VERSION: string =
   process.env["VERSION"] ?? runtimeConfiguration.VERSION ?? "0.0.0-develop"
 export const NODE_ENV = process.env["NODE_ENV"] ?? "development"
 export const IS_PRODUCTION = NODE_ENV === "production"
+
+/**
+ * A default value only suits development, so production names every variable it misses and stops.
+ */
+export const assertProductionVariables = (names: readonly string[]): void => {
+  if (!IS_PRODUCTION) {
+    return
+  }
+  const namesMissing = names.filter((name) => {
+    return (process.env[name] ?? "").length <= 0
+  })
+  if (namesMissing.length > 0) {
+    throw new Error(`"${namesMissing.join('", "')}" must be set in production.`)
+  }
+}
 
 export const WEB_URL: string =
   process.env["WEB_URL"] ??
@@ -39,8 +55,15 @@ export const getIsV1Path = (path: string): boolean => {
 
 export const API_INTERNAL_URL = process.env["API_INTERNAL_URL"] ?? "http://localhost:4500"
 
+/**
+ * The address browsers reach Keycloak at, which is also the one it signs its tokens with.
+ */
+export const KEYCLOAK_URL: string =
+  process.env["KEYCLOAK_URL"] ?? runtimeConfiguration.KEYCLOAK_URL ?? "http://localhost:8081/auth"
+export const KEYCLOAK_ISSUER = `${KEYCLOAK_URL}/realms/studrp`
+
 export const getRuntimeConfigurationScript = (): string => {
-  const configuration: RuntimeConfiguration = { VERSION, WEB_URL }
+  const configuration: RuntimeConfiguration = { VERSION, WEB_URL, KEYCLOAK_URL }
   return `globalThis.${RUNTIME_CONFIGURATION_GLOBAL_NAME}=${JSON.stringify(configuration)}`
 }
 
