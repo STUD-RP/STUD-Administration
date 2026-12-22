@@ -1,8 +1,8 @@
-import { QueueManager } from "@boringnode/queue"
 import { call, ORPCError } from "@orpc/server"
 import type { UserCreate, UserSearchItem } from "@repo/models/AuthUser"
 import { USER_INVITATION_TOKEN_DURATION } from "@repo/models/AuthUser"
 import type { EmailInput } from "@repo/models/Email"
+import { emailBase } from "@repo/models/Email"
 import { calculateDate } from "@repo/utils/date"
 import crypto from "node:crypto"
 import { setTimeout } from "node:timers/promises"
@@ -17,9 +17,10 @@ import {
   getTestContext,
   getUserEmailPendingToken,
   getUserPasswordResetToken,
+  runQueuedJobsTest,
   signInClassicTest,
 } from "../../../_test/utils.ts"
-import { SendEmailJob } from "../../../jobs/SendEmailJob.ts"
+import { EmailFakeClient } from "../../../tools/emailClient/EmailFakeClient.ts"
 import { apiRouter } from "../../router.ts"
 
 const BOB = {
@@ -102,7 +103,7 @@ describe("user.create", () => {
 
   it('should return "FORBIDDEN" to an association administrator, creating and inviting nobody', async () => {
     // Arrange - Given
-    const fake = QueueManager.fake()
+    const emailFakeClient = EmailFakeClient.fake()
     const cnamus = await createAssociationTest("CNAMUS")
     const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
     const carol = await createAuthTest({ displayName: "Carol", associationIds: [cnamus.id] })
@@ -119,7 +120,8 @@ describe("user.create", () => {
     await assert.rejects(output, expected)
     const expectedEmails = new Set([alice.email, carol.email])
     assert.deepEqual(await getUserEmails(alice), expectedEmails)
-    fake.assertNothingPushed()
+    await runQueuedJobsTest()
+    assert.deepEqual(emailFakeClient.getSentEmails(), [])
   })
 
   it('should return "FORBIDDEN" to a super administrator who was demoted since they signed in', async () => {
@@ -149,7 +151,7 @@ describe("user.create", () => {
 
   it('should return "CONFLICT" when the email belongs to another user, whatever its case, and invite nobody', async () => {
     // Arrange - Given
-    const fake = QueueManager.fake()
+    const emailFakeClient = EmailFakeClient.fake()
     const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
     await createClassicUserTest({ password: "password-test", email: BOB.email })
     const input = buildInput(alice, { email: BOB.email.toUpperCase() })
@@ -165,12 +167,13 @@ describe("user.create", () => {
     await assert.rejects(output, expected)
     const expectedEmails = new Set([alice.email, BOB.email])
     assert.deepEqual(await getUserEmails(alice), expectedEmails)
-    fake.assertNothingPushed()
+    await runQueuedJobsTest()
+    assert.deepEqual(emailFakeClient.getSentEmails(), [])
   })
 
   it('should return "NOT_FOUND" when an association does not exist, creating and inviting nobody', async () => {
     // Arrange - Given
-    const fake = QueueManager.fake()
+    const emailFakeClient = EmailFakeClient.fake()
     const cnamus = await createAssociationTest("CNAMUS")
     const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
     const input = buildInput(alice, { associationIds: [cnamus.id, crypto.randomUUIDv7()] })
@@ -186,7 +189,8 @@ describe("user.create", () => {
     await assert.rejects(output, expected)
     const expectedEmails = new Set([alice.email])
     assert.deepEqual(await getUserEmails(alice), expectedEmails)
-    fake.assertNothingPushed()
+    await runQueuedJobsTest()
+    assert.deepEqual(emailFakeClient.getSentEmails(), [])
   })
 
   it('should return "BAD_REQUEST" for a super administrator with associations', async () => {
@@ -206,7 +210,6 @@ describe("user.create", () => {
 
   it("should create an association administrator with their associations", async () => {
     // Arrange - Given
-    QueueManager.fake()
     const adecaweb = await createAssociationTest("ADECAWEB")
     const cnamus = await createAssociationTest("CNAMUS")
     await createAssociationTest("BDE")
@@ -236,7 +239,6 @@ describe("user.create", () => {
   for (const role of ["superAdministrator", "associationAdministrator"] as const) {
     it(`should create a user with the role "${role}" without any association`, async () => {
       // Arrange - Given
-      QueueManager.fake()
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
       const input = buildInput(alice, { role })
       const context = getTestContext(input.headers)
@@ -258,7 +260,7 @@ describe("user.create", () => {
 
   it("should invite the user by email, in the language and timezone of the super administrator", async () => {
     // Arrange - Given
-    const fake = QueueManager.fake()
+    const emailFakeClient = EmailFakeClient.fake()
     const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
     const headers = { authorization: alice.authorization }
     const i18nLocale = "en-GB"
@@ -281,20 +283,22 @@ describe("user.create", () => {
 
     // Assert - Then
     const passwordResetToken = await getUserPasswordResetToken(id)
-    fake.assertPushed(SendEmailJob, {
-      payload: (payload: EmailInput) => {
-        return (
-          payload.type === "AuthInvitation" &&
-          payload.toEmail === BOB.email &&
-          payload.userId === id &&
-          payload.input.userDisplayName === BOB.displayName &&
-          payload.input.passwordResetToken === passwordResetToken &&
-          payload.input.i18nLocale === i18nLocale &&
-          payload.input.timezone === timezone
-        )
+    await runQueuedJobsTest()
+    const expectedEmails: EmailInput[] = [
+      {
+        type: "AuthInvitation",
+        input: {
+          ...emailBase({ i18nLocale, timezone }),
+          userDisplayName: BOB.displayName,
+          passwordResetToken,
+          durationAmount: USER_INVITATION_TOKEN_DURATION.amount,
+          durationUnit: USER_INVITATION_TOKEN_DURATION.unit,
+        },
+        toEmail: BOB.email,
+        userId: id,
       },
-    })
-    fake.assertPushedCount(1)
+    ]
+    assert.deepEqual(emailFakeClient.getSentEmails(), expectedEmails)
     const users = await searchUsers(alice)
     const user = users.find((userFound) => {
       return userFound.id === id
@@ -306,7 +310,6 @@ describe("user.create", () => {
 
   it("should let the invited user choose their password until the invitation expires, then sign in", async () => {
     // Arrange - Given
-    QueueManager.fake()
     const now = new Date()
     const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
     const createInput = buildInput(alice)
@@ -336,7 +339,6 @@ describe("user.create", () => {
 
   it("should refuse the password of an invited user once the invitation is expired", async () => {
     // Arrange - Given
-    QueueManager.fake()
     const now = new Date()
     const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
     const createInput = buildInput(alice)
@@ -365,7 +367,6 @@ describe("user.create", () => {
 
   it("should cancel the pending change of another user to the same email, keeping their current email", async () => {
     // Arrange - Given
-    QueueManager.fake()
     const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
     const carol = await createAuthTest({ displayName: "Carol" })
     const carolHeaders = { authorization: carol.authorization }
@@ -402,7 +403,7 @@ describe("user.create", () => {
 
   it("should create and invite one user when two super administrators create the same email at the same instant", async () => {
     // Arrange - Given
-    const fake = QueueManager.fake()
+    const emailFakeClient = EmailFakeClient.fake()
     const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
     const carol = await createAuthTest({ displayName: "Carol", role: "superAdministrator" })
     const aliceInput = buildInput(alice)
@@ -424,12 +425,16 @@ describe("user.create", () => {
     assert.deepEqual(errors, expectedErrors)
     const expectedEmails = new Set([alice.email, carol.email, BOB.email])
     assert.deepEqual(await getUserEmails(alice), expectedEmails)
-    fake.assertPushedCount(1)
+    await runQueuedJobsTest()
+    const output = emailFakeClient.getSentEmails().map((email) => {
+      return email.toEmail
+    })
+    const expected = [BOB.email]
+    assert.deepEqual(output, expected)
   })
 
   it("should give the email to a single user when it is created and verified at the same instant", async () => {
     // Arrange - Given
-    QueueManager.fake()
     const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
     const races = await Promise.all(
       Array.from({ length: EMAIL_RACES_COUNT }, async (_value, index) => {
@@ -471,7 +476,6 @@ describe("user.create", () => {
 
   it("should record the creation in the history of the user", async () => {
     // Arrange - Given
-    QueueManager.fake()
     const alice = await createAuthTest({ role: "superAdministrator" })
     const input: ApiInputs["user"]["create"] = {
       body: BOB,

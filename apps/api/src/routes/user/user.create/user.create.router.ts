@@ -9,6 +9,7 @@ import { insertLogDataCreate } from "../../../domain/LogData/insertLogDataCreate
 import { SendEmailJob } from "../../../jobs/SendEmailJob.ts"
 import { authenticatedProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
+import { queueAdapter } from "../../../tools/queue.ts"
 import { lockAssociations } from "../lockAssociations.ts"
 
 export const userCreateRouter = authenticatedProcedure.user.create.handler(
@@ -21,7 +22,7 @@ export const userCreateRouter = authenticatedProcedure.user.create.handler(
       duration: USER_INVITATION_TOKEN_DURATION,
     })
 
-    const user = await database.transaction().execute(async (transaction) => {
+    return await database.transaction().execute(async (transaction) => {
       const usersLocked = await transaction
         .selectFrom("User")
         .select(["User.id", "User.role", "User.i18nLocale", "User.timezone"])
@@ -91,22 +92,20 @@ export const userCreateRouter = authenticatedProcedure.user.create.handler(
         modifiedBy: authenticatedUserId,
       })
 
-      return userCreated
-    })
+      await SendEmailJob.dispatch({
+        type: "AuthInvitation",
+        input: {
+          ...emailBase(userCreated),
+          userDisplayName: userCreated.displayName,
+          passwordResetToken,
+          durationAmount: USER_INVITATION_TOKEN_DURATION.amount,
+          durationUnit: USER_INVITATION_TOKEN_DURATION.unit,
+        },
+        toEmail: email,
+        userId: userCreated.id,
+      }).with(queueAdapter(transaction))
 
-    await SendEmailJob.dispatch({
-      type: "AuthInvitation",
-      input: {
-        ...emailBase(user),
-        userDisplayName: user.displayName,
-        passwordResetToken,
-        durationAmount: USER_INVITATION_TOKEN_DURATION.amount,
-        durationUnit: USER_INVITATION_TOKEN_DURATION.unit,
-      },
-      toEmail: email,
-      userId: user.id,
+      return { id: userCreated.id }
     })
-
-    return { id: user.id }
   },
 )
