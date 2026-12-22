@@ -36,7 +36,9 @@ export const database = new Kysely<Database>({
     if (event.level === "error") {
       console.error(`kysely:error:`, event.error)
       console.error(`kysely:error:query:`, event.query.sql)
-      console.error(`kysely:error:parameters:`, event.query.parameters)
+      if (DATABASE_DEBUG) {
+        console.error(`kysely:error:parameters:`, event.query.parameters)
+      }
       console.error(`kysely:error:duration:`, prettyMilliseconds(event.queryDurationMillis))
       console.error()
       return
