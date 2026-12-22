@@ -5,6 +5,7 @@ import { parseSearchParams, stringifySearchParams } from "@repo/utils/url"
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query"
 import { createRouter } from "@tanstack/react-router"
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query"
+import { getGlobalStartContext } from "@tanstack/react-start"
 import { setAuthUser } from "./auth.functions.ts"
 import { ErrorFallback } from "./Design/Error/ErrorFallback/ErrorFallback.tsx"
 import { ErrorNotFound } from "./Design/Error/ErrorNotFound/ErrorNotFound.tsx"
@@ -77,6 +78,7 @@ export const getRouter = () => {
       duration: { amount: 300, unit: "millisecond" },
     }),
     scrollRestoration: true,
+    ssr: { nonce: getGlobalStartContext()?.nonce },
     dehydrate: () => {
       const i18n = queryClient.getQueryData<I18nState>(I18N_QUERY_KEY) ?? I18N_STATE_FALLBACK
       return { i18nLocale: i18n.locale }

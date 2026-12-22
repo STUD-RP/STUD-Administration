@@ -62,7 +62,7 @@ The host publishes one port (`WEB_PORT`) and one public URL. `apps/web` serves t
 | `apps/web/.env` | `VITE_WEB_URL="https://stud-admin.tompr.fr"` |
 | `apps/api/.env` | `WEB_URL="https://stud-admin.tompr.fr"`      |
 
-The reverse proxy in front of `WEB_PORT` serves HTTPS. The authentication cookie is `secure`, so a browser drops it over plain HTTP.
+The reverse proxy in front of `WEB_PORT` serves HTTPS. The authentication cookie is `secure`, so a browser drops it over plain HTTP. The pages and API responses of `apps/web` pin HTTPS for 2 years (`Strict-Transport-Security`), so the host and every subdomain below it must keep serving HTTPS.
 
 ```sh
 cd cnam-erp
