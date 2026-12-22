@@ -1,7 +1,9 @@
 import { getHasErrorCode } from "@repo/api-client"
+import { NAME } from "@repo/utils/configuration"
 import { createFileRoute, notFound, stripSearchParams } from "@tanstack/react-router"
 import * as z from "zod"
-import { apiClientQuery } from "../../../../configuration.ts"
+import { apiClientQuery, seo } from "../../../../configuration.ts"
+import { createI18nTranslator } from "../../../../i18n/i18n.ts"
 import { HeaderNotFound } from "../../../../Layout/HeaderSidebar/HeaderNotFound.tsx"
 import type { NavigationItemKey } from "../../../../Layout/HeaderSidebar/useNavigation.tsx"
 import { UserById } from "../-components/UserById.tsx"
@@ -27,7 +29,7 @@ export const Route = createFileRoute("/user/users/$userId/")({
     middlewares: [stripSearchParams(UserSearchParamsZodObject.parse({}))],
   },
   beforeLoad: async ({ context, params }) => {
-    await context.queryClient
+    const { displayName } = await context.queryClient
       .query(
         apiClientQuery.user.get.queryOptions({
           input: {
@@ -42,7 +44,24 @@ export const Route = createFileRoute("/user/users/$userId/")({
         }
         throw error
       })
-    return { sidebarActiveKey: "users" as const satisfies NavigationItemKey }
+    return {
+      sidebarActiveKey: "users" as const satisfies NavigationItemKey,
+      userDisplayName: displayName,
+    }
+  },
+  head: ({ match }) => {
+    if (match.status === "error") {
+      return {}
+    }
+    const t = createI18nTranslator(match.context.i18n)
+    const title =
+      match.status === "notFound" ? t("errors.pageNotFound") : match.context.userDisplayName
+    return {
+      meta: seo({
+        title: `${title} | ${NAME}`,
+        description: t("meta.description", { name: NAME }),
+      }),
+    }
   },
   notFoundComponent: HeaderNotFound,
 })

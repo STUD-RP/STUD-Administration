@@ -4,7 +4,12 @@ import { FormDevtoolsPanel } from "@tanstack/react-form-devtools"
 import type { QueryClient } from "@tanstack/react-query"
 import { queryOptions } from "@tanstack/react-query"
 import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools"
-import { createRootRouteWithContext, HeadContent, Scripts } from "@tanstack/react-router"
+import {
+  createRootRouteWithContext,
+  HeadContent,
+  rootRouteId,
+  Scripts,
+} from "@tanstack/react-router"
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools"
 import { TableDevtoolsPanel } from "@tanstack/react-table-devtools"
 import { IntlProvider } from "use-intl"
@@ -83,6 +88,8 @@ export interface RouterContext {
   sidebarActiveKey: NavigationItemKey | null
 }
 
+const LAYOUT_ROUTE_IDS = [rootRouteId, "/auth", "/user"] as const
+
 export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context }) => {
     const auth = await context.queryClient.query({ ...getAuthQueryOptions, staleTime: "static" })
@@ -104,13 +111,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     await loadI18nMessages(i18n.locale, importI18nMessages)
     return { auth, i18n }
   },
-  head: ({ match }) => {
+  head: ({ match, matches }) => {
     const i18n = match.context.i18n ?? I18N_STATE_FALLBACK
     const t = createI18nTranslator(i18n)
+    const lastRouteId = matches.at(-1)?.routeId
+    const isNotFound = LAYOUT_ROUTE_IDS.some((layoutRouteId) => {
+      return layoutRouteId === lastRouteId
+    })
     const i18nMessagesURL = getI18nMessagesURL(i18n.locale)
     return {
       meta: seo({
-        title: NAME,
+        title: isNotFound ? `${t("errors.pageNotFound")} | ${NAME}` : NAME,
         description: t("meta.description", { name: NAME }),
       }),
       links: [

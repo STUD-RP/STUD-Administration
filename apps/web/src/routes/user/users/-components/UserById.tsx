@@ -70,8 +70,8 @@ export const UserById: React.FC<UserByIdProps> = (props) => {
               await queryClient.invalidateQueries({ queryKey: apiClientQuery.user.key() })
               if (userId === auth.user.id) {
                 setAuthUser(queryClient, { displayName: userUpdate.displayName })
-                await router.invalidate()
               }
+              await router.invalidate()
             },
           })
         }}
