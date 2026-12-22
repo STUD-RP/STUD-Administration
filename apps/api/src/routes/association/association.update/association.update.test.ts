@@ -2,20 +2,21 @@ import { call, ORPCError } from "@orpc/server"
 import type {
   Association,
   AssociationAddress,
-  AssociationBankAccount,
+  AssociationEditable,
   AssociationUniqueField,
 } from "@repo/models/Association"
+import { ASSOCIATION_NAME_MIN_LENGTH, AssociationAddressZod } from "@repo/models/Association"
 import {
-  ASSOCIATION_NAME_MIN_LENGTH,
-  AssociationAddressZod,
-  AssociationBankAccountZod,
-} from "@repo/models/Association"
-import { ASSOCIATION_ADECAWEB_MOCK, ASSOCIATION_CNAMUS_MOCK } from "@repo/models/mock/Association"
+  ASSOCIATION_ADECAWEB_MOCK,
+  ASSOCIATION_CNAMUS_BANK_SETTINGS_MOCK,
+  ASSOCIATION_CNAMUS_MOCK,
+} from "@repo/models/mock/Association"
 import crypto from "node:crypto"
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import type { ApiInputs, CreateAuthTestOutput } from "../../../_test/utils.ts"
 import {
+  ASSOCIATION_EDITABLE_TEST,
   createAssociationTest,
   createAuthTest,
   getHistoryTest,
@@ -23,12 +24,6 @@ import {
   unassignAssociationsDuringTest,
 } from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
-
-const BANK_ACCOUNT_KEHL = {
-  holderName: "Amicale des Ingénieurs du Rhin",
-  iban: "DE32664513460012345678",
-  bic: "SOLADES1KEL",
-} as const satisfies AssociationBankAccount
 
 const getAssociation = async (
   user: CreateAuthTestOutput,
@@ -54,7 +49,7 @@ describe("association.update", () => {
     const cnamus = await createAssociationTest("CNAMUS")
     const input: ApiInputs["association"]["update"] = {
       params: { id: cnamus.id },
-      body: { name: "CNAMUS 2", siret: null, address: null, bankAccount: null },
+      body: { ...ASSOCIATION_EDITABLE_TEST, name: "CNAMUS 2" },
       headers: {},
     }
     const context = getTestContext(input.headers)
@@ -67,19 +62,53 @@ describe("association.update", () => {
     await assert.rejects(output, expected)
   })
 
-  it("should update every field of any association for a super administrator", async () => {
+  it("should update every editable field of any association for a super administrator", async () => {
     // Arrange - Given
-    const { siret, address, bankAccount } = ASSOCIATION_CNAMUS_MOCK
-    const cnamus = await createAssociationTest("CNAMUS", { siret, address, bankAccount })
+    const { siret, address } = ASSOCIATION_CNAMUS_MOCK
+    const cnamus = await createAssociationTest("CNAMUS", { siret, address })
     const alice = await createAuthTest({ role: "superAdministrator" })
+    const { logoUrl, primaryColor, overdraftLimit, membershipFee } = ASSOCIATION_ADECAWEB_MOCK
+    const association = {
+      name: "CNAMUS Strasbourg",
+      siret: ASSOCIATION_ADECAWEB_MOCK.siret,
+      address: ASSOCIATION_ADECAWEB_MOCK.address,
+      logoUrl,
+      primaryColor,
+      defaultVatRate: 0.055,
+      overdraftLimit,
+      membershipFee,
+    } as const satisfies AssociationEditable
+    const input: ApiInputs["association"]["update"] = {
+      params: { id: cnamus.id },
+      body: { ...association, siret: "539 402 131 00004" },
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+    const associationBefore = await getAssociation(alice, cnamus.id)
+
+    // Act - When
+    await call(apiRouter.association.update, input, { context })
+
+    // Assert - Then
+    const output = await getAssociation(alice, cnamus.id)
+    const expected = { ...associationBefore, ...association }
+    assert.deepEqual(output, expected)
+  })
+
+  it("should ignore the slug and the subscription sent by an association administrator", async () => {
+    // Arrange - Given
+    const cnamus = await createAssociationTest("CNAMUS")
+    const alice = await createAuthTest({ associationIds: [cnamus.id] })
+    const association = await getAssociation(alice, cnamus.id)
     const input: ApiInputs["association"]["update"] = {
       params: { id: cnamus.id },
       body: {
-        name: "CNAMUS Strasbourg",
-        siret: "539 402 131 00004",
-        address: ASSOCIATION_ADECAWEB_MOCK.address,
-        bankAccount: { ...BANK_ACCOUNT_KEHL, iban: "de32 6645 1346 0012 3456 78" },
-      },
+        ...association,
+        slug: "renamed",
+        status: "suspended",
+        commissionRate: 0,
+        hostingFee: { cents: 0, currency: "EUR" },
+      } as AssociationEditable,
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -89,13 +118,7 @@ describe("association.update", () => {
 
     // Assert - Then
     const output = await getAssociation(alice, cnamus.id)
-    const expected = {
-      id: cnamus.id,
-      name: "CNAMUS Strasbourg",
-      siret: "53940213100004",
-      address: ASSOCIATION_ADECAWEB_MOCK.address,
-      bankAccount: BANK_ACCOUNT_KEHL,
-    }
+    const expected = association
     assert.deepEqual(output, expected)
   })
 
@@ -106,7 +129,7 @@ describe("association.update", () => {
     const alice = await createAuthTest({ associationIds: [cnamus.id, adecaweb.id] })
     const input: ApiInputs["association"]["update"] = {
       params: { id: cnamus.id },
-      body: { name: "CNAMUS Strasbourg", siret: null, address: null, bankAccount: null },
+      body: { ...ASSOCIATION_EDITABLE_TEST, name: "CNAMUS Strasbourg" },
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -131,7 +154,7 @@ describe("association.update", () => {
     const bob = await createAuthTest({ associationIds: [adecaweb.id] })
     const input: ApiInputs["association"]["update"] = {
       params: { id: adecaweb.id },
-      body: { name: "Renamed", siret: null, address: null, bankAccount: null },
+      body: { ...ASSOCIATION_EDITABLE_TEST, name: "Renamed" },
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -155,7 +178,7 @@ describe("association.update", () => {
     const bob = await createAuthTest({ associationIds: [cnamus.id] })
     const input: ApiInputs["association"]["update"] = {
       params: { id: cnamus.id },
-      body: { name: "Renamed", siret: null, address: null, bankAccount: null },
+      body: { ...ASSOCIATION_EDITABLE_TEST, name: "Renamed" },
       headers: { authorization: bob.authorization },
     }
     const context = getTestContext(input.headers)
@@ -186,7 +209,7 @@ describe("association.update", () => {
     const associationId = crypto.randomUUIDv7()
     const input: ApiInputs["association"]["update"] = {
       params: { id: associationId },
-      body: { name: "CNAMUS", siret: null, address: null, bankAccount: null },
+      body: ASSOCIATION_EDITABLE_TEST,
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -201,13 +224,70 @@ describe("association.update", () => {
     await assert.rejects(output, expected)
   })
 
+  it("should leave the bank settings of the association untouched", async () => {
+    // Arrange - Given
+    const { bankAccount, sumupAccount } = ASSOCIATION_CNAMUS_BANK_SETTINGS_MOCK
+    const cnamus = await createAssociationTest("CNAMUS", {
+      bankAccount,
+      sumupAccount: { ...sumupAccount, apiKey: "sup_sk_test" },
+    })
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const headers = { authorization: alice.authorization }
+    const context = getTestContext(headers)
+    const params = { id: cnamus.id }
+
+    // Act - When
+    await call(
+      apiRouter.association.update,
+      { params, body: ASSOCIATION_EDITABLE_TEST, headers },
+      { context },
+    )
+
+    // Assert - Then
+    const output = await call(
+      apiRouter.association.getBankSettings,
+      { params, headers },
+      { context },
+    )
+    const expected = ASSOCIATION_CNAMUS_BANK_SETTINGS_MOCK
+    assert.deepEqual(output, expected)
+  })
+
+  for (const [field, value] of [
+    ["defaultVatRate", 1.01],
+    ["defaultVatRate", -0.01],
+    ["primaryColor", "red"],
+    ["logoUrl", "javascript:alert(1)"],
+    ["overdraftLimit", { cents: -1, currency: "EUR" }],
+    ["membershipFee", { cents: 0.5, currency: "EUR" }],
+  ] as const) {
+    it(`should return "BAD_REQUEST" for ${JSON.stringify(value)} as "${field}"`, async () => {
+      // Arrange - Given
+      const cnamus = await createAssociationTest("CNAMUS")
+      const alice = await createAuthTest({ associationIds: [cnamus.id] })
+      const input: ApiInputs["association"]["update"] = {
+        params: { id: cnamus.id },
+        body: { ...ASSOCIATION_EDITABLE_TEST, [field]: value },
+        headers: { authorization: alice.authorization },
+      }
+      const context = getTestContext(input.headers)
+
+      // Act - When
+      const output = call(apiRouter.association.update, input, { context })
+
+      // Assert - Then
+      const expected = { code: "BAD_REQUEST" }
+      await assert.rejects(output, expected)
+    })
+  }
+
   it("should remove the SIRET of an association", async () => {
     // Arrange - Given
     const cnamus = await createAssociationTest("CNAMUS", { siret: ASSOCIATION_CNAMUS_MOCK.siret })
     const alice = await createAuthTest({ associationIds: [cnamus.id] })
     const input: ApiInputs["association"]["update"] = {
       params: { id: cnamus.id },
-      body: { name: "CNAMUS", siret: null, address: null, bankAccount: null },
+      body: ASSOCIATION_EDITABLE_TEST,
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -234,7 +314,7 @@ describe("association.update", () => {
     } as const satisfies Association["address"]
     const input: ApiInputs["association"]["update"] = {
       params: { id: cnamus.id },
-      body: { name: "CNAMUS", siret, address, bankAccount: null },
+      body: { ...ASSOCIATION_EDITABLE_TEST, siret, address },
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -247,127 +327,6 @@ describe("association.update", () => {
     const expected = address
     assert.deepEqual(output, expected)
   })
-
-  it("should remove the address of an association, and leave its bank account untouched", async () => {
-    // Arrange - Given
-    const { address, bankAccount } = ASSOCIATION_CNAMUS_MOCK
-    const cnamus = await createAssociationTest("CNAMUS", { address, bankAccount })
-    const alice = await createAuthTest({ associationIds: [cnamus.id] })
-    const input: ApiInputs["association"]["update"] = {
-      params: { id: cnamus.id },
-      body: { name: "CNAMUS", siret: null, address: null, bankAccount },
-      headers: { authorization: alice.authorization },
-    }
-    const context = getTestContext(input.headers)
-
-    // Act - When
-    await call(apiRouter.association.update, input, { context })
-
-    // Assert - Then
-    const association = await getAssociation(alice, cnamus.id)
-    const output = { address: association.address, bankAccount: association.bankAccount }
-    const expected = { address: null, bankAccount }
-    assert.deepEqual(output, expected)
-  })
-
-  it("should set the bank account of an association without one, for an association administrator", async () => {
-    // Arrange - Given
-    const cnamus = await createAssociationTest("CNAMUS")
-    const alice = await createAuthTest({ associationIds: [cnamus.id] })
-    const input: ApiInputs["association"]["update"] = {
-      params: { id: cnamus.id },
-      body: { name: "CNAMUS", siret: null, address: null, bankAccount: BANK_ACCOUNT_KEHL },
-      headers: { authorization: alice.authorization },
-    }
-    const context = getTestContext(input.headers)
-
-    // Act - When
-    await call(apiRouter.association.update, input, { context })
-
-    // Assert - Then
-    const output = (await getAssociation(alice, cnamus.id)).bankAccount
-    const expected = BANK_ACCOUNT_KEHL
-    assert.deepEqual(output, expected)
-  })
-
-  it("should change the bank account of an association, with an IBAN and a BIC of different countries", async () => {
-    // Arrange - Given
-    const { bankAccount } = ASSOCIATION_CNAMUS_MOCK
-    const cnamus = await createAssociationTest("CNAMUS", { bankAccount })
-    const alice = await createAuthTest({ associationIds: [cnamus.id] })
-    const bankAccountChanged = { ...bankAccount, iban: BANK_ACCOUNT_KEHL.iban }
-    const input: ApiInputs["association"]["update"] = {
-      params: { id: cnamus.id },
-      body: { name: "CNAMUS", siret: null, address: null, bankAccount: bankAccountChanged },
-      headers: { authorization: alice.authorization },
-    }
-    const context = getTestContext(input.headers)
-
-    // Act - When
-    await call(apiRouter.association.update, input, { context })
-
-    // Assert - Then
-    const output = (await getAssociation(alice, cnamus.id)).bankAccount
-    const expected = bankAccountChanged
-    assert.deepEqual(output, expected)
-  })
-
-  it("should remove the bank account of an association, and leave its address untouched", async () => {
-    // Arrange - Given
-    const { address, bankAccount } = ASSOCIATION_CNAMUS_MOCK
-    const cnamus = await createAssociationTest("CNAMUS", { address, bankAccount })
-    const alice = await createAuthTest({ associationIds: [cnamus.id] })
-    const input: ApiInputs["association"]["update"] = {
-      params: { id: cnamus.id },
-      body: { name: "CNAMUS", siret: null, address, bankAccount: null },
-      headers: { authorization: alice.authorization },
-    }
-    const context = getTestContext(input.headers)
-
-    // Act - When
-    await call(apiRouter.association.update, input, { context })
-
-    // Assert - Then
-    const association = await getAssociation(alice, cnamus.id)
-    const output = { address: association.address, bankAccount: association.bankAccount }
-    const expected = { address, bankAccount: null }
-    assert.deepEqual(output, expected)
-  })
-
-  for (const field of Object.keys(AssociationBankAccountZod)) {
-    for (const [description, value] of [
-      ["an empty", ""],
-      ["a null", null],
-      ["a missing", undefined],
-    ] as const) {
-      it(`should return "BAD_REQUEST" for a bank account with ${description} "${field}", and update nothing`, async () => {
-        // Arrange - Given
-        const { bankAccount } = ASSOCIATION_CNAMUS_MOCK
-        const cnamus = await createAssociationTest("CNAMUS", { bankAccount })
-        const alice = await createAuthTest({ associationIds: [cnamus.id] })
-        const bankAccountPartial = {
-          ...BANK_ACCOUNT_KEHL,
-          [field]: value,
-        } as AssociationBankAccount
-        const input: ApiInputs["association"]["update"] = {
-          params: { id: cnamus.id },
-          body: { name: "CNAMUS", siret: null, address: null, bankAccount: bankAccountPartial },
-          headers: { authorization: alice.authorization },
-        }
-        const context = getTestContext(input.headers)
-
-        // Act - When
-        const output = call(apiRouter.association.update, input, { context })
-
-        // Assert - Then
-        const expected = { code: "BAD_REQUEST" }
-        await assert.rejects(output, expected)
-        const outputBankAccount = (await getAssociation(alice, cnamus.id)).bankAccount
-        const expectedBankAccount = bankAccount
-        assert.deepEqual(outputBankAccount, expectedBankAccount)
-      })
-    }
-  }
 
   for (const field of Object.keys(AssociationAddressZod)) {
     for (const [description, value] of [
@@ -386,7 +345,7 @@ describe("association.update", () => {
         } as AssociationAddress
         const input: ApiInputs["association"]["update"] = {
           params: { id: cnamus.id },
-          body: { name: "CNAMUS", siret: null, address: addressPartial, bankAccount: null },
+          body: { ...ASSOCIATION_EDITABLE_TEST, address: addressPartial },
           headers: { authorization: alice.authorization },
         }
         const context = getTestContext(input.headers)
@@ -411,7 +370,7 @@ describe("association.update", () => {
     const alice = await createAuthTest({ associationIds: [cnamus.id] })
     const input: ApiInputs["association"]["update"] = {
       params: { id: cnamus.id },
-      body: { name: "CNAMUS", siret, address: null, bankAccount: null },
+      body: { ...ASSOCIATION_EDITABLE_TEST, siret },
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -432,7 +391,7 @@ describe("association.update", () => {
     const alice = await createAuthTest({ role: "superAdministrator" })
     const input: ApiInputs["association"]["update"] = {
       params: { id: cnamus.id },
-      body: { name: "CNAMUS Strasbourg", siret: null, address: null, bankAccount: null },
+      body: { ...ASSOCIATION_EDITABLE_TEST, name: "CNAMUS Strasbourg" },
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -452,12 +411,7 @@ describe("association.update", () => {
     const alice = await createAuthTest({ role: "superAdministrator" })
     const input: ApiInputs["association"]["update"] = {
       params: { id: cnamus.id },
-      body: {
-        name: null as unknown as Association["name"],
-        siret: null,
-        address: null,
-        bankAccount: null,
-      },
+      body: { ...ASSOCIATION_EDITABLE_TEST, name: null as unknown as Association["name"] },
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -479,10 +433,8 @@ describe("association.update", () => {
     const input: ApiInputs["association"]["update"] = {
       params: { id: cnamus.id },
       body: {
+        ...ASSOCIATION_EDITABLE_TEST,
         name: "CNAMUS".slice(0, ASSOCIATION_NAME_MIN_LENGTH - 1),
-        siret: null,
-        address: null,
-        bankAccount: null,
       },
       headers: { authorization: alice.authorization },
     }
@@ -507,10 +459,9 @@ describe("association.update", () => {
       const input: ApiInputs["association"]["update"] = {
         params: { id: cnamus.id },
         body: {
+          ...ASSOCIATION_EDITABLE_TEST,
           name: "ADECAWEB",
           siret: ASSOCIATION_CNAMUS_MOCK.siret,
-          address: null,
-          bankAccount: null,
         },
         headers: { authorization: alice.authorization },
       }
@@ -534,7 +485,7 @@ describe("association.update", () => {
       const alice = await createAuthTest({ associationIds: [cnamus.id] })
       const input: ApiInputs["association"]["update"] = {
         params: { id: cnamus.id },
-        body: { name: "CNAMUS", siret, address: null, bankAccount: null },
+        body: { ...ASSOCIATION_EDITABLE_TEST, siret },
         headers: { authorization: alice.authorization },
       }
       const context = getTestContext(input.headers)
@@ -555,7 +506,7 @@ describe("association.update", () => {
       const alice = await createAuthTest({ role: "superAdministrator" })
       const input: ApiInputs["association"]["update"] = {
         params: { id: cnamus.id },
-        body: { name: "BDE Horizon", siret, address: null, bankAccount: null },
+        body: { ...ASSOCIATION_EDITABLE_TEST, name: "BDE Horizon", siret },
         headers: { authorization: alice.authorization },
       }
       const context = getTestContext(input.headers)
@@ -571,17 +522,26 @@ describe("association.update", () => {
 
   it("should record only the fields that changed in the history of the association", async () => {
     // Arrange - Given
-    const { siret, address, bankAccount } = ASSOCIATION_CNAMUS_MOCK
-    const cnamus = await createAssociationTest("CNAMUS", { siret, address })
+    const { siret, address, overdraftLimit } = ASSOCIATION_CNAMUS_MOCK
+    const membershipFee = { cents: 10_00, currency: "EUR" } as const
+    const membershipFeeUpdated = { cents: 11_00, currency: "EUR" } as const
+    const cnamus = await createAssociationTest("CNAMUS", {
+      siret,
+      address,
+      overdraftLimit,
+      membershipFee,
+    })
     const alice = await createAuthTest({ role: "superAdministrator" })
     const bob = await createAuthTest({ associationIds: [cnamus.id] })
     const input: ApiInputs["association"]["update"] = {
       params: { id: cnamus.id },
       body: {
-        name: "CNAMUS",
-        siret: null,
+        ...ASSOCIATION_EDITABLE_TEST,
         address: { ...address, city: "Strasbourg" },
-        bankAccount,
+        primaryColor: "#0B5FFF",
+        defaultVatRate: 0.2,
+        overdraftLimit,
+        membershipFee: membershipFeeUpdated,
       },
       headers: { authorization: bob.authorization },
     }
@@ -601,14 +561,14 @@ describe("association.update", () => {
     const expected = new Set([
       { ...change, field: "siret", oldValue: siret, newValue: null },
       { ...change, field: "addressCity", oldValue: address.city, newValue: "Strasbourg" },
+      { ...change, field: "primaryColor", oldValue: null, newValue: "#0B5FFF" },
+      { ...change, field: "defaultVatRate", oldValue: 0, newValue: 0.2 },
       {
         ...change,
-        field: "bankAccountHolderName",
-        oldValue: null,
-        newValue: bankAccount.holderName,
+        field: "membershipFee",
+        oldValue: membershipFee,
+        newValue: membershipFeeUpdated,
       },
-      { ...change, field: "bankAccountIBAN", oldValue: null, newValue: bankAccount.iban },
-      { ...change, field: "bankAccountBIC", oldValue: null, newValue: bankAccount.bic },
     ])
     assert.deepEqual(output, expected)
   })
@@ -620,7 +580,7 @@ describe("association.update", () => {
     const alice = await createAuthTest({ role: "superAdministrator" })
     const input: ApiInputs["association"]["update"] = {
       params: { id: cnamus.id },
-      body: { name: adecaweb.name, siret: null, address: null, bankAccount: null },
+      body: { ...ASSOCIATION_EDITABLE_TEST, name: adecaweb.name },
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)

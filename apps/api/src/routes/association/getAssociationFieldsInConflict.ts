@@ -1,15 +1,11 @@
-import type {
-  Association,
-  AssociationEditable,
-  AssociationUniqueField,
-} from "@repo/models/Association"
+import type { Association, AssociationUniqueField } from "@repo/models/Association"
 import { ASSOCIATION_UNIQUE_FIELDS } from "@repo/models/Association"
 import type { Transaction } from "kysely"
 import type { Database } from "../../tools/database/types.ts"
 
 export interface GetAssociationFieldsInConflictInput {
   transaction: Transaction<Database>
-  association: Pick<AssociationEditable, AssociationUniqueField>
+  association: Partial<Pick<Association, AssociationUniqueField>>
   associationIdExcluded?: Association["id"]
 }
 
@@ -19,12 +15,13 @@ export const getAssociationFieldsInConflict = async (
   const { transaction, association, associationIdExcluded } = input
   let associationsInConflictQuery = transaction
     .selectFrom("Association")
-    .select(["Association.name", "Association.siret"])
+    .select(["Association.name", "Association.slug", "Association.siret"])
     .where((expression) => {
-      return expression.or([
-        expression("Association.name", "=", association.name),
-        expression("Association.siret", "=", association.siret),
-      ])
+      return expression.or(
+        ASSOCIATION_UNIQUE_FIELDS.map((field) => {
+          return expression(`Association.${field}`, "=", association[field] ?? null)
+        }),
+      )
     })
   if (associationIdExcluded != null) {
     associationsInConflictQuery = associationsInConflictQuery.where(

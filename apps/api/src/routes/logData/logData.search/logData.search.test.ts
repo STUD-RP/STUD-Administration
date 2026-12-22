@@ -2,12 +2,20 @@ import { call, ORPCError } from "@orpc/server"
 import type { Association, AssociationEditable } from "@repo/models/Association"
 import { CalendarDayZod } from "@repo/models/Entity"
 import type { LogData, LogDataSearchQuery } from "@repo/models/LogData"
-import { ASSOCIATION_CNAMUS_MOCK } from "@repo/models/mock/Association"
+import {
+  ASSOCIATION_CNAMUS_BANK_SETTINGS_MOCK,
+  ASSOCIATION_CNAMUS_MOCK,
+} from "@repo/models/mock/Association"
 import { calculateDate, getCalendarDayFromDate } from "@repo/utils/date"
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import type { ApiInputs, CreateAuthTestOutput } from "../../../_test/utils.ts"
-import { createAssociationTest, createAuthTest, getTestContext } from "../../../_test/utils.ts"
+import {
+  ASSOCIATION_EDITABLE_TEST,
+  createAssociationTest,
+  createAuthTest,
+  getTestContext,
+} from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
 
 interface UpdateAssociationTestInput {
@@ -22,7 +30,7 @@ const updateAssociationTest = async (input: UpdateAssociationTestInput): Promise
     apiRouter.association.update,
     {
       params: { id: associationId },
-      body: { siret: null, address: null, bankAccount: null, ...association },
+      body: { ...ASSOCIATION_EDITABLE_TEST, ...association },
       headers,
     },
     { context: getTestContext(headers) },
@@ -131,6 +139,59 @@ describe("logData.search", () => {
 
     // Assert - Then
     const expected = [{ field: "name", newValue: "CNAMUS 2" }]
+    assert.deepEqual(output, expected)
+  })
+
+  it("should hide the changes of the bank settings from an association administrator, on the page of the association and in the global history", async () => {
+    // Arrange - Given
+    const cnamus = await createAssociationTest("CNAMUS")
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const bob = await createAuthTest({ associationIds: [cnamus.id] })
+    const { bankAccount, sumupAccount } = ASSOCIATION_CNAMUS_BANK_SETTINGS_MOCK
+    const aliceHeaders = { authorization: alice.authorization }
+    await call(
+      apiRouter.association.updateBankSettings,
+      {
+        params: { id: cnamus.id },
+        body: { bankAccount, sumupAccount: { ...sumupAccount, apiKey: "sup_sk_test" } },
+        headers: aliceHeaders,
+      },
+      { context: getTestContext(aliceHeaders) },
+    )
+    await updateAssociationTest({
+      user: alice,
+      associationId: cnamus.id,
+      association: { name: "CNAMUS 2" },
+    })
+    const bobHeaders = { authorization: bob.authorization }
+
+    // Act - When
+    const { items, totalItems } = await call(
+      apiRouter.logData.search,
+      { headers: bobHeaders, query: {} },
+      { context: getTestContext(bobHeaders) },
+    )
+    const output = {
+      global: items.map(({ field, newValue }) => {
+        return { field, newValue }
+      }),
+      totalItems,
+      association: await searchAssociationHistoryTest({ user: bob, associationId: cnamus.id }),
+      bankSettings: await searchAssociationHistoryTest({
+        user: bob,
+        associationId: cnamus.id,
+        search: { field: ["bankAccountIBAN"] },
+      }),
+    }
+
+    // Assert - Then
+    const nameChange = { field: "name", newValue: "CNAMUS 2" }
+    const expected = {
+      global: [nameChange],
+      totalItems: 1,
+      association: [nameChange],
+      bankSettings: [],
+    }
     assert.deepEqual(output, expected)
   })
 

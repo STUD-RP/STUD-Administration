@@ -17,11 +17,15 @@ const COLUMNS_LABEL = "Colonnes"
 const GROUP_EMPTY_LABEL = "Aucun"
 
 const ASSOCIATION_UNCONFIGURED: Association = {
+  ...ASSOCIATION_ADECAWEB_MOCK,
   id: "01a1c53d-2a13-7e3a-9f6d-8b2a7d9c3e03",
+  slug: "bde-horizon",
+  status: "suspended",
   name: "BDE Horizon",
   siret: null,
   address: null,
-  bankAccount: null,
+  logoUrl: null,
+  primaryColor: null,
 }
 
 const ASSOCIATIONS: Association[] = [...ASSOCIATIONS_MOCK, ASSOCIATION_UNCONFIGURED]
@@ -96,7 +100,7 @@ export default meta
 export const Associations = meta.story({})
 
 Associations.test(
-  "should show the default columns, without the city already part of the postal address",
+  "should show the default columns, without the city already part of the postal address nor the secondary details",
   async ({ canvasElement }) => {
     // Arrange - Given
     await findAssociationRow(canvasElement, ASSOCIATION_CNAMUS_MOCK)
@@ -105,7 +109,15 @@ Associations.test(
     const output = getColumnHeaderLabels(canvasElement)
 
     // Assert - Then
-    const expected = ["Nom", "SIRET", "Adresse postale", "Pays", "Titulaire", "IBAN", "BIC"]
+    const expected = [
+      "Nom",
+      "Statut",
+      "SIRET",
+      "Adresse postale",
+      "Pays",
+      "Cotisation annuelle",
+      "Commission",
+    ]
     await expect(output).toEqual(expected)
   },
 )
@@ -123,7 +135,7 @@ Associations.test("should link each name to its association", async ({ canvas })
 })
 
 Associations.test(
-  "should show the settings of an association the way official documents print them",
+  "should show the settings of an association the way the rest of the app does",
   async ({ canvasElement }) => {
     // Arrange - Given
     const associationRow = await findAssociationRow(canvasElement, ASSOCIATION_CNAMUS_MOCK)
@@ -131,12 +143,12 @@ Associations.test(
     // Act - When
     const output = await Promise.all(
       [
+        "Active",
         "775 672 271 00001",
         "292 rue Saint-Martin, 75003 Paris",
         "France",
-        "Association CNAMUS",
-        "FR04 3000 4008 1910 0076 5432 117",
-        "BNPAFRPPXXX",
+        "11,00 €",
+        "4,5 %",
       ].map(async (text) => {
         return await within(associationRow).findByText(text)
       }),
@@ -146,21 +158,6 @@ Associations.test(
     for (const cell of output) {
       await expect(cell).toBeVisible()
     }
-  },
-)
-
-Associations.test(
-  "should leave the bank account empty when the association has none",
-  async ({ canvasElement }) => {
-    // Arrange - Given
-    const associationRow = await findAssociationRow(canvasElement, ASSOCIATION_ADECAWEB_MOCK)
-
-    // Act - When
-    const output = within(associationRow).queryByText(/^FR\d{2}/u)
-
-    // Assert - Then
-    const expected = null
-    await expect(output).toBe(expected)
   },
 )
 

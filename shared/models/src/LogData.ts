@@ -1,5 +1,12 @@
 import * as z from "zod"
-import type { Association, AssociationAddress, AssociationBankAccount } from "./Association.ts"
+import type {
+  Association,
+  AssociationAddress,
+  AssociationBankAccount,
+  AssociationSumupAccount,
+  AssociationSumupApiKey,
+} from "./Association.ts"
+import { maskIBAN } from "./Association.ts"
 import type { User } from "./AuthUser.ts"
 import { UserZod } from "./AuthUser.ts"
 import type { Email } from "./Entity.ts"
@@ -24,20 +31,46 @@ export const LOG_DATA_TABLES = ["Association", "User"] as const
 export type LogDataTable = (typeof LOG_DATA_TABLES)[number]
 export const LogDataTableZod = z.enum(LOG_DATA_TABLES)
 
+export interface AssociationBankSettingsLogDataFields {
+  bankAccountHolderName: AssociationBankAccount["holderName"]
+  bankAccountIBAN: AssociationBankAccount["iban"] | null
+  bankAccountBIC: AssociationBankAccount["bic"]
+  sumupAccountMerchantCode: AssociationSumupAccount["merchantCode"] | null
+  sumupAccountApiKey: AssociationSumupApiKey | null
+}
+
+const ASSOCIATION_BANK_SETTINGS_LOG_DATA_FIELDS_SET = {
+  bankAccountHolderName: true,
+  bankAccountIBAN: true,
+  bankAccountBIC: true,
+  sumupAccountMerchantCode: true,
+  sumupAccountApiKey: true,
+} as const satisfies Record<keyof AssociationBankSettingsLogDataFields, true>
+
+/** Only a super administrator reads their history. */
+export const ASSOCIATION_BANK_SETTINGS_LOG_DATA_FIELDS = Object.keys(
+  ASSOCIATION_BANK_SETTINGS_LOG_DATA_FIELDS_SET,
+)
+
 /**
- * The fields the history records, by table. A secret (a password, a token) never belongs here.
+ * The fields the history records, by table. A secret is only ever recorded masked, see {@link LOG_DATA_MASKS}.
  */
 export interface LogDataFields {
-  Association: {
+  Association: AssociationBankSettingsLogDataFields & {
     name: Association["name"]
     siret: Association["siret"]
     addressStreet: AssociationAddress["street"] | null
     addressZipCode: AssociationAddress["zipCode"] | null
     addressCity: AssociationAddress["city"] | null
     addressCountryISO: AssociationAddress["countryISO"] | null
-    bankAccountHolderName: AssociationBankAccount["holderName"] | null
-    bankAccountIBAN: AssociationBankAccount["iban"] | null
-    bankAccountBIC: AssociationBankAccount["bic"] | null
+    logoUrl: Association["logoUrl"]
+    primaryColor: Association["primaryColor"]
+    defaultVatRate: Association["defaultVatRate"]
+    overdraftLimit: Association["overdraftLimit"]
+    membershipFee: Association["membershipFee"]
+    status: Association["status"]
+    commissionRate: Association["commissionRate"]
+    hostingFee: Association["hostingFee"]
   }
   User: Pick<
     User,
@@ -48,6 +81,27 @@ export interface LogDataFields {
     /** The names at the time of the change, sorted. */
     associations: Array<Association["name"]>
   }
+}
+
+type LogDataMasks = {
+  [Table in LogDataTable]: {
+    [Field in keyof LogDataFields[Table]]?: (
+      value: NonNullable<LogDataFields[Table][Field]>,
+    ) => string
+  }
+}
+
+const SECRET_MASKED = "********"
+
+/** What the history records instead of the value of a sensitive field. */
+export const LOG_DATA_MASKS: LogDataMasks = {
+  Association: {
+    bankAccountIBAN: maskIBAN,
+    sumupAccountApiKey: () => {
+      return SECRET_MASKED
+    },
+  },
+  User: {},
 }
 
 export const LogDataModifiedByZodObject = z.object({

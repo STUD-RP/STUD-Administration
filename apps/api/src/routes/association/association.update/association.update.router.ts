@@ -1,19 +1,30 @@
 import { ORPCError } from "@orpc/server"
-import type { AssociationConflictErrorData } from "@repo/models/Association"
+import type { AssociationConflictErrorData, AssociationEditable } from "@repo/models/Association"
+import type { LogDataFields } from "@repo/models/LogData"
 import { expressionBuilder } from "kysely"
-import { getAssociationColumns } from "../../../domain/Association/getAssociationColumns.ts"
+import {
+  getAssociationAddressColumns,
+  getAssociationColumns,
+} from "../../../domain/Association/getAssociationColumns.ts"
 import { getManagedAssociationsCondition } from "../../../domain/Association/getManagedAssociationsCondition.ts"
 import { insertLogDataUpdate } from "../../../domain/LogData/insertLogDataUpdate.ts"
 import { authenticatedProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
 import type { Database } from "../../../tools/database/types.ts"
 import { getAssociationFieldsInConflict } from "../getAssociationFieldsInConflict.ts"
+import { getAssociationsQuery } from "../getAssociationsQuery.ts"
+
+const getAssociationLogDataFields = (
+  association: AssociationEditable,
+): Partial<LogDataFields["Association"]> => {
+  const { address, ...associationWithoutAddress } = association
+  return { ...associationWithoutAddress, ...getAssociationAddressColumns(address) }
+}
 
 export const associationUpdateRouter = authenticatedProcedure.association.update.handler(
   async ({ input, context }) => {
     const { id } = input.params
     const { name, siret } = input.body
-    const associationColumns = getAssociationColumns(input.body)
     const authenticatedUserId = context.auth.authJWT.userId
 
     await database.transaction().execute(async (transaction) => {
@@ -27,19 +38,7 @@ export const associationUpdateRouter = authenticatedProcedure.association.update
         throw new ORPCError("UNAUTHORIZED")
       }
 
-      let associationQuery = transaction
-        .selectFrom("Association")
-        .select([
-          "Association.name",
-          "Association.siret",
-          "Association.addressStreet",
-          "Association.addressZipCode",
-          "Association.addressCity",
-          "Association.addressCountryISO",
-          "Association.bankAccountHolderName",
-          "Association.bankAccountIBAN",
-          "Association.bankAccountBIC",
-        ])
+      let associationQuery = getAssociationsQuery(transaction)
         .where("Association.id", "=", id)
         .forUpdate()
       const managedAssociationsCondition = getManagedAssociationsCondition({
@@ -56,7 +55,7 @@ export const associationUpdateRouter = authenticatedProcedure.association.update
 
       const associationUpdated = await transaction
         .updateTable("Association")
-        .set(associationColumns)
+        .set(getAssociationColumns(input.body))
         .where("Association.id", "=", id)
         .where((expression) => {
           return expression.not(
@@ -91,7 +90,13 @@ export const associationUpdateRouter = authenticatedProcedure.association.update
       await insertLogDataUpdate({
         transaction,
         table: "Association",
-        entities: [{ entityId: id, oldData: association, newData: associationColumns }],
+        entities: [
+          {
+            entityId: id,
+            oldData: getAssociationLogDataFields(association),
+            newData: getAssociationLogDataFields(input.body),
+          },
+        ],
         modifiedBy: authenticatedUserId,
       })
     })

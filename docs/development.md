@@ -92,7 +92,7 @@ bun run database:seed
 # Hash a password
 bun run --cwd apps/api password-hash
 
-# Generate a secret (e.g: `AUTH_SECRET` in `apps/api/.env`)
+# Generate a secret (e.g: `AUTH_SECRET` or `ENCRYPTION_KEY` in `apps/api/.env`)
 bun run --cwd apps/api generate-secret
 
 # Storybook (UI components): http://localhost:6006

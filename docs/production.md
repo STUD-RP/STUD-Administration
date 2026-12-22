@@ -101,9 +101,10 @@ services:
 | `API_INTERNAL_URL`                                                                      | `web`        | `apps/admin.yml`                                          |
 | `WEB_INTERNAL_URL`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`                            | `api`        | `apps/admin.yml`                                          |
 | `AUTH_SECRET`                                                                           | `api`        | The infrastructure team                                   |
+| `ENCRYPTION_KEY`                                                                        | `api`        | The infrastructure team                                   |
 | `API_KEY`                                                                               | `web`, `api` | The infrastructure team, the same value for both services |
 
-`AUTH_SECRET` and `API_KEY` are secrets. The infrastructure team generates them and keeps them in its vault. A pull request only lists their names. Never write a value in a repository.
+`AUTH_SECRET`, `ENCRYPTION_KEY` and `API_KEY` are secrets. The infrastructure team generates them and keeps them in its vault. A pull request only lists their names. `ENCRYPTION_KEY` never changes once set: the stored bank details become unreadable without it. Never write a value in a repository.
 
 A new variable is added to the `.env.example` of its application with a fake value, then to `apps/admin.yml`, before the release that reads it.
 

@@ -1,43 +1,45 @@
-import { ASSOCIATION_NAME_MIN_LENGTH, formatIBAN, formatSIRET } from "@repo/models/Association"
+import {
+  ASSOCIATION_NAME_MIN_LENGTH,
+  AssociationCreateZodObject,
+  formatSIRET,
+} from "@repo/models/Association"
 import { ASSOCIATION_ADECAWEB_MOCK, ASSOCIATION_CNAMUS_MOCK } from "@repo/models/mock/Association"
 import { useState } from "react"
-import { expect, fn, screen, waitFor } from "storybook/test"
+import { expect, fireEvent, fn, screen, waitFor } from "storybook/test"
 import { preview } from "../../../../../.storybook/preview.tsx"
 import type { AssociationFormUIProps } from "./AssociationFormUI.tsx"
 import { AssociationFormUI } from "./AssociationFormUI.tsx"
 import { ASSOCIATION_EMPTY } from "./associationFormValues.ts"
 
 const NAME_LABEL = /Nom/u
+const SLUG_LABEL = /^(?:\* )?Identifiant$/u
 const SIRET_LABEL = "SIRET"
+const MEMBERSHIP_FEE_LABEL = /Cotisation annuelle/u
+const OVERDRAFT_LIMIT_LABEL = /Découvert autorisé/u
+const DEFAULT_VAT_RATE_LABEL = /TVA par défaut/u
+const LOGO_URL_LABEL = "URL du logo"
+const PRIMARY_COLOR_LABEL = "Couleur principale"
+const COLOR_PICKER_LABEL = "Choisir une couleur"
 const STREET_LABEL = /Rue/u
 const ZIP_CODE_LABEL = /Code postal/u
 const CITY_LABEL = /Ville/u
 const COUNTRY_LABEL = /Pays/u
-const HOLDER_NAME_LABEL = /Titulaire/u
-const IBAN_LABEL = /IBAN/u
-const BIC_LABEL = /BIC/u
 const SAVE_LABEL = "Enregistrer"
 const CANCEL_LABEL = "Annuler"
-const REMOVE_LABEL = "Supprimer"
 
 const SIRET_INVALID_MESSAGE = "SIRET invalide. Il contient 14 chiffres."
 const NAME_ALREADY_USED_MESSAGE = "Ce nom est déjà utilisé."
 const SIRET_ALREADY_USED_MESSAGE = "Ce SIRET est déjà utilisé."
 
-const IBAN_INVALID_MESSAGE = "IBAN invalide."
-const BIC_INVALID_MESSAGE = "BIC invalide. Il contient 8 ou 11 caractères."
-const BANK_ACCOUNT_REMOVE_DESCRIPTION =
-  "Sans compte bancaire, l'association ne reçoit plus aucun paiement."
+const PRICE_INVALID_MESSAGE = "Saisissez un montant positif, avec 2 décimales au maximum."
 
-const HOLDER_NAME_REQUIRED_MESSAGE = "Titulaire est obligatoire."
-const IBAN_REQUIRED_MESSAGE = "IBAN est obligatoire."
-const BIC_REQUIRED_MESSAGE = "BIC est obligatoire."
 const STREET_REQUIRED_MESSAGE = "Rue est obligatoire."
 const ZIP_CODE_REQUIRED_MESSAGE = "Code postal est obligatoire."
 const CITY_REQUIRED_MESSAGE = "Ville est obligatoire."
 const COUNTRY_REQUIRED_MESSAGE = "Pays est obligatoire."
 
-const { address: ADDRESS, bankAccount: BANK_ACCOUNT } = ASSOCIATION_CNAMUS_MOCK
+const { address: ADDRESS } = ASSOCIATION_CNAMUS_MOCK
+const ASSOCIATION = AssociationCreateZodObject.parse(ASSOCIATION_CNAMUS_MOCK)
 const COUNTRY_NAME = "France"
 const COUNTRY_EMPTY_NAME = "Aucun"
 
@@ -47,22 +49,12 @@ const getAlertMessages = (alerts: HTMLElement[]): Array<string | null> => {
   })
 }
 
-interface ClearBankAccountInput {
-  canvas: Pick<typeof screen, "findByLabelText">
-  userEvent: { clear: (element: Element) => Promise<void> }
-}
-const clearBankAccount = async (input: ClearBankAccountInput): Promise<void> => {
-  const { canvas, userEvent } = input
-  await userEvent.clear(await canvas.findByLabelText(HOLDER_NAME_LABEL))
-  await userEvent.clear(await canvas.findByLabelText(IBAN_LABEL))
-  await userEvent.clear(await canvas.findByLabelText(BIC_LABEL))
-}
-
 const meta = preview.meta({
   title: "Association/AssociationFormUI",
   component: AssociationFormUI,
   args: {
     association: ASSOCIATION_CNAMUS_MOCK,
+    isSlugEditable: false,
     conflict: null,
     onSave: fn(async () => {
       return true
@@ -109,10 +101,8 @@ AssociationForm.test(
 
     // Assert - Then
     const expected = {
+      ...ASSOCIATION,
       name: "CNAMUS Strasbourg",
-      siret: ASSOCIATION_CNAMUS_MOCK.siret,
-      address: ASSOCIATION_CNAMUS_MOCK.address,
-      bankAccount: ASSOCIATION_CNAMUS_MOCK.bankAccount,
     }
     await expect(args.onSave).toHaveBeenCalledWith(expected)
     await waitFor(async () => {
@@ -132,10 +122,8 @@ AssociationForm.test(
 
     // Assert - Then
     const expected = {
-      name: ASSOCIATION_CNAMUS_MOCK.name,
+      ...ASSOCIATION,
       siret: null,
-      address: ASSOCIATION_CNAMUS_MOCK.address,
-      bankAccount: ASSOCIATION_CNAMUS_MOCK.bankAccount,
     }
     await expect(args.onSave).toHaveBeenCalledWith(expected)
   },
@@ -199,6 +187,156 @@ AssociationForm.test(
   },
 )
 
+AssociationForm.test("should show the slug without letting it change", async ({ canvas }) => {
+  // Arrange - Given
+  const slugInput = await canvas.findByLabelText(SLUG_LABEL)
+
+  // Act - When
+  const output = slugInput
+
+  // Assert - Then
+  const expected = ASSOCIATION_CNAMUS_MOCK.slug
+  await expect(output).toHaveValue(expected)
+  await expect(output).toHaveAttribute("readonly")
+})
+
+AssociationForm.test(
+  "should show the saved amounts and VAT rate the French way",
+  async ({ canvas }) => {
+    // Arrange - Given
+    const labels = [MEMBERSHIP_FEE_LABEL, OVERDRAFT_LIMIT_LABEL, DEFAULT_VAT_RATE_LABEL]
+
+    // Act - When
+    const output = await Promise.all(
+      labels.map(async (label) => {
+        const input = await canvas.findByLabelText<HTMLInputElement>(label)
+        return input.value
+      }),
+    )
+
+    // Assert - Then
+    const expected = ["11,00", "0,00", "20"]
+    await expect(output).toEqual(expected)
+  },
+)
+
+AssociationForm.test(
+  "should save the amounts in cents and the VAT rate as a ratio, typed with a comma or a point",
+  async ({ canvas, userEvent, args }) => {
+    // Arrange - Given
+    const valueByLabel = [
+      [MEMBERSHIP_FEE_LABEL, "12,5"],
+      [OVERDRAFT_LIMIT_LABEL, "19.99"],
+      [DEFAULT_VAT_RATE_LABEL, "5,5"],
+    ] as const
+    for (const [label, value] of valueByLabel) {
+      const input = await canvas.findByLabelText(label)
+      await userEvent.clear(input)
+      await userEvent.type(input, value)
+    }
+
+    // Act - When
+    await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
+
+    // Assert - Then
+    const expected = {
+      ...ASSOCIATION,
+      membershipFee: { cents: 12_50, currency: "EUR" },
+      overdraftLimit: { cents: 19_99, currency: "EUR" },
+      defaultVatRate: 0.055,
+    }
+    await expect(args.onSave).toHaveBeenCalledWith(expected)
+  },
+)
+
+AssociationForm.test(
+  "should refuse a fraction of a cent, a negative amount, a VAT rate over 100 % and an empty amount",
+  async ({ canvas, userEvent, args }) => {
+    // Arrange - Given
+    const membershipFeeInput = await canvas.findByLabelText(MEMBERSHIP_FEE_LABEL)
+    const overdraftLimitInput = await canvas.findByLabelText(OVERDRAFT_LIMIT_LABEL)
+    const defaultVatRateInput = await canvas.findByLabelText(DEFAULT_VAT_RATE_LABEL)
+    await userEvent.clear(membershipFeeInput)
+    await userEvent.type(membershipFeeInput, "10,005")
+    await userEvent.clear(overdraftLimitInput)
+    await userEvent.type(overdraftLimitInput, "-5")
+    await userEvent.clear(defaultVatRateInput)
+    await userEvent.type(defaultVatRateInput, "100,5")
+
+    // Act - When
+    await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
+
+    // Assert - Then
+    const expected = [
+      PRICE_INVALID_MESSAGE,
+      PRICE_INVALID_MESSAGE,
+      "Saisissez un pourcentage entre 0 et 100.",
+    ]
+    const output = getAlertMessages(await canvas.findAllByRole("alert"))
+    await expect(output).toEqual(expected)
+    await userEvent.clear(membershipFeeInput)
+    await expect((await canvas.findAllByRole("alert"))[0]).toHaveTextContent(
+      "Cotisation annuelle est obligatoire.",
+    )
+    await expect(args.onSave).not.toHaveBeenCalled()
+  },
+)
+
+AssociationForm.test(
+  "should save an association without a logo nor a color once they are emptied",
+  async ({ canvas, userEvent, args }) => {
+    // Arrange - Given
+    await userEvent.clear(await canvas.findByLabelText(LOGO_URL_LABEL))
+    await userEvent.clear(await canvas.findByLabelText(PRIMARY_COLOR_LABEL))
+
+    // Act - When
+    await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
+
+    // Assert - Then
+    const expected = { ...ASSOCIATION, logoUrl: null, primaryColor: null }
+    await expect(args.onSave).toHaveBeenCalledWith(expected)
+  },
+)
+
+AssociationForm.test("should fill the color picked by the user", async ({ canvas }) => {
+  // Arrange - Given
+  const expected = "#e4572e"
+
+  // Act - When
+  await fireEvent.change(await canvas.findByLabelText(COLOR_PICKER_LABEL), {
+    target: { value: expected },
+  })
+
+  // Assert - Then
+  const output = await canvas.findByLabelText(PRIMARY_COLOR_LABEL)
+  await expect(output).toHaveValue(expected)
+})
+
+AssociationForm.test(
+  "should show the errors of a logo without a web address and of a named color",
+  async ({ canvas, userEvent, args }) => {
+    // Arrange - Given
+    const logoUrlInput = await canvas.findByLabelText(LOGO_URL_LABEL)
+    const primaryColorInput = await canvas.findByLabelText(PRIMARY_COLOR_LABEL)
+    await userEvent.clear(logoUrlInput)
+    await userEvent.type(logoUrlInput, "logo.png")
+    await userEvent.clear(primaryColorInput)
+    await userEvent.type(primaryColorInput, "bleu")
+
+    // Act - When
+    await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
+
+    // Assert - Then
+    const expected = [
+      "URL invalide. Elle commence par http:// ou https://.",
+      "Couleur invalide. Exemple : #0B5FFF.",
+    ]
+    const output = getAlertMessages(await canvas.findAllByRole("alert"))
+    await expect(output).toEqual(expected)
+    await expect(args.onSave).not.toHaveBeenCalled()
+  },
+)
+
 AssociationForm.test("should show the saved address", async ({ canvas }) => {
   // Arrange - Given
   const countryCombobox = await canvas.findByLabelText(COUNTRY_LABEL)
@@ -233,279 +371,10 @@ AssociationForm.test(
 
     // Assert - Then
     const expected = {
-      name: ASSOCIATION_CNAMUS_MOCK.name,
-      siret: ASSOCIATION_CNAMUS_MOCK.siret,
+      ...ASSOCIATION,
       address: null,
-      bankAccount: ASSOCIATION_CNAMUS_MOCK.bankAccount,
     }
     await expect(args.onSave).toHaveBeenCalledWith(expected)
-  },
-)
-
-AssociationForm.test(
-  "should show the saved bank account, with its IBAN grouped",
-  async ({ canvas }) => {
-    // Arrange - Given
-    const ibanInput = await canvas.findByLabelText(IBAN_LABEL)
-
-    // Act - When
-    const output = ibanInput
-
-    // Assert - Then
-    const expected = formatIBAN(BANK_ACCOUNT.iban)
-    await expect(output).toHaveValue(expected)
-    await expect(await canvas.findByLabelText(HOLDER_NAME_LABEL)).toHaveValue(
-      BANK_ACCOUNT.holderName,
-    )
-    await expect(await canvas.findByLabelText(BIC_LABEL)).toHaveValue(BANK_ACCOUNT.bic)
-  },
-)
-
-AssociationForm.test(
-  "should show the error of an IBAN failing the checksum once the field is left",
-  async ({ canvas, userEvent }) => {
-    // Arrange - Given
-    const ibanInput = await canvas.findByLabelText(IBAN_LABEL)
-    await userEvent.clear(ibanInput)
-    await userEvent.type(ibanInput, "FR0430004008191000765432118")
-
-    // Act - When
-    await userEvent.tab()
-
-    // Assert - Then
-    const output = (await canvas.findByRole("alert")).textContent
-    const expected = IBAN_INVALID_MESSAGE
-    await expect(output).toBe(expected)
-  },
-)
-
-AssociationForm.test(
-  "should show the error of an IBAN typed with symbols once the field is left",
-  async ({ canvas, userEvent }) => {
-    // Arrange - Given
-    const ibanInput = await canvas.findByLabelText(IBAN_LABEL)
-    await userEvent.clear(ibanInput)
-    await userEvent.type(ibanInput, "FR-6 é")
-
-    // Act - When
-    await userEvent.tab()
-
-    // Assert - Then
-    const output = (await canvas.findByRole("alert")).textContent
-    const expected = IBAN_INVALID_MESSAGE
-    await expect(output).toBe(expected)
-  },
-)
-
-AssociationForm.test(
-  "should show the error of a BIC with an incomplete branch code once the field is left",
-  async ({ canvas, userEvent }) => {
-    // Arrange - Given
-    const bicInput = await canvas.findByLabelText(BIC_LABEL)
-    await userEvent.clear(bicInput)
-    await userEvent.type(bicInput, "BNPAFRPPX")
-
-    // Act - When
-    await userEvent.tab()
-
-    // Assert - Then
-    const output = (await canvas.findByRole("alert")).textContent
-    const expected = BIC_INVALID_MESSAGE
-    await expect(output).toBe(expected)
-  },
-)
-
-AssociationForm.test(
-  "should save a changed bank account without its spaces, and ask for no confirmation",
-  async ({ canvas, userEvent, args }) => {
-    // Arrange - Given
-    const ibanInput = await canvas.findByLabelText(IBAN_LABEL)
-    const ibanTyped = "de32 66451346 0012345678"
-    await userEvent.clear(ibanInput)
-    await userEvent.type(ibanInput, ibanTyped)
-    await expect(ibanInput).toHaveValue(ibanTyped)
-
-    // Act - When
-    await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
-
-    // Assert - Then
-    const expected = { ...BANK_ACCOUNT, iban: "DE32664513460012345678" }
-    await expect(args.onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ bankAccount: expected }),
-    )
-    await expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-  },
-)
-
-AssociationForm.test(
-  "should ask for confirmation before removing the bank account, then save the association without it",
-  async ({ canvas, userEvent, args }) => {
-    // Arrange - Given
-    await clearBankAccount({ canvas, userEvent })
-    await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
-    await expect(await screen.findByRole("dialog")).toHaveTextContent(
-      BANK_ACCOUNT_REMOVE_DESCRIPTION,
-    )
-    await expect(args.onSave).not.toHaveBeenCalled()
-
-    // Act - When
-    await userEvent.click(await screen.findByRole("button", { name: REMOVE_LABEL }))
-
-    // Assert - Then
-    const expected = {
-      name: ASSOCIATION_CNAMUS_MOCK.name,
-      siret: ASSOCIATION_CNAMUS_MOCK.siret,
-      address: ADDRESS,
-      bankAccount: null,
-    }
-    await waitFor(async () => {
-      await expect(args.onSave).toHaveBeenCalledWith(expected)
-    })
-    await waitFor(async () => {
-      await expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-    })
-  },
-)
-
-AssociationForm.test(
-  "should save nothing, keep the values and focus the save button when cancelling the confirmation, then ask again",
-  async ({ canvas, userEvent, args }) => {
-    // Arrange - Given
-    const nameInput = await canvas.findByLabelText(NAME_LABEL)
-    await userEvent.type(nameInput, " Strasbourg")
-    await clearBankAccount({ canvas, userEvent })
-    const saveButton = await canvas.findByRole("button", { name: SAVE_LABEL })
-    await userEvent.click(saveButton)
-    await screen.findByRole("dialog")
-
-    // Act - When
-    await userEvent.click(await screen.findByRole("button", { name: CANCEL_LABEL }))
-
-    // Assert - Then
-    const expected = "CNAMUS Strasbourg"
-    await waitFor(async () => {
-      await expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-    })
-    await expect(args.onSave).not.toHaveBeenCalled()
-    await expect(nameInput).toHaveValue(expected)
-    await expect(await canvas.findByLabelText(IBAN_LABEL)).toHaveValue("")
-    await waitFor(async () => {
-      await expect(saveButton).toHaveFocus()
-    })
-    await expect(saveButton).toBeEnabled()
-    await userEvent.click(saveButton)
-    await expect(await screen.findByRole("dialog")).toBeInTheDocument()
-  },
-)
-
-AssociationForm.test(
-  "should show the errors instead of the confirmation when another field is invalid",
-  async ({ canvas, userEvent, args }) => {
-    // Arrange - Given
-    await clearBankAccount({ canvas, userEvent })
-    await userEvent.clear(await canvas.findByLabelText(NAME_LABEL))
-
-    // Act - When
-    await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
-
-    // Assert - Then
-    const expected = "Nom est obligatoire."
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(expected)
-    await expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-    await expect(args.onSave).not.toHaveBeenCalled()
-  },
-)
-
-export const WithoutBankAccount = meta.story({
-  args: { association: { ...ASSOCIATION_CNAMUS_MOCK, bankAccount: null } },
-})
-
-WithoutBankAccount.test(
-  "should require the other bank account fields when only the holder name is filled",
-  async ({ canvas, userEvent, args }) => {
-    // Arrange - Given
-    await userEvent.type(await canvas.findByLabelText(HOLDER_NAME_LABEL), BANK_ACCOUNT.holderName)
-
-    // Act - When
-    await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
-
-    // Assert - Then
-    const expected = [IBAN_REQUIRED_MESSAGE, BIC_REQUIRED_MESSAGE]
-    const output = getAlertMessages(await canvas.findAllByRole("alert"))
-    await expect(output).toEqual(expected)
-    await expect(args.onSave).not.toHaveBeenCalled()
-  },
-)
-
-WithoutBankAccount.test(
-  "should require the other bank account fields when only the IBAN is filled",
-  async ({ canvas, userEvent, args }) => {
-    // Arrange - Given
-    await userEvent.type(await canvas.findByLabelText(IBAN_LABEL), BANK_ACCOUNT.iban)
-
-    // Act - When
-    await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
-
-    // Assert - Then
-    const expected = [HOLDER_NAME_REQUIRED_MESSAGE, BIC_REQUIRED_MESSAGE]
-    const output = getAlertMessages(await canvas.findAllByRole("alert"))
-    await expect(output).toEqual(expected)
-    await expect(args.onSave).not.toHaveBeenCalled()
-  },
-)
-
-WithoutBankAccount.test(
-  "should require the other bank account fields when only the BIC is filled",
-  async ({ canvas, userEvent, args }) => {
-    // Arrange - Given
-    await userEvent.type(await canvas.findByLabelText(BIC_LABEL), BANK_ACCOUNT.bic)
-
-    // Act - When
-    await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
-
-    // Assert - Then
-    const expected = [HOLDER_NAME_REQUIRED_MESSAGE, IBAN_REQUIRED_MESSAGE]
-    const output = getAlertMessages(await canvas.findAllByRole("alert"))
-    await expect(output).toEqual(expected)
-    await expect(args.onSave).not.toHaveBeenCalled()
-  },
-)
-
-WithoutBankAccount.test(
-  "should save a complete bank account, and ask for no confirmation",
-  async ({ canvas, userEvent, args }) => {
-    // Arrange - Given
-    await userEvent.type(await canvas.findByLabelText(HOLDER_NAME_LABEL), BANK_ACCOUNT.holderName)
-    await userEvent.type(await canvas.findByLabelText(IBAN_LABEL), BANK_ACCOUNT.iban)
-    await userEvent.type(await canvas.findByLabelText(BIC_LABEL), BANK_ACCOUNT.bic)
-
-    // Act - When
-    await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
-
-    // Assert - Then
-    const expected = BANK_ACCOUNT
-    await expect(args.onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ bankAccount: expected }),
-    )
-    await expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-  },
-)
-
-WithoutBankAccount.test(
-  "should save another change without a bank account, and ask for no confirmation",
-  async ({ canvas, userEvent, args }) => {
-    // Arrange - Given
-    await userEvent.type(await canvas.findByLabelText(NAME_LABEL), " Strasbourg")
-
-    // Act - When
-    await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
-
-    // Assert - Then
-    const expected = null
-    await expect(args.onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ bankAccount: expected }),
-    )
-    await expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   },
 )
 
@@ -601,69 +470,108 @@ WithoutAddress.test("should save a complete address", async ({ canvas, userEvent
 
   // Assert - Then
   const expected = {
-    name: ASSOCIATION_CNAMUS_MOCK.name,
-    siret: ASSOCIATION_CNAMUS_MOCK.siret,
+    ...ASSOCIATION,
     address: ADDRESS,
-    bankAccount: ASSOCIATION_CNAMUS_MOCK.bankAccount,
   }
   await expect(args.onSave).toHaveBeenCalledWith(expected)
 })
 
 export const Create = meta.story({
-  args: { association: ASSOCIATION_EMPTY },
+  args: { association: ASSOCIATION_EMPTY, isSlugEditable: true },
 })
 
-Create.test("should start with every field empty, with nothing to save", async ({ canvas }) => {
+Create.test("should start with only the amounts filled, at zero", async ({ canvas }) => {
   // Arrange - Given
   const inputs = await canvas.findAllByRole("textbox")
 
   // Act - When
-  const output = inputs.map((input) => {
-    return (input as HTMLInputElement).value
+  const output = inputs.flatMap((input) => {
+    const { name, value } = input as HTMLInputElement
+    return value === "" ? [] : [[name, value]]
   })
 
   // Assert - Then
-  const expected = inputs.map(() => {
-    return ""
-  })
+  const expected = [
+    ["membershipFee", "0,00"],
+    ["overdraftLimit", "0,00"],
+    ["defaultVatRate", "0"],
+  ]
   await expect(output).toEqual(expected)
   await expect(await canvas.findByLabelText(COUNTRY_LABEL)).toHaveAccessibleName(COUNTRY_EMPTY_NAME)
   await expect(await canvas.findByRole("button", { name: SAVE_LABEL })).toBeDisabled()
 })
 
 Create.test(
-  "should create an association with only a name, and ask for no confirmation",
+  "should create an association with only a name, identified by a slug derived from it",
   async ({ canvas, userEvent, args }) => {
     // Arrange - Given
-    await userEvent.type(await canvas.findByLabelText(NAME_LABEL), ASSOCIATION_CNAMUS_MOCK.name)
+    await userEvent.type(await canvas.findByLabelText(NAME_LABEL), "Bureau des Élèves")
 
     // Act - When
     await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
 
     // Assert - Then
     const expected = {
-      name: ASSOCIATION_CNAMUS_MOCK.name,
-      siret: null,
-      address: null,
-      bankAccount: null,
+      ...ASSOCIATION_EMPTY,
+      name: "Bureau des Élèves",
+      slug: "bureau-des-eleves",
     }
     await expect(args.onSave).toHaveBeenCalledWith(expected)
-    await expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   },
 )
 
-Create.test("should require the name, without creating", async ({ canvas, userEvent, args }) => {
-  // Arrange - Given
-  await userEvent.type(await canvas.findByLabelText(SIRET_LABEL), ASSOCIATION_CNAMUS_MOCK.siret)
+Create.test(
+  "should keep the slug the user typed when the name changes afterwards",
+  async ({ canvas, userEvent }) => {
+    // Arrange - Given
+    const nameInput = await canvas.findByLabelText(NAME_LABEL)
+    const slugInput = await canvas.findByLabelText(SLUG_LABEL)
+    await userEvent.type(nameInput, "Bureau des Élèves")
+    await userEvent.clear(slugInput)
+    await userEvent.type(slugInput, "bde")
 
-  // Act - When
-  await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
+    // Act - When
+    await userEvent.type(nameInput, " Strasbourg")
 
-  // Assert - Then
-  const expected = "Nom est obligatoire."
-  await expect(await canvas.findByRole("alert")).toHaveTextContent(expected)
-  await expect(args.onSave).not.toHaveBeenCalled()
-})
+    // Assert - Then
+    const expected = "bde"
+    await expect(slugInput).toHaveValue(expected)
+  },
+)
+
+Create.test(
+  "should show the error of a slug with spaces or capital letters once the field is left",
+  async ({ canvas, userEvent }) => {
+    // Arrange - Given
+    await userEvent.type(await canvas.findByLabelText(SLUG_LABEL), "Mon BDE")
+
+    // Act - When
+    await userEvent.tab()
+
+    // Assert - Then
+    const output = (await canvas.findByRole("alert")).textContent
+    const expected =
+      "Identifiant invalide. Il contient des lettres minuscules sans accent, des chiffres et des tirets simples."
+    await expect(output).toBe(expected)
+  },
+)
+
+Create.test(
+  "should require the name and the slug, without creating",
+  async ({ canvas, userEvent, args }) => {
+    // Arrange - Given
+    await userEvent.type(await canvas.findByLabelText(SIRET_LABEL), ASSOCIATION_CNAMUS_MOCK.siret)
+
+    // Act - When
+    await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
+
+    // Assert - Then
+    const expected = ["Nom est obligatoire.", "Identifiant est obligatoire."]
+    const output = getAlertMessages(await canvas.findAllByRole("alert"))
+    await expect(output).toEqual(expected)
+    await expect(args.onSave).not.toHaveBeenCalled()
+  },
+)
 
 const AssociationFormSaved: React.FC<AssociationFormUIProps> = (props) => {
   const [association, setAssociation] = useState(props.association)
@@ -702,39 +610,13 @@ Saved.test(
 
     // Assert - Then
     const expected = {
-      name: ASSOCIATION_CNAMUS_MOCK.name,
+      ...ASSOCIATION,
       siret: ASSOCIATION_ADECAWEB_MOCK.siret,
-      address: ASSOCIATION_CNAMUS_MOCK.address,
-      bankAccount: ASSOCIATION_CNAMUS_MOCK.bankAccount,
     }
     await expect(args.onSave).toHaveBeenCalledWith(expected)
     await waitFor(async () => {
       await expect(siretInput).toHaveValue(formatSIRET(expected.siret))
     })
-  },
-)
-
-Saved.test(
-  "should not ask for confirmation again once the bank account is removed",
-  async ({ canvas, userEvent, args }) => {
-    // Arrange - Given
-    const saveButton = await canvas.findByRole("button", { name: SAVE_LABEL })
-    await clearBankAccount({ canvas, userEvent })
-    await userEvent.click(saveButton)
-    await userEvent.click(await screen.findByRole("button", { name: REMOVE_LABEL }))
-    await waitFor(async () => {
-      await expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-      await expect(saveButton).toBeDisabled()
-    })
-    await userEvent.type(await canvas.findByLabelText(NAME_LABEL), " Strasbourg")
-
-    // Act - When
-    await userEvent.click(saveButton)
-
-    // Assert - Then
-    const expected = 2
-    await expect(args.onSave).toHaveBeenCalledTimes(expected)
-    await expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   },
 )
 
@@ -798,34 +680,8 @@ AlreadyUsed.test(
     await expect(await canvas.findByRole("alert")).toHaveTextContent(expected)
     await userEvent.click(saveButton)
     await expect(args.onSave).toHaveBeenLastCalledWith({
+      ...ASSOCIATION,
       name: "CNAMUS Strasbourg 2",
-      siret: ASSOCIATION_CNAMUS_MOCK.siret,
-      address: ASSOCIATION_CNAMUS_MOCK.address,
-      bankAccount: ASSOCIATION_CNAMUS_MOCK.bankAccount,
-    })
-  },
-)
-
-AlreadyUsed.test(
-  "should close the confirmation and focus the first field already used when removing the bank account is refused",
-  async ({ canvas, userEvent }) => {
-    // Arrange - Given
-    const nameInput = await canvas.findByLabelText(NAME_LABEL)
-    await clearBankAccount({ canvas, userEvent })
-    await userEvent.click(await canvas.findByRole("button", { name: SAVE_LABEL }))
-
-    // Act - When
-    await userEvent.click(await screen.findByRole("button", { name: REMOVE_LABEL }))
-
-    // Assert - Then
-    const expected = [NAME_ALREADY_USED_MESSAGE, SIRET_ALREADY_USED_MESSAGE]
-    await waitFor(async () => {
-      await expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-    })
-    const output = getAlertMessages(await canvas.findAllByRole("alert"))
-    await expect(output).toEqual(expected)
-    await waitFor(async () => {
-      await expect(nameInput).toHaveFocus()
     })
   },
 )

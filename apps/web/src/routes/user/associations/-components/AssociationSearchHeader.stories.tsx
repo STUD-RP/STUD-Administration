@@ -6,12 +6,17 @@ import { AssociationSearchHeader } from "./AssociationSearchHeader.tsx"
 
 const SEARCH_LABEL = "Nom, SIRET ou ville..."
 const FILTERS_LABEL = "Filtres"
+const STATUS_FILTER_LABEL = "Statut"
 const COUNTRY_FILTER_LABEL = "Pays"
 const BANK_ACCOUNT_FILTER_LABEL = "Compte bancaire"
 const RESET_LABEL = "Réinitialiser"
 const CREATE_LABEL = "Ajouter une association"
 
-const FILTERS_CLEARED: AssociationSearchFilters = { addressCountryISO: null, hasBankAccount: null }
+const FILTERS_CLEARED: AssociationSearchFilters = {
+  status: null,
+  addressCountryISO: null,
+  hasBankAccount: null,
+}
 
 const defaultProps: AssociationSearchHeaderProps = {
   query: null,
@@ -86,7 +91,28 @@ NoFilter.test(
     await userEvent.click(await body.findByRole("option", { name: "France" }))
 
     // Assert - Then
-    const expected: AssociationSearchFilters = { addressCountryISO: ["FR"], hasBankAccount: null }
+    const expected: AssociationSearchFilters = { ...FILTERS_CLEARED, addressCountryISO: ["FR"] }
+    await expect(args.onFiltersChange).toHaveBeenCalledWith(expected)
+  },
+)
+
+NoFilter.test(
+  "should filter the suspended associations",
+  async ({ canvasElement, userEvent, args }) => {
+    // Arrange - Given
+    const body = within(canvasElement.ownerDocument.body)
+    const filterSection = await openFilters({
+      canvasElement,
+      userEvent,
+      filterLabel: STATUS_FILTER_LABEL,
+    })
+    await userEvent.click(await within(filterSection).findByRole("combobox"))
+
+    // Act - When
+    await userEvent.click(await body.findByRole("option", { name: "Suspendue" }))
+
+    // Assert - Then
+    const expected: AssociationSearchFilters = { ...FILTERS_CLEARED, status: ["suspended"] }
     await expect(args.onFiltersChange).toHaveBeenCalledWith(expected)
   },
 )
@@ -107,19 +133,19 @@ NoFilter.test(
     )
 
     // Assert - Then
-    const expected: AssociationSearchFilters = { addressCountryISO: null, hasBankAccount: [false] }
+    const expected: AssociationSearchFilters = { ...FILTERS_CLEARED, hasBankAccount: [false] }
     await expect(args.onFiltersChange).toHaveBeenCalledWith(expected)
   },
 )
 
 export const EveryFilter = meta.story({
   args: {
-    filters: { addressCountryISO: ["DE", "FR"], hasBankAccount: [true] },
+    filters: { status: ["active"], addressCountryISO: ["DE", "FR"], hasBankAccount: [true] },
   },
 })
 
 EveryFilter.test(
-  "should clear the country and the bank account on reset",
+  "should clear every filter on reset",
   async ({ canvas, canvasElement, userEvent, args }) => {
     // Arrange - Given
     const body = within(canvasElement.ownerDocument.body)
@@ -164,3 +190,18 @@ AssociationAdministrator.test("should not offer to create an association", async
   // Assert - Then
   await expect(output).not.toBeInTheDocument()
 })
+
+AssociationAdministrator.test(
+  "should not offer to filter by bank account",
+  async ({ canvasElement, userEvent }) => {
+    // Arrange - Given
+    const body = within(canvasElement.ownerDocument.body)
+    await openFilters({ canvasElement, userEvent, filterLabel: STATUS_FILTER_LABEL })
+
+    // Act - When
+    const output = body.queryByRole("region", { name: BANK_ACCOUNT_FILTER_LABEL })
+
+    // Assert - Then
+    await expect(output).not.toBeInTheDocument()
+  },
+)

@@ -7,7 +7,6 @@ import type {
 import {
   ASSOCIATION_GROUPABLE_FIELDS,
   ASSOCIATION_SORTABLE_FIELDS,
-  formatIBAN,
   formatSIRET,
 } from "@repo/models/Association"
 import type { CountryISO } from "@repo/models/I18n"
@@ -15,6 +14,7 @@ import type { PaginationInformation, SortDirection } from "@repo/models/Entity"
 import { Link } from "@tanstack/react-router"
 import { useMemo } from "react"
 import { useTranslations } from "use-intl"
+import { AssociationStatusBadge } from "../../../../DataDisplay/Association/AssociationStatusBadge/AssociationStatusBadge.tsx"
 import type { SearchColumn } from "../../../../DataDisplay/Search/Search.ts"
 import {
   SearchActionGroup,
@@ -30,8 +30,10 @@ import { useSearchGrouping } from "../../../../DataDisplay/Search/useSearchGroup
 import { useSearchSort } from "../../../../DataDisplay/Search/useSearchSort.ts"
 import { Button } from "../../../../Design/Button/Button.tsx"
 import { CountryDisplay } from "../../../../i18n/CountryDisplay/CountryDisplay.tsx"
+import { PercentDisplay } from "../../../../i18n/PercentDisplay/PercentDisplay.tsx"
+import { PriceDisplay } from "../../../../i18n/PriceDisplay/PriceDisplay.tsx"
 
-const INITIAL_COLUMN_VISIBILITY = { addressCity: false }
+const INITIAL_COLUMN_VISIBILITY = { slug: false, addressCity: false, hostingFee: false }
 
 export interface AssociationSearchUIProps {
   items: Association[]
@@ -91,6 +93,17 @@ export const AssociationSearchUI: React.FC<AssociationSearchUIProps> = (props) =
         },
       },
       {
+        accessorKey: "slug",
+        header: t("Association.slug.label"),
+      },
+      {
+        accessorKey: "status",
+        header: t("Association.status.label"),
+        cell: ({ getValue }) => {
+          return <AssociationStatusBadge status={getValue<Association["status"]>()} />
+        },
+      },
+      {
         accessorKey: "siret",
         header: t("Association.siret.label"),
         cell: ({ getValue }) => {
@@ -126,32 +139,28 @@ export const AssociationSearchUI: React.FC<AssociationSearchUIProps> = (props) =
         },
       },
       {
-        id: "bankAccountHolderName",
-        accessorFn: (association) => {
-          return association.bankAccount?.holderName ?? null
-        },
-        header: t("Association.bankAccount.holderName"),
-        enableGrouping: false,
-      },
-      {
-        id: "bankAccountIBAN",
-        accessorFn: (association) => {
-          return association.bankAccount?.iban ?? null
-        },
-        header: t("Association.bankAccount.iban"),
+        accessorKey: "membershipFee",
+        header: t("Association.membershipFee.label"),
         enableGrouping: false,
         cell: ({ getValue }) => {
-          const iban = getValue<string | null>()
-          return iban == null ? <></> : <span className="tabular-nums">{formatIBAN(iban)}</span>
+          return <PriceDisplay price={getValue<Association["membershipFee"]>()} />
         },
       },
       {
-        id: "bankAccountBIC",
-        accessorFn: (association) => {
-          return association.bankAccount?.bic ?? null
-        },
-        header: t("Association.bankAccount.bic"),
+        accessorKey: "commissionRate",
+        header: t("Association.commissionRate.label"),
         enableGrouping: false,
+        cell: ({ getValue }) => {
+          return <PercentDisplay ratio={getValue<Association["commissionRate"]>()} />
+        },
+      },
+      {
+        accessorKey: "hostingFee",
+        header: t("Association.hostingFee.label"),
+        enableGrouping: false,
+        cell: ({ getValue }) => {
+          return <PriceDisplay price={getValue<Association["hostingFee"]>()} />
+        },
       },
     ]
   }, [t])

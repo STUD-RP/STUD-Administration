@@ -8,13 +8,49 @@ The back office of STUD'RP, the company that sells a white-label ERP to student 
 A student association that is a customer of STUD'RP.
 _Avoid_: Club, organisation, tenant
 
+**Slug**:
+The identifier of an **Association** in every other service of STUD'RP, for example `cnamus`. A **Super Administrator** chooses it at the creation, and it never changes afterwards. The interface calls it "Identifiant".
+_Avoid_: Key, code, tenant
+
 **SIRET**:
 The 14-digit identifier of the establishment of an **Association**, registered with INSEE. An Association may have none.
 _Avoid_: SIREN, company number
 
+**Membership Fee**:
+What a student pays an **Association** each year to be a member. Zero when membership is free.
+_Avoid_: Subscription, dues
+
+**Overdraft Limit**:
+How far below zero the balance of a student may go in an **Association**. Zero forbids any negative balance.
+_Avoid_: Credit, debt
+
+**Subscription**:
+The terms STUD'RP sells its service to an **Association** under: its **Status**, its **Commission Rate** and its **Hosting Fee**. Only a **Super Administrator** changes them.
+_Avoid_: Plan, membership, contract
+
+**Status**:
+Whether an **Association** is active or suspended.
+_Avoid_: Enabled, disabled, archived
+
+**Commission Rate**:
+The share of each transaction of an **Association** that STUD'RP keeps.
+_Avoid_: Margin, tax
+
+**Hosting Fee**:
+What an **Association** pays STUD'RP each year. STUD'RP waives it once the commissions of the year exceed it.
+_Avoid_: Subscription fee, licence
+
+**Bank Settings**:
+The **Bank Account** and the **SumUp Account** of an **Association**. Only a **Super Administrator** reads and changes them.
+_Avoid_: Payment settings
+
 **Bank Account**:
-Where the STUD'RP MONEY team pays an **Association** its share of each transaction: the holder name, the IBAN and the BIC. An Association without one receives no payment.
+Where the STUD'RP MONEY team pays an **Association** its share of each transaction: the IBAN, and optionally the BIC and the holder name. An Association without one receives no payment.
 _Avoid_: RIB, bank details
+
+**SumUp Account**:
+Where an **Association** collects its card payments: a merchant code and an API key. Nobody reads the API key once it is stored.
+_Avoid_: Terminal, merchant
 
 **User**:
 A person who can sign in to this administration app. Students and members of an **Association** are not Users.
@@ -37,5 +73,5 @@ The email a new **User** receives when a **Super Administrator** creates them. I
 _Avoid_: Sign up, registration, activation
 
 **History**:
-Who changed which field of an **Association** or a **User**, when, and from what to what. Whoever manages an Association reads its History, and the global History shows them every Association they manage. Only a **Super Administrator** reads the History of a User, as it names every Association they had.
+Who changed which field of an **Association** or a **User**, when, and from what to what. Whoever manages an Association reads its History, and the global History shows them every Association they manage. Only a **Super Administrator** reads the History of a User, as it names every Association they had, and the changes to the **Bank Settings**. The History keeps a masked IBAN and never the SumUp API key.
 _Avoid_: Log, audit trail, activity

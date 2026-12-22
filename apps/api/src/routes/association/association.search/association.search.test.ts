@@ -1,31 +1,43 @@
 import { call, ORPCError } from "@orpc/server"
-import type { Association, AssociationAddress, AssociationSummary } from "@repo/models/Association"
+import type {
+  Association,
+  AssociationAddress,
+  AssociationBankAccount,
+  AssociationEditable,
+  AssociationSummary,
+} from "@repo/models/Association"
+import { getAssociationSlugSuggestion } from "@repo/models/Association"
 import { PAGINATION_PER_PAGE_DEFAULT } from "@repo/models/Entity"
 import type { CountryISO } from "@repo/models/I18n"
 import { ASSOCIATION_ADECAWEB_MOCK, ASSOCIATION_CNAMUS_MOCK } from "@repo/models/mock/Association"
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
-import type { AssociationSettings } from "../../../domain/Association/getAssociationColumns.ts"
 import type { ApiInputs } from "../../../_test/utils.ts"
-import { createAssociationTest, createAuthTest, getTestContext } from "../../../_test/utils.ts"
+import {
+  ASSOCIATION_EDITABLE_TEST,
+  ASSOCIATION_SUBSCRIPTION_TEST,
+  createAssociationTest,
+  createAuthTest,
+  getTestContext,
+} from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
 
 const CNAMUS_SETTINGS = {
   siret: ASSOCIATION_CNAMUS_MOCK.siret,
   address: ASSOCIATION_CNAMUS_MOCK.address,
-  bankAccount: ASSOCIATION_CNAMUS_MOCK.bankAccount,
-} as const satisfies AssociationSettings
+  membershipFee: ASSOCIATION_CNAMUS_MOCK.membershipFee,
+} as const satisfies Partial<AssociationEditable>
 const ADECAWEB_SETTINGS = {
   siret: ASSOCIATION_ADECAWEB_MOCK.siret,
   address: ASSOCIATION_ADECAWEB_MOCK.address,
-  bankAccount: ASSOCIATION_ADECAWEB_MOCK.bankAccount,
-} as const satisfies AssociationSettings
+  primaryColor: ASSOCIATION_ADECAWEB_MOCK.primaryColor,
+} as const satisfies Partial<AssociationEditable>
 
 const BANK_ACCOUNT_STRASBOURG = {
   holderName: "BDE Horizon",
   iban: "FR8220041010101002296296331",
   bic: "PSSTFRPPSTR",
-} as const satisfies Association["bankAccount"]
+} as const satisfies AssociationBankAccount
 
 const getAddress = (city: string, countryISO: CountryISO = "FR"): AssociationAddress => {
   return { street: "1 place Kléber", zipCode: "67000", city, countryISO }
@@ -33,13 +45,14 @@ const getAddress = (city: string, countryISO: CountryISO = "FR"): AssociationAdd
 
 const getSearchItem = (
   association: AssociationSummary,
-  settings: Partial<AssociationSettings> = {},
+  settings: Partial<AssociationEditable> = {},
 ): Association => {
   return {
+    ...ASSOCIATION_EDITABLE_TEST,
+    ...ASSOCIATION_SUBSCRIPTION_TEST,
+    ...settings,
     ...association,
-    siret: settings.siret ?? null,
-    address: settings.address ?? null,
-    bankAccount: settings.bankAccount ?? null,
+    slug: getAssociationSlugSuggestion(association.name),
   }
 }
 
@@ -132,6 +145,24 @@ describe("association.search", () => {
 
         // Assert - Then
         const expected = ["CNAMUS"]
+        assert.deepEqual(output, expected)
+      })
+
+      it("should match the slug", async () => {
+        // Arrange - Given
+        await createAssociationTest("BDA Kléber")
+        await createAssociationTest("BDE Horizon")
+        const alice = await createAuthTest({ role: "superAdministrator" })
+        const input: ApiInputs["association"]["search"] = {
+          headers: { authorization: alice.authorization },
+          query: { query: "bda-kleber" },
+        }
+
+        // Act - When
+        const output = await searchAssociationNames(input)
+
+        // Assert - Then
+        const expected = ["BDA Kléber"]
         assert.deepEqual(output, expected)
       })
 
@@ -299,6 +330,24 @@ describe("association.search", () => {
         assert.deepEqual(output, expected)
       })
 
+      it("should only list the suspended associations", async () => {
+        // Arrange - Given
+        await createAssociationTest("Alpha", { status: "suspended" })
+        await createAssociationTest("Beta")
+        const alice = await createAuthTest({ role: "superAdministrator" })
+        const input: ApiInputs["association"]["search"] = {
+          headers: { authorization: alice.authorization },
+          query: { status: ["suspended"] },
+        }
+
+        // Act - When
+        const output = await searchAssociationNames(input)
+
+        // Assert - Then
+        const expected = ["Alpha"]
+        assert.deepEqual(output, expected)
+      })
+
       it("should only list the associations with a bank account", async () => {
         // Arrange - Given
         await createAssociationTest("Alpha", { bankAccount: BANK_ACCOUNT_STRASBOURG })
@@ -378,6 +427,28 @@ describe("association.search", () => {
         totalItems: 2,
         perPage: PAGINATION_PER_PAGE_DEFAULT,
       }
+      assert.deepEqual(output, expected)
+    })
+
+    it("should not tell which of their associations have a bank account", async () => {
+      // Arrange - Given
+      const cnamus = await createAssociationTest("CNAMUS", { bankAccount: BANK_ACCOUNT_STRASBOURG })
+      const adecaweb = await createAssociationTest("ADECAWEB")
+      const alice = await createAuthTest({ associationIds: [cnamus.id, adecaweb.id] })
+      const headers = { authorization: alice.authorization }
+
+      // Act - When
+      const output = await Promise.all(
+        [[true], [false]].map(async (hasBankAccount) => {
+          return await searchAssociationNames({ headers, query: { hasBankAccount } })
+        }),
+      )
+
+      // Assert - Then
+      const expected = [
+        ["ADECAWEB", "CNAMUS"],
+        ["ADECAWEB", "CNAMUS"],
+      ]
       assert.deepEqual(output, expected)
     })
 

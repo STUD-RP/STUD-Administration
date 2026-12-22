@@ -144,6 +144,19 @@
       "label": "Name",
       "alreadyUsed": "This name is already used."
     },
+    "slug": {
+      "label": "Identifier",
+      "description": "Refers to the association in the other applications. It never changes after the creation.",
+      "invalid": "Invalid identifier. It contains unaccented lowercase letters, digits and single hyphens.",
+      "alreadyUsed": "This identifier is already used."
+    },
+    "status": {
+      "label": "Status",
+      "values": {
+        "active": "Active",
+        "suspended": "Suspended"
+      }
+    },
     "siret": {
       "label": "SIRET",
       "invalid": "Invalid SIRET. It contains 14 digits.",
@@ -155,6 +168,36 @@
       "zipCode": "Postcode",
       "city": "City",
       "countryISO": "Country"
+    },
+    "logoUrl": {
+      "label": "Logo URL",
+      "invalid": "Invalid URL. It starts with http:// or https://."
+    },
+    "primaryColor": {
+      "label": "Primary colour",
+      "pick": "Pick a colour",
+      "invalid": "Invalid colour. Example: #0B5FFF."
+    },
+    "rateInvalid": "Enter a percentage between 0 and 100.",
+    "priceInvalid": "Enter a positive amount, with 2 decimals or fewer.",
+    "defaultVatRate": {
+      "label": "Default VAT",
+      "description": "0% if the association is exempt."
+    },
+    "overdraftLimit": {
+      "label": "Overdraft limit",
+      "description": "Lowest a student's balance may go below zero."
+    },
+    "membershipFee": {
+      "label": "Annual membership fee"
+    },
+    "commissionRate": {
+      "label": "Commission",
+      "description": "Share of each transaction the platform keeps."
+    },
+    "hostingFee": {
+      "label": "Annual hosting fee",
+      "description": "Waived when the commissions of the year exceed it."
     },
     "bankAccount": {
       "label": "Bank account",
@@ -170,13 +213,27 @@
       "isSet": "With a bank account",
       "isNotSet": "Without a bank account"
     },
+    "sumupAccount": {
+      "label": "SumUp account",
+      "merchantCode": "SumUp merchant code",
+      "apiKey": "SumUp API key",
+      "apiKeyStored": "A key is stored. Leave empty to keep it.",
+      "remove": {
+        "title": "Delete the SumUp account?",
+        "description": "The association no longer collects card payments, and its API key is erased."
+      }
+    },
     "searchPlaceholder": "Name, SIRET or city...",
-    "conflict": "This name or SIRET is already used.",
+    "conflict": "Another association already uses these details.",
     "tabs": {
-      "general": "General"
+      "general": "General",
+      "subscription": "Subscription",
+      "bankSettings": "Bank"
     },
     "sections": {
-      "identity": "Identity"
+      "identity": "Identity",
+      "branding": "Branding",
+      "finances": "Finances"
     },
     "create": {
       "title": "New association",
@@ -185,6 +242,13 @@
     },
     "update": {
       "success": "Association updated."
+    },
+    "subscription": {
+      "readOnly": "Only a super administrator edits the subscription.",
+      "updated": "Subscription updated."
+    },
+    "bankSettings": {
+      "updated": "Bank details updated."
     }
   },
   "User": {

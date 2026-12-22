@@ -1,10 +1,19 @@
 import { call, ORPCError } from "@orpc/server"
-import { ASSOCIATION_CNAMUS_MOCK } from "@repo/models/mock/Association"
+import {
+  ASSOCIATION_CNAMUS_BANK_SETTINGS_MOCK,
+  ASSOCIATION_CNAMUS_MOCK,
+} from "@repo/models/mock/Association"
 import crypto from "node:crypto"
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import type { ApiInputs } from "../../../_test/utils.ts"
-import { createAssociationTest, createAuthTest, getTestContext } from "../../../_test/utils.ts"
+import {
+  ASSOCIATION_EDITABLE_TEST,
+  ASSOCIATION_SUBSCRIPTION_TEST,
+  createAssociationTest,
+  createAuthTest,
+  getTestContext,
+} from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
 
 describe("association.get", () => {
@@ -24,8 +33,8 @@ describe("association.get", () => {
 
   it("should return any association with its settings to a super administrator", async () => {
     // Arrange - Given
-    const { siret, address, bankAccount } = ASSOCIATION_CNAMUS_MOCK
-    const cnamus = await createAssociationTest("CNAMUS", { siret, address, bankAccount })
+    const { id: _id, ...association } = ASSOCIATION_CNAMUS_MOCK
+    const cnamus = await createAssociationTest("CNAMUS", ASSOCIATION_CNAMUS_MOCK)
     const alice = await createAuthTest({ role: "superAdministrator" })
     const input: ApiInputs["association"]["get"] = {
       params: { id: cnamus.id },
@@ -37,13 +46,14 @@ describe("association.get", () => {
     const output = await call(apiRouter.association.get, input, { context })
 
     // Assert - Then
-    const expected = { id: cnamus.id, name: "CNAMUS", siret, address, bankAccount }
+    const expected = { ...association, id: cnamus.id }
     assert.deepEqual(output, expected)
   })
 
-  it("should return to an association administrator an association assigned to them", async () => {
+  it("should return to an association administrator an association assigned to them, without its bank settings", async () => {
     // Arrange - Given
-    const cnamus = await createAssociationTest("CNAMUS")
+    const { bankAccount } = ASSOCIATION_CNAMUS_BANK_SETTINGS_MOCK
+    const cnamus = await createAssociationTest("CNAMUS", { bankAccount })
     const alice = await createAuthTest({ associationIds: [cnamus.id] })
     const input: ApiInputs["association"]["get"] = {
       params: { id: cnamus.id },
@@ -56,11 +66,10 @@ describe("association.get", () => {
 
     // Assert - Then
     const expected = {
+      ...ASSOCIATION_EDITABLE_TEST,
+      ...ASSOCIATION_SUBSCRIPTION_TEST,
       id: cnamus.id,
-      name: "CNAMUS",
-      siret: null,
-      address: null,
-      bankAccount: null,
+      slug: "cnamus",
     }
     assert.deepEqual(output, expected)
   })

@@ -26,6 +26,8 @@ export type JsonPrimitive = boolean | number | string | null
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive
 
+export type AssociationStatus = "active" | "suspended"
+
 export type CountryISO =
   | "AD"
   | "AE"
@@ -296,10 +298,24 @@ export interface Association {
   addressZipCode: string | null
   bankAccountBIC: string | null
   bankAccountHolderName: string | null
-  bankAccountIBAN: string | null
+  bankAccountIBANEncrypted: string | null
+  commissionRate: Generated<Numeric>
+  defaultVatRate: Generated<Numeric>
+  hostingFeeCents: Generated<number>
+  hostingFeeCurrency: Generated<Currency>
   id: Generated<string>
+  logoUrl: string | null
+  membershipFeeCents: Generated<number>
+  membershipFeeCurrency: Generated<Currency>
   name: string
+  overdraftLimitCents: Generated<number>
+  overdraftLimitCurrency: Generated<Currency>
+  primaryColor: string | null
   siret: string | null
+  slug: string
+  status: Generated<AssociationStatus>
+  sumupAccountApiKeyEncrypted: string | null
+  sumupAccountMerchantCode: string | null
 }
 
 export interface LogData {

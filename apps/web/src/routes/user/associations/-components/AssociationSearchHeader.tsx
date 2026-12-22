@@ -1,10 +1,16 @@
-import type { AssociationSearchFilters, AssociationSearchQuery } from "@repo/models/Association"
+import type {
+  AssociationSearchFilters,
+  AssociationSearchQuery,
+  AssociationStatus,
+} from "@repo/models/Association"
+import { ASSOCIATION_STATUSES } from "@repo/models/Association"
 import type { UserInfo } from "@repo/models/AuthUser"
 import type { CountryISO } from "@repo/models/I18n"
 import { Link } from "@tanstack/react-router"
 import { Plus } from "lucide-react"
 import { useMemo } from "react"
 import { useTranslations } from "use-intl"
+import { AssociationStatusBadge } from "../../../../DataDisplay/Association/AssociationStatusBadge/AssociationStatusBadge.tsx"
 import type { SearchFilter } from "../../../../DataDisplay/Search/SearchFilters.tsx"
 import {
   getBooleanFilterValues,
@@ -14,7 +20,11 @@ import { SearchHeader } from "../../../../DataDisplay/Search/SearchHeader.tsx"
 import { Button } from "../../../../Design/Button/Button.tsx"
 import { useCountryItems } from "./useCountryItems.tsx"
 
-const FILTERS_CLEARED: AssociationSearchFilters = { addressCountryISO: null, hasBankAccount: null }
+const FILTERS_CLEARED: AssociationSearchFilters = {
+  status: null,
+  addressCountryISO: null,
+  hasBankAccount: null,
+}
 
 export interface AssociationSearchHeaderProps {
   query: AssociationSearchQuery["query"]
@@ -32,8 +42,25 @@ export const AssociationSearchHeader: React.FC<AssociationSearchHeaderProps> = (
 
   const countryItems = useCountryItems()
 
+  const isSuperAdministrator = authenticatedUser.role === "superAdministrator"
+
   const searchFilters = useMemo((): SearchFilter[] => {
-    return [
+    const filtersForEveryone: SearchFilter[] = [
+      {
+        id: "status",
+        label: t("Association.status.label"),
+        data: ASSOCIATION_STATUSES.map((status) => {
+          return {
+            value: status,
+            label: t(`Association.status.values.${status}`),
+            display: <AssociationStatusBadge status={status} />,
+          }
+        }),
+        selectedValues: filters.status ?? [],
+        onSelect: (status) => {
+          onFiltersChange({ ...filters, status: status as AssociationStatus[] })
+        },
+      },
       {
         id: "addressCountryISO",
         label: t("Association.address.countryISO"),
@@ -43,6 +70,12 @@ export const AssociationSearchHeader: React.FC<AssociationSearchHeaderProps> = (
           onFiltersChange({ ...filters, addressCountryISO: addressCountryISO as CountryISO[] })
         },
       },
+    ]
+    if (!isSuperAdministrator) {
+      return filtersForEveryone
+    }
+    return [
+      ...filtersForEveryone,
       {
         id: "hasBankAccount",
         label: t("Association.bankAccount.label"),
@@ -57,7 +90,7 @@ export const AssociationSearchHeader: React.FC<AssociationSearchHeaderProps> = (
         },
       },
     ]
-  }, [filters, onFiltersChange, t, countryItems])
+  }, [filters, onFiltersChange, t, countryItems, isSuperAdministrator])
 
   return (
     <>
@@ -71,7 +104,7 @@ export const AssociationSearchHeader: React.FC<AssociationSearchHeaderProps> = (
         }}
       />
 
-      {authenticatedUser.role === "superAdministrator" ? (
+      {isSuperAdministrator ? (
         <Button asChild className="h-10 shrink-0 px-2 sm:px-4">
           <Link to="/user/associations/create" aria-label={t("Association.create.action")}>
             <Plus size={18} />

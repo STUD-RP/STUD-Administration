@@ -32,6 +32,7 @@ export const AssociationCreate: React.FC<AssociationCreateProps> = (props) => {
         <Section className="pt-3 sm:pt-4">
           <AssociationFormUI
             association={ASSOCIATION_EMPTY}
+            isSlugEditable
             conflict={getAssociationConflict({
               error: associationCreateMutation.error,
               association: associationCreateMutation.variables?.body,

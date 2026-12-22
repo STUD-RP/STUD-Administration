@@ -6,11 +6,64 @@ import {
   IBAN_MAX_LENGTH,
   IBANZod,
   SIRETZod,
+  ASSOCIATION_SLUG_MAX_LENGTH,
+  AssociationZod,
   formatIBAN,
   formatSIRET,
+  getAssociationSlugSuggestion,
+  maskIBAN,
 } from "../Association.ts"
 
 describe("Association", () => {
+  describe("getAssociationSlugSuggestion", () => {
+    for (const [name, expected] of [
+      ["CNAMUS", "cnamus"],
+      ["BDA Kléber", "bda-kleber"],
+      ["Ciné-club  Orangerie !", "cine-club-orangerie"],
+      ["", ""],
+      ["!!", ""],
+    ] as const) {
+      it(`should suggest "${expected}" for "${name}"`, () => {
+        // Arrange - Given
+        const input = name
+
+        // Act - When
+        const output = getAssociationSlugSuggestion(input)
+
+        // Assert - Then
+        assert.strictEqual(output, expected)
+      })
+    }
+
+    it("should suggest a valid slug for a name longer than the maximum length, cut on a space", () => {
+      // Arrange - Given
+      const nameStart = "".padEnd(ASSOCIATION_SLUG_MAX_LENGTH - 1, "a")
+      const input = `${nameStart} b`
+
+      // Act - When
+      const output = getAssociationSlugSuggestion(input)
+
+      // Assert - Then
+      const expected = nameStart
+      assert.strictEqual(output, expected)
+      assert.strictEqual(AssociationZod.slug.safeParse(output).success, true)
+    })
+  })
+
+  describe("maskIBAN", () => {
+    it("should keep only the first 4 and the last 3 characters", () => {
+      // Arrange - Given
+      const input = "FR7630006000011234567890189"
+
+      // Act - When
+      const output = formatIBAN(maskIBAN(input))
+
+      // Assert - Then
+      const expected = "FR76 **** **** **** **** **** 189"
+      assert.strictEqual(output, expected)
+    })
+  })
+
   describe("SIRETZod", () => {
     it("should accept a valid SIRET typed with spaces, without its spaces", () => {
       // Arrange - Given

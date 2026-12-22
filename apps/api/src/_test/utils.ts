@@ -2,7 +2,13 @@ import crypto from "node:crypto"
 import { setTimeout } from "node:timers/promises"
 import type { InferContractRouterInputs } from "@orpc/contract"
 import { call } from "@orpc/server"
-import type { Association, AssociationSummary } from "@repo/models/Association"
+import type {
+  Association,
+  AssociationEditable,
+  AssociationSubscription,
+  AssociationSummary,
+} from "@repo/models/Association"
+import { getAssociationSlugSuggestion } from "@repo/models/Association"
 import type { AuthAuthorization, User } from "@repo/models/AuthUser"
 import { AUTH_COOKIE_NAME, AUTH_PROVIDER_CLASSIC, AUTH_TOKEN_TYPE } from "@repo/models/AuthUser"
 import type { LogData, LogDataScope } from "@repo/models/LogData"
@@ -11,8 +17,12 @@ import { passwordHash } from "@repo/utils/crypto"
 import type { Duration } from "@repo/utils/date"
 import { calculateDate } from "@repo/utils/date"
 import type { Transaction } from "kysely"
-import type { AssociationSettings } from "../domain/Association/getAssociationColumns.ts"
-import { getAssociationColumns } from "../domain/Association/getAssociationColumns.ts"
+import type { AssociationBankSettingsSecret } from "../domain/Association/getAssociationBankSettingsColumns.ts"
+import { getAssociationBankSettingsColumns } from "../domain/Association/getAssociationBankSettingsColumns.ts"
+import {
+  getAssociationColumns,
+  getAssociationSubscriptionColumns,
+} from "../domain/Association/getAssociationColumns.ts"
 import type { ORPCContext } from "../oRPC.ts"
 import type { apiContract } from "../routes/contract.ts"
 import { apiRouter } from "../routes/router.ts"
@@ -99,14 +109,66 @@ export const createClassicUserTest = async (
   return { userId: id, email, password: input.password }
 }
 
+export const ASSOCIATION_EDITABLE_TEST = {
+  name: "CNAMUS",
+  siret: null,
+  address: null,
+  logoUrl: null,
+  primaryColor: null,
+  defaultVatRate: 0,
+  overdraftLimit: { cents: 0, currency: "EUR" },
+  membershipFee: { cents: 0, currency: "EUR" },
+} as const satisfies AssociationEditable
+
+export const ASSOCIATION_SUBSCRIPTION_TEST = {
+  status: "active",
+  commissionRate: 0.045,
+  hostingFee: { cents: 100_00, currency: "EUR" },
+} as const satisfies AssociationSubscription
+
+export interface AssociationSettingsTest
+  extends
+    Partial<AssociationEditable>,
+    Partial<AssociationSubscription>,
+    Partial<AssociationBankSettingsSecret> {}
 export const createAssociationTest = async (
   name: Association["name"],
-  settings: Partial<AssociationSettings> = {},
+  settings: AssociationSettingsTest = {},
 ): Promise<AssociationSummary> => {
+  const association = {
+    ...ASSOCIATION_EDITABLE_TEST,
+    ...ASSOCIATION_SUBSCRIPTION_TEST,
+    bankAccount: null,
+    sumupAccount: null,
+    ...settings,
+    name,
+  }
   return await database
     .insertInto("Association")
-    .values(getAssociationColumns({ name, ...settings }))
+    .values({
+      slug: getAssociationSlugSuggestion(name),
+      ...getAssociationColumns(association),
+      ...getAssociationSubscriptionColumns(association),
+      ...getAssociationBankSettingsColumns(association),
+    })
     .returning(["Association.id", "Association.name"])
+    .executeTakeFirstOrThrow()
+}
+
+export interface AssociationSecretsStored {
+  iban: string | null
+  sumupApiKey: string | null
+}
+export const getAssociationSecretsStored = async (
+  associationId: Association["id"],
+): Promise<AssociationSecretsStored> => {
+  return await database
+    .selectFrom("Association")
+    .select([
+      "Association.bankAccountIBANEncrypted as iban",
+      "Association.sumupAccountApiKeyEncrypted as sumupApiKey",
+    ])
+    .where("Association.id", "=", associationId)
     .executeTakeFirstOrThrow()
 }
 

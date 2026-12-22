@@ -1,5 +1,6 @@
 import { ORPCError } from "@orpc/server"
 import type { LogDataScope } from "@repo/models/LogData"
+import { ASSOCIATION_BANK_SETTINGS_LOG_DATA_FIELDS } from "@repo/models/LogData"
 import type { Expression, ExpressionBuilder, SqlBool } from "kysely"
 import { expressionBuilder } from "kysely"
 import type { GetManagedAssociationsConditionInput } from "../../domain/Association/getManagedAssociationsCondition.ts"
@@ -14,7 +15,7 @@ export interface GetReadableLogDataConditionInput {
 }
 
 /**
- * The history of a user names every association they had, including those an association administrator does not manage, so only a super administrator reads it.
+ * The history of a user names every association they had, including those an association administrator does not manage, so only a super administrator reads it. The same goes for the changes of the bank settings of an association.
  */
 export const getReadableLogDataCondition = async (
   input: GetReadableLogDataConditionInput,
@@ -41,8 +42,13 @@ export const getReadableLogDataCondition = async (
     .selectFrom("Association")
     .select("Association.id")
     .where(managedAssociationsCondition)
+  const notBankSettingsCondition = expression.or([
+    expression("LogData.field", "is", null),
+    expression("LogData.field", "not in", ASSOCIATION_BANK_SETTINGS_LOG_DATA_FIELDS),
+  ])
   if (scope == null) {
     return expression.and([
+      notBankSettingsCondition,
       expression("LogData.table", "=", "Association"),
       expression("LogData.entityId", "in", managedAssociationsQuery),
     ])
@@ -59,5 +65,5 @@ export const getReadableLogDataCondition = async (
   if (association == null) {
     throw new ORPCError("NOT_FOUND", { message: `Association "${scope.entityId}" does not exist.` })
   }
-  return scopeCondition
+  return expression.and([scopeCondition, notBankSettingsCondition])
 }

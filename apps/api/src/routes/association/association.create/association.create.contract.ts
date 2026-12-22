@@ -1,7 +1,7 @@
 import { oc } from "@orpc/contract"
 import {
   AssociationCreateOutputZodObject,
-  AssociationEditableZodObject,
+  AssociationCreateZodObject,
 } from "@repo/models/Association"
 import { AuthHeadersZodObject } from "@repo/models/AuthUser"
 import * as z from "zod"
@@ -16,7 +16,7 @@ export const associationCreateContract = oc
   })
   .input(
     z.object({
-      body: AssociationEditableZodObject,
+      body: AssociationCreateZodObject,
       headers: AuthHeadersZodObject,
     }),
   )

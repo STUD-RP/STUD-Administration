@@ -15,7 +15,11 @@ import { Header } from "../../../../Layout/HeaderSidebar/Header.tsx"
 import { AssociationSearchHeader } from "./AssociationSearchHeader.tsx"
 import { AssociationSearchUI } from "./AssociationSearchUI.tsx"
 
-const FILTERS_CLEARED: AssociationSearchFilters = { addressCountryISO: null, hasBankAccount: null }
+const FILTERS_CLEARED: AssociationSearchFilters = {
+  status: null,
+  addressCountryISO: null,
+  hasBankAccount: null,
+}
 
 export interface AssociationSearchProps {
   search: AssociationSearchQuery
@@ -32,10 +36,15 @@ export const AssociationSearch: React.FC<AssociationSearchProps> = (props) => {
   >()
 
   const filters = useMemo((): AssociationSearchFilters => {
-    return { addressCountryISO: search.addressCountryISO, hasBankAccount: search.hasBankAccount }
-  }, [search.addressCountryISO, search.hasBankAccount])
+    return {
+      status: search.status,
+      addressCountryISO: search.addressCountryISO,
+      hasBankAccount: search.hasBankAccount,
+    }
+  }, [search.status, search.addressCountryISO, search.hasBankAccount])
 
-  const hasActiveFilters = filters.addressCountryISO != null || filters.hasBankAccount != null
+  const hasActiveFilters =
+    filters.status != null || filters.addressCountryISO != null || filters.hasBankAccount != null
 
   const associationSearchQuery = useQuery(
     apiClientQuery.association.search.queryOptions({

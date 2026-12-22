@@ -1,8 +1,14 @@
 import { call, ORPCError } from "@orpc/server"
+import { ASSOCIATION_CNAMUS_BANK_SETTINGS_MOCK } from "@repo/models/mock/Association"
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import type { ApiInputs } from "../../../_test/utils.ts"
-import { createAssociationTest, createAuthTest, getTestContext } from "../../../_test/utils.ts"
+import {
+  ASSOCIATION_EDITABLE_TEST,
+  createAssociationTest,
+  createAuthTest,
+  getTestContext,
+} from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
 
 describe("logData.getFilterValues", () => {
@@ -30,7 +36,6 @@ describe("logData.getFilterValues", () => {
     const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
     const bob = await createAuthTest({ displayName: "Bob", associationIds: [cnamus.id] })
     const carol = await createAuthTest({ displayName: "Carol", associationIds: [adecaweb.id] })
-    const association = { siret: null, address: null, bankAccount: null }
     for (const { user, id, name } of [
       { user: alice, id: cnamus.id, name: "CNAMUS 2" },
       { user: bob, id: cnamus.id, name: "CNAMUS 3" },
@@ -40,7 +45,7 @@ describe("logData.getFilterValues", () => {
       const headers = { authorization: user.authorization }
       await call(
         apiRouter.association.update,
-        { params: { id }, body: { ...association, name }, headers },
+        { params: { id }, body: { ...ASSOCIATION_EDITABLE_TEST, name }, headers },
         { context: getTestContext(headers) },
       )
     }
@@ -62,6 +67,47 @@ describe("logData.getFilterValues", () => {
         { id: bob.userId, displayName: "Bob" },
       ],
     }
+    assert.deepEqual(output, expected)
+  })
+
+  it("should offer the fields of the bank settings to a super administrator only", async () => {
+    // Arrange - Given
+    const cnamus = await createAssociationTest("CNAMUS")
+    const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
+    const bob = await createAuthTest({ associationIds: [cnamus.id] })
+    const aliceHeaders = { authorization: alice.authorization }
+    const { iban } = ASSOCIATION_CNAMUS_BANK_SETTINGS_MOCK.bankAccount
+    await call(
+      apiRouter.association.updateBankSettings,
+      {
+        params: { id: cnamus.id },
+        body: { bankAccount: { holderName: null, iban, bic: null }, sumupAccount: null },
+        headers: aliceHeaders,
+      },
+      { context: getTestContext(aliceHeaders) },
+    )
+
+    // Act - When
+    const output = await Promise.all(
+      [alice, bob].map(async (user) => {
+        const headers = { authorization: user.authorization }
+        return await call(
+          apiRouter.logData.getFilterValues,
+          { headers, query: {} },
+          { context: getTestContext(headers) },
+        )
+      }),
+    )
+
+    // Assert - Then
+    const expected = [
+      {
+        tables: ["Association"],
+        fields: [{ table: "Association", field: "bankAccountIBAN" }],
+        modifiedBy: [{ id: alice.userId, displayName: "Alice" }],
+      },
+      { tables: [], fields: [], modifiedBy: [] },
+    ]
     assert.deepEqual(output, expected)
   })
 
@@ -101,7 +147,7 @@ describe("logData.getFilterValues", () => {
         apiRouter.association.update,
         {
           params: { id: association.id },
-          body: { name: `${association.name} 2`, siret: null, address: null, bankAccount: null },
+          body: { ...ASSOCIATION_EDITABLE_TEST, name: `${association.name} 2` },
           headers,
         },
         { context: getTestContext(headers) },

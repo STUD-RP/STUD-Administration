@@ -1,16 +1,28 @@
 import { call, ORPCError } from "@orpc/server"
-import type { Association, AssociationUniqueField } from "@repo/models/Association"
+import type {
+  Association,
+  AssociationCreate,
+  AssociationUniqueField,
+} from "@repo/models/Association"
+import { ASSOCIATION_SLUG_MAX_LENGTH } from "@repo/models/Association"
 import { ASSOCIATION_CNAMUS_MOCK } from "@repo/models/mock/Association"
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import type { ApiInputs, CreateAuthTestOutput } from "../../../_test/utils.ts"
 import {
+  ASSOCIATION_EDITABLE_TEST,
+  ASSOCIATION_SUBSCRIPTION_TEST,
   createAssociationTest,
   createAuthTest,
   getHistoryTest,
   getTestContext,
 } from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
+
+const ASSOCIATION_CREATE_TEST = {
+  ...ASSOCIATION_EDITABLE_TEST,
+  slug: "cnamus",
+} as const satisfies AssociationCreate
 
 const getAssociation = async (
   user: CreateAuthTestOutput,
@@ -49,7 +61,7 @@ describe("association.create", () => {
   it('should return "UNAUTHORIZED" when no authorization header is provided', async () => {
     // Arrange - Given
     const input: ApiInputs["association"]["create"] = {
-      body: { name: "CNAMUS", siret: null, address: null, bankAccount: null },
+      body: ASSOCIATION_CREATE_TEST,
       headers: {},
     }
     const context = getTestContext(input.headers)
@@ -68,7 +80,7 @@ describe("association.create", () => {
     const alice = await createAuthTest({ associationIds: [adecaweb.id] })
     const bob = await createAuthTest({ role: "superAdministrator" })
     const input: ApiInputs["association"]["create"] = {
-      body: { name: "CNAMUS", siret: null, address: null, bankAccount: null },
+      body: ASSOCIATION_CREATE_TEST,
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -85,11 +97,11 @@ describe("association.create", () => {
     assert.deepEqual(await getAssociationNames(bob), expectedNames)
   })
 
-  it("should create an association with only a name", async () => {
+  it("should create an active association with only a name and a slug, under the default subscription", async () => {
     // Arrange - Given
     const alice = await createAuthTest({ role: "superAdministrator" })
     const input: ApiInputs["association"]["create"] = {
-      body: { name: "CNAMUS", siret: null, address: null, bankAccount: null },
+      body: ASSOCIATION_CREATE_TEST,
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -99,16 +111,26 @@ describe("association.create", () => {
 
     // Assert - Then
     const output = await getAssociation(alice, id)
-    const expected = { id, name: "CNAMUS", siret: null, address: null, bankAccount: null }
+    const expected = {
+      ...ASSOCIATION_CREATE_TEST,
+      ...ASSOCIATION_SUBSCRIPTION_TEST,
+      id,
+    }
     assert.deepEqual(output, expected)
   })
 
   it("should create a complete association", async () => {
     // Arrange - Given
-    const { name, siret, address, bankAccount } = ASSOCIATION_CNAMUS_MOCK
+    const {
+      id: _id,
+      status,
+      commissionRate,
+      hostingFee,
+      ...associationCreate
+    } = ASSOCIATION_CNAMUS_MOCK
     const alice = await createAuthTest({ role: "superAdministrator" })
     const input: ApiInputs["association"]["create"] = {
-      body: { name, siret, address, bankAccount },
+      body: associationCreate,
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -118,7 +140,7 @@ describe("association.create", () => {
 
     // Assert - Then
     const output = await getAssociation(alice, id)
-    const expected = { id, name, siret, address, bankAccount }
+    const expected = { ...associationCreate, id, status, commissionRate, hostingFee }
     assert.deepEqual(output, expected)
   })
 
@@ -129,7 +151,7 @@ describe("association.create", () => {
     const bob = await createAuthTest({ role: "superAdministrator" })
     const carol = await createAuthTest({ associationIds: [adecaweb.id] })
     const input: ApiInputs["association"]["create"] = {
-      body: { name: "CNAMUS", siret: null, address: null, bankAccount: null },
+      body: ASSOCIATION_CREATE_TEST,
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -148,7 +170,7 @@ describe("association.create", () => {
     await createAssociationTest("ADECAWEB")
     const alice = await createAuthTest({ role: "superAdministrator" })
     const input: ApiInputs["association"]["create"] = {
-      body: { name: "CNAMUS", siret: null, address: null, bankAccount: null },
+      body: ASSOCIATION_CREATE_TEST,
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -166,12 +188,7 @@ describe("association.create", () => {
     // Arrange - Given
     const alice = await createAuthTest({ role: "superAdministrator" })
     const input: ApiInputs["association"]["create"] = {
-      body: {
-        name: null as unknown as Association["name"],
-        siret: null,
-        address: null,
-        bankAccount: null,
-      },
+      body: { ...ASSOCIATION_CREATE_TEST, name: null as unknown as Association["name"] },
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)
@@ -186,6 +203,33 @@ describe("association.create", () => {
     assert.deepEqual(await getAssociationNames(alice), expectedNames)
   })
 
+  for (const [description, slug] of [
+    ["an empty slug", ""],
+    ["an uppercase slug", "CNAMUS"],
+    ["a slug with a space", "cnam us"],
+    ["a slug ending with a dash", "cnamus-"],
+    ["a slug longer than the maximum length", "a".repeat(ASSOCIATION_SLUG_MAX_LENGTH + 1)],
+  ] as const) {
+    it(`should return "BAD_REQUEST" for ${description}, and create nothing`, async () => {
+      // Arrange - Given
+      const alice = await createAuthTest({ role: "superAdministrator" })
+      const input: ApiInputs["association"]["create"] = {
+        body: { ...ASSOCIATION_CREATE_TEST, slug },
+        headers: { authorization: alice.authorization },
+      }
+      const context = getTestContext(input.headers)
+
+      // Act - When
+      const output = call(apiRouter.association.create, input, { context })
+
+      // Assert - Then
+      const expected = { code: "BAD_REQUEST" }
+      await assert.rejects(output, expected)
+      const expectedNames: string[] = []
+      assert.deepEqual(await getAssociationNames(alice), expectedNames)
+    })
+  }
+
   describe("when another association already uses the values", () => {
     const { siret } = ASSOCIATION_CNAMUS_MOCK
 
@@ -194,7 +238,7 @@ describe("association.create", () => {
       await createAssociationTest("CNAMUS")
       const alice = await createAuthTest({ role: "superAdministrator" })
       const input: ApiInputs["association"]["create"] = {
-        body: { name: "CNAMUS", siret, address: null, bankAccount: null },
+        body: { ...ASSOCIATION_CREATE_TEST, slug: "cnamus-strasbourg", siret },
         headers: { authorization: alice.authorization },
       }
       const context = getTestContext(input.headers)
@@ -209,12 +253,35 @@ describe("association.create", () => {
       assert.deepEqual(await getAssociationNames(alice), expectedNames)
     })
 
+    it('should return "CONFLICT" with the slug', async () => {
+      // Arrange - Given
+      await createAssociationTest("CNAMUS")
+      const alice = await createAuthTest({ role: "superAdministrator" })
+      const input: ApiInputs["association"]["create"] = {
+        body: { ...ASSOCIATION_CREATE_TEST, name: "CNAMUS Strasbourg" },
+        headers: { authorization: alice.authorization },
+      }
+      const context = getTestContext(input.headers)
+
+      // Act - When
+      const output = call(apiRouter.association.create, input, { context })
+
+      // Assert - Then
+      const expected = getConflictError(["slug"])
+      await assert.rejects(output, expected)
+    })
+
     it('should return "CONFLICT" with the SIRET', async () => {
       // Arrange - Given
       await createAssociationTest("CNAMUS", { siret })
       const alice = await createAuthTest({ role: "superAdministrator" })
       const input: ApiInputs["association"]["create"] = {
-        body: { name: "CNAMUS Strasbourg", siret, address: null, bankAccount: null },
+        body: {
+          ...ASSOCIATION_CREATE_TEST,
+          name: "CNAMUS Strasbourg",
+          slug: "cnamus-strasbourg",
+          siret,
+        },
         headers: { authorization: alice.authorization },
       }
       const context = getTestContext(input.headers)
@@ -227,13 +294,13 @@ describe("association.create", () => {
       await assert.rejects(output, expected)
     })
 
-    it('should return "CONFLICT" with both, used by two different associations', async () => {
+    it('should return "CONFLICT" with the name and the SIRET, used by two different associations', async () => {
       // Arrange - Given
       await createAssociationTest("CNAMUS", { siret })
       await createAssociationTest("ADECAWEB")
       const alice = await createAuthTest({ role: "superAdministrator" })
       const input: ApiInputs["association"]["create"] = {
-        body: { name: "ADECAWEB", siret, address: null, bankAccount: null },
+        body: { ...ASSOCIATION_CREATE_TEST, name: "ADECAWEB", slug: "adecaweb-2", siret },
         headers: { authorization: alice.authorization },
       }
       const context = getTestContext(input.headers)
@@ -252,7 +319,7 @@ describe("association.create", () => {
       const bob = await createAuthTest({ role: "superAdministrator" })
       const inputs = [alice, bob].map((user): ApiInputs["association"]["create"] => {
         return {
-          body: { name: "CNAMUS", siret, address: null, bankAccount: null },
+          body: { ...ASSOCIATION_CREATE_TEST, siret },
           headers: { authorization: user.authorization },
         }
       })
@@ -270,7 +337,7 @@ describe("association.create", () => {
       const output = creations.flatMap((creation) => {
         return creation.status === "rejected" ? [creation.reason as unknown] : []
       })
-      const expected = [getConflictError(["name", "siret"])]
+      const expected = [getConflictError(["name", "slug", "siret"])]
       assert.deepEqual(output, expected)
       const expectedNames = ["CNAMUS"]
       assert.deepEqual(await getAssociationNames(alice), expectedNames)
@@ -281,7 +348,7 @@ describe("association.create", () => {
     // Arrange - Given
     const alice = await createAuthTest({ role: "superAdministrator" })
     const input: ApiInputs["association"]["create"] = {
-      body: { name: "CNAMUS", siret: null, address: null, bankAccount: null },
+      body: ASSOCIATION_CREATE_TEST,
       headers: { authorization: alice.authorization },
     }
     const context = getTestContext(input.headers)

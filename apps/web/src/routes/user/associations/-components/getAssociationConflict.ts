@@ -1,11 +1,10 @@
 import { getHasErrorCode, getIsORPCError } from "@repo/api-client"
-import type { AssociationEditable } from "@repo/models/Association"
 import { AssociationConflictErrorDataZodObject } from "@repo/models/Association"
 import type { AssociationConflict } from "./AssociationFormUI.tsx"
 
 export interface GetAssociationConflictInput {
   error: unknown
-  association: AssociationEditable | undefined
+  association: AssociationConflict["association"] | undefined
 }
 
 export const getAssociationConflict = (

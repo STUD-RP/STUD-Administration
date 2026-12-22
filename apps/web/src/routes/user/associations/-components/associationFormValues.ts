@@ -1,33 +1,43 @@
-import type {
-  AssociationAddress,
-  AssociationBankAccount,
-  AssociationEditable,
-} from "@repo/models/Association"
+import type { AssociationAddress, AssociationCreate } from "@repo/models/Association"
 import {
   AssociationAddressZodObject,
-  AssociationBankAccountZodObject,
-  AssociationEditableZodObject,
-  formatIBAN,
+  AssociationCreateZodObject,
+  AssociationZod,
   formatSIRET,
   SIRETZod,
 } from "@repo/models/Association"
-import { getIsEmptyValue } from "@repo/utils/object"
-import * as z from "zod"
+import type { I18nLocale } from "@repo/models/I18n"
+import { CURRENCY_DEFAULT } from "@repo/models/I18n"
+import {
+  getPriceInputValue,
+  getRateInputValue,
+  PriceInputZod,
+  RateInputZod,
+} from "./associationDecimalInputs.ts"
+import { getNullWhenEmptyZod } from "./getNullWhenEmptyZod.ts"
 
-export const ASSOCIATION_EMPTY: AssociationEditable = {
+export const ASSOCIATION_EMPTY: AssociationCreate = {
+  slug: "",
   name: "",
   siret: null,
   address: null,
-  bankAccount: null,
+  logoUrl: null,
+  primaryColor: null,
+  defaultVatRate: 0,
+  overdraftLimit: { cents: 0, currency: CURRENCY_DEFAULT },
+  membershipFee: { cents: 0, currency: CURRENCY_DEFAULT },
 }
 
-export interface AssociationFormValues {
-  name: AssociationEditable["name"]
+export interface AssociationFormValues extends Pick<AssociationCreate, "slug" | "name"> {
   siret: string
   address: Omit<AssociationAddress, "countryISO"> & {
     countryISO: AssociationAddress["countryISO"] | null
   }
-  bankAccount: AssociationBankAccount
+  logoUrl: string
+  primaryColor: string
+  defaultVatRate: string
+  overdraftLimit: string
+  membershipFee: string
 }
 
 const ADDRESS_EMPTY: AssociationFormValues["address"] = {
@@ -37,45 +47,29 @@ const ADDRESS_EMPTY: AssociationFormValues["address"] = {
   countryISO: null,
 }
 
-const BANK_ACCOUNT_EMPTY: AssociationFormValues["bankAccount"] = {
-  holderName: "",
-  iban: "",
-  bic: "",
-}
-
-export const getIsGroupEmpty = (group: object): boolean => {
-  return Object.values(group).every((value) => {
-    return getIsEmptyValue(value)
-  })
-}
-
-const getNullWhenEmptyZod = <Schema extends z.ZodType>(
-  schema: Schema,
-): z.ZodPreprocess<z.ZodNullable<Schema>> => {
-  return z.preprocess((value) => {
-    const isEmpty =
-      typeof value === "object" && value != null ? getIsGroupEmpty(value) : getIsEmptyValue(value)
-    return isEmpty ? null : value
-  }, schema.nullable())
-}
-
-export const AssociationFormZodObject = AssociationEditableZodObject.extend({
+export const AssociationFormZodObject = AssociationCreateZodObject.extend({
   siret: getNullWhenEmptyZod(SIRETZod),
   address: getNullWhenEmptyZod(AssociationAddressZodObject),
-  bankAccount: getNullWhenEmptyZod(AssociationBankAccountZodObject),
+  logoUrl: getNullWhenEmptyZod(AssociationZod.logoUrl),
+  primaryColor: getNullWhenEmptyZod(AssociationZod.primaryColor),
+  defaultVatRate: RateInputZod,
+  overdraftLimit: PriceInputZod,
+  membershipFee: PriceInputZod,
 })
 
 export const getAssociationFormValues = (
-  association: AssociationEditable,
+  association: AssociationCreate,
+  i18nLocale: I18nLocale,
 ): AssociationFormValues => {
-  const { name, siret, address, bankAccount } = association
   return {
-    name,
-    siret: siret == null ? "" : formatSIRET(siret),
-    address: address ?? ADDRESS_EMPTY,
-    bankAccount:
-      bankAccount == null
-        ? BANK_ACCOUNT_EMPTY
-        : { ...bankAccount, iban: formatIBAN(bankAccount.iban) },
+    slug: association.slug,
+    name: association.name,
+    siret: association.siret == null ? "" : formatSIRET(association.siret),
+    address: association.address ?? ADDRESS_EMPTY,
+    logoUrl: association.logoUrl ?? "",
+    primaryColor: association.primaryColor ?? "",
+    defaultVatRate: getRateInputValue(association.defaultVatRate, i18nLocale),
+    overdraftLimit: getPriceInputValue(association.overdraftLimit, i18nLocale),
+    membershipFee: getPriceInputValue(association.membershipFee, i18nLocale),
   }
 }

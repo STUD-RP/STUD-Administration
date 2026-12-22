@@ -1,7 +1,11 @@
+import { maskIBAN } from "@repo/models/Association"
 import type { CalendarDayRange, PaginationInformation } from "@repo/models/Entity"
 import { CalendarDayZod, PAGINATION_PER_PAGE_DEFAULT } from "@repo/models/Entity"
 import type { LogData, LogDataSearchFilters } from "@repo/models/LogData"
-import { ASSOCIATION_CNAMUS_MOCK } from "@repo/models/mock/Association"
+import {
+  ASSOCIATION_CNAMUS_BANK_SETTINGS_MOCK,
+  ASSOCIATION_CNAMUS_MOCK,
+} from "@repo/models/mock/Association"
 import { USER_AUDE_MOCK, USER_MINA_MOCK, USER_THEO_MOCK } from "@repo/models/mock/AuthUser"
 import { expect, fn, waitFor, within } from "storybook/test"
 import { preview } from "../../../.storybook/preview.tsx"
@@ -63,7 +67,32 @@ const ASSOCIATION_HISTORY: LogData[] = [
   getChange(ASSOCIATION_ENTITY, {
     field: "bankAccountIBAN",
     oldValue: null,
-    newValue: ASSOCIATION_CNAMUS_MOCK.bankAccount.iban,
+    newValue: maskIBAN(ASSOCIATION_CNAMUS_BANK_SETTINGS_MOCK.bankAccount.iban),
+  }),
+  getChange(ASSOCIATION_ENTITY, {
+    field: "sumupAccountApiKey",
+    oldValue: null,
+    newValue: "********",
+  }),
+  getChange(ASSOCIATION_ENTITY, {
+    field: "status",
+    oldValue: "active",
+    newValue: "suspended",
+  }),
+  getChange(ASSOCIATION_ENTITY, {
+    field: "commissionRate",
+    oldValue: 0.045,
+    newValue: 0.03,
+  }),
+  getChange(ASSOCIATION_ENTITY, {
+    field: "membershipFee",
+    oldValue: { cents: 0, currency: "EUR" },
+    newValue: { cents: 11_00, currency: "EUR" },
+  }),
+  getChange(ASSOCIATION_ENTITY, {
+    field: "primaryColor",
+    oldValue: null,
+    newValue: "#0B5FFF",
   }),
   getChange(ASSOCIATION_ENTITY, {
     field: "addressCountryISO",
@@ -222,7 +251,12 @@ Association.test(
 
     // Assert - Then
     const expected = [
-      [...change, "IBAN", "", "FR04 3000 4008 1910 0076 5432 117"],
+      [...change, "IBAN", "", "FR04 **** **** **** **** **** 117"],
+      [...change, "Clé API SumUp", "", "********"],
+      [...change, "Statut", "Active", "Suspendue"],
+      [...change, "Commission", "4,5 %", "3 %"],
+      [...change, "Cotisation annuelle", "0,00 €", "11,00 €"],
+      [...change, "Couleur principale", "", "#0B5FFF"],
       [...change, "Pays", "Belgique", "France"],
       [...change, "SIRET", "", "775 672 271 00001"],
       [...change, "Nom", "CNAM US", "CNAMUS"],

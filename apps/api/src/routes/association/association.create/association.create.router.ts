@@ -4,6 +4,7 @@ import { getAssociationColumns } from "../../../domain/Association/getAssociatio
 import { insertLogDataCreate } from "../../../domain/LogData/insertLogDataCreate.ts"
 import { authenticatedProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
+import { assertSuperAdministrator } from "../assertSuperAdministrator.ts"
 import { getAssociationFieldsInConflict } from "../getAssociationFieldsInConflict.ts"
 
 export const associationCreateRouter = authenticatedProcedure.association.create.handler(
@@ -11,21 +12,15 @@ export const associationCreateRouter = authenticatedProcedure.association.create
     const authenticatedUserId = context.auth.authJWT.userId
 
     return await database.transaction().execute(async (transaction) => {
-      const authenticatedUser = await transaction
-        .selectFrom("User")
-        .select("User.role")
-        .where("User.id", "=", authenticatedUserId)
-        .forShare()
-        .executeTakeFirst()
-      if (authenticatedUser?.role !== "superAdministrator") {
-        throw new ORPCError("FORBIDDEN", {
-          message: 'Only a "superAdministrator" creates associations.',
-        })
-      }
+      await assertSuperAdministrator({
+        transaction,
+        userId: authenticatedUserId,
+        action: "creates associations",
+      })
 
       const associationCreated = await transaction
         .insertInto("Association")
-        .values(getAssociationColumns(input.body))
+        .values({ slug: input.body.slug, ...getAssociationColumns(input.body) })
         .onConflict((conflict) => {
           return conflict.doNothing()
         })

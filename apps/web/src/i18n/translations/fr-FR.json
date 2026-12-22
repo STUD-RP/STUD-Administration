@@ -144,6 +144,19 @@
       "label": "Nom",
       "alreadyUsed": "Ce nom est déjà utilisé."
     },
+    "slug": {
+      "label": "Identifiant",
+      "description": "Désigne l'association dans les autres applications. Il ne change plus après la création.",
+      "invalid": "Identifiant invalide. Il contient des lettres minuscules sans accent, des chiffres et des tirets simples.",
+      "alreadyUsed": "Cet identifiant est déjà utilisé."
+    },
+    "status": {
+      "label": "Statut",
+      "values": {
+        "active": "Active",
+        "suspended": "Suspendue"
+      }
+    },
     "siret": {
       "label": "SIRET",
       "invalid": "SIRET invalide. Il contient 14 chiffres.",
@@ -155,6 +168,36 @@
       "zipCode": "Code postal",
       "city": "Ville",
       "countryISO": "Pays"
+    },
+    "logoUrl": {
+      "label": "URL du logo",
+      "invalid": "URL invalide. Elle commence par http:// ou https://."
+    },
+    "primaryColor": {
+      "label": "Couleur principale",
+      "pick": "Choisir une couleur",
+      "invalid": "Couleur invalide. Exemple : #0B5FFF."
+    },
+    "rateInvalid": "Saisissez un pourcentage entre 0 et 100.",
+    "priceInvalid": "Saisissez un montant positif, avec 2 décimales au maximum.",
+    "defaultVatRate": {
+      "label": "TVA par défaut",
+      "description": "0 % si l'association en est exonérée."
+    },
+    "overdraftLimit": {
+      "label": "Découvert autorisé",
+      "description": "Solde négatif maximal d'un étudiant."
+    },
+    "membershipFee": {
+      "label": "Cotisation annuelle"
+    },
+    "commissionRate": {
+      "label": "Commission",
+      "description": "Part de chaque transaction gardée par la plateforme."
+    },
+    "hostingFee": {
+      "label": "Hébergement annuel",
+      "description": "Offert quand les commissions de l'année le dépassent."
     },
     "bankAccount": {
       "label": "Compte bancaire",
@@ -170,13 +213,27 @@
       "isSet": "Avec compte bancaire",
       "isNotSet": "Sans compte bancaire"
     },
+    "sumupAccount": {
+      "label": "Compte SumUp",
+      "merchantCode": "Code marchand SumUp",
+      "apiKey": "Clé API SumUp",
+      "apiKeyStored": "Une clé est enregistrée. Laissez vide pour la garder.",
+      "remove": {
+        "title": "Supprimer le compte SumUp ?",
+        "description": "L'association n'encaisse plus de paiement par carte, et sa clé API est effacée."
+      }
+    },
     "searchPlaceholder": "Nom, SIRET ou ville...",
-    "conflict": "Ce nom ou ce SIRET est déjà utilisé.",
+    "conflict": "Une autre association utilise déjà ces informations.",
     "tabs": {
-      "general": "Général"
+      "general": "Général",
+      "subscription": "Abonnement",
+      "bankSettings": "Banque"
     },
     "sections": {
-      "identity": "Identité"
+      "identity": "Identité",
+      "branding": "Image de marque",
+      "finances": "Finances"
     },
     "create": {
       "title": "Nouvelle association",
@@ -185,6 +242,13 @@
     },
     "update": {
       "success": "Association mise à jour."
+    },
+    "subscription": {
+      "readOnly": "Seul un super administrateur modifie l'abonnement.",
+      "updated": "Abonnement mis à jour."
+    },
+    "bankSettings": {
+      "updated": "Coordonnées bancaires mises à jour."
     }
   },
   "User": {

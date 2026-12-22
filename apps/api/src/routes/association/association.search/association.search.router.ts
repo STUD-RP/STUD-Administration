@@ -21,18 +21,23 @@ export const associationSearchRouter = authenticatedProcedure.association.search
       sortBy,
       sortDirection,
       groupBy,
+      status,
       addressCountryISO,
       hasBankAccount,
     } = input.query
     const expression = expressionBuilder<Database, "Association">()
 
     const getHasBankAccountCondition = (): Expression<SqlBool> | null => {
-      if (hasBankAccount == null) {
+      if (hasBankAccount == null || context.auth.role !== "superAdministrator") {
         return null
       }
       return expression.or(
         hasBankAccount.map((isBankAccountSet) => {
-          return expression("Association.bankAccountIBAN", isBankAccountSet ? "is not" : "is", null)
+          return expression(
+            "Association.bankAccountIBANEncrypted",
+            isBankAccountSet ? "is not" : "is",
+            null,
+          )
         }),
       )
     }
@@ -41,6 +46,7 @@ export const associationSearchRouter = authenticatedProcedure.association.search
       expression,
       conditions: [
         getManagedAssociationsCondition({ expression, auth: context.auth }),
+        getFilterCondition({ expression, column: "Association.status", values: status }),
         getFilterCondition({
           expression,
           column: "Association.addressCountryISO",
@@ -51,6 +57,7 @@ export const associationSearchRouter = authenticatedProcedure.association.search
           ? null
           : expression.or([
               searchStringExpression<"Association">({ query, column: "Association.name" }),
+              searchStringExpression<"Association">({ query, column: "Association.slug" }),
               searchStringExpression<"Association">({
                 query: query.replaceAll(/\s/gu, ""),
                 column: "Association.siret",
@@ -60,7 +67,7 @@ export const associationSearchRouter = authenticatedProcedure.association.search
       ],
     })
 
-    let dataQuery = getAssociationsQuery()
+    let dataQuery = getAssociationsQuery(database)
       .limit(perPage)
       .offset(calculatePaginationOffset({ page, perPage }))
 
