@@ -1,6 +1,6 @@
 import type { CalendarDayRange } from "@repo/models/Entity"
 import { ListFilter, RotateCcw } from "lucide-react"
-import { useTranslations } from "use-intl"
+import { useFormatter, useTranslations } from "use-intl"
 import { classNames } from "../../configuration.ts"
 import {
   Accordion,
@@ -86,7 +86,7 @@ export interface SearchFiltersProps {
   /**
    * Restores every filter at once, keyed by {@link SearchFilter.id}. Resetting cannot call each filter's own `onSelect` in turn, as they each apply their change on top of the same snapshot of the filters and would overwrite one another, leaving all but the last one untouched.
    */
-  onReset?: (defaultValuesById: Record<SearchFilter["id"], string[]>) => void
+  onReset: (defaultValuesById: Record<SearchFilter["id"], string[]>) => void
 
   className?: string
 }
@@ -162,6 +162,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = (props) => {
     className,
   } = props
   const t = useTranslations()
+  const format = useFormatter()
 
   const activeDateRangeFilters = dateRangeFilters.filter((dateRangeFilter) => {
     return getIsSearchFilterDateRangeActive(dateRangeFilter)
@@ -187,13 +188,12 @@ export const SearchFilters: React.FC<SearchFiltersProps> = (props) => {
   ]
   const hasActiveFilters = activeFilterLabels.length > 0
 
-  const resettableFilters = filters.filter((filter) => {
-    return getIsSearchFilterResettable(filter)
-  })
   const hasResettableFilters =
-    resettableFilters.length > 0 ||
     activeDateRangeFilters.length > 0 ||
-    activeCustomFilters.length > 0
+    activeCustomFilters.length > 0 ||
+    filters.some((filter) => {
+      return getIsSearchFilterResettable(filter)
+    })
 
   const sectionIds = [
     ...dateRangeFilters.map((dateRangeFilter) => {
@@ -231,7 +231,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = (props) => {
             label={
               <div className="font-normal">
                 <span className="font-semibold">{t("data.filters.activeFields")}</span>{" "}
-                {activeFilterLabels.join(", ")}
+                {format.list(activeFilterLabels, { type: "unit", style: "short" })}
               </div>
             }
           />
@@ -265,19 +265,13 @@ export const SearchFilters: React.FC<SearchFiltersProps> = (props) => {
                     customFilter.onReset()
                   }
 
-                  if (onReset != null) {
-                    onReset(
-                      Object.fromEntries(
-                        filters.map((filter) => {
-                          return [filter.id, getSearchFilterDefaultValues(filter)]
-                        }),
-                      ),
-                    )
-                    return
-                  }
-                  for (const filter of resettableFilters) {
-                    filter.onSelect(getSearchFilterDefaultValues(filter))
-                  }
+                  onReset(
+                    Object.fromEntries(
+                      filters.map((filter) => {
+                        return [filter.id, getSearchFilterDefaultValues(filter)]
+                      }),
+                    ),
+                  )
                 }}
               >
                 <RotateCcw size={14} />
@@ -357,7 +351,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = (props) => {
                         checked={areAllSelected}
                         disabled={filter.isDisabled}
                         className="size-4"
-                        aria-label={`${t("data.filters.selectAll")} - ${filter.label}`}
+                        aria-label={t("data.filters.selectAllOf", { filter: filter.label })}
                         onCheckedChange={(checked) => {
                           filter.onSelect(checked ? filterValues : [])
                         }}

@@ -393,7 +393,7 @@ Default.test(
 
 Default.test(
   "should keep the menu of a column open to move it several slots in a row",
-  async ({ canvasElement, userEvent }) => {
+  async ({ canvas, canvasElement, userEvent }) => {
     // Arrange - Given
     const columnMenu = await openColumnMenu({ canvasElement, userEvent, columnLabel: "Nom" })
     const moveLeftItem = await within(columnMenu).findByRole("menuitem", {
@@ -413,6 +413,9 @@ Default.test(
     await waitFor(async () => {
       await expect(getColumnHeaderLabels(canvasElement)).toEqual(expected)
     })
+    await expect(await canvas.findByRole("row", { name: /Bernard/u })).toHaveTextContent(
+      "1MembreStrasbourgBernard",
+    )
     await expect(moveRightItem).toHaveAttribute("aria-disabled", "true")
     await expect(moveLeftItem).not.toHaveAttribute("aria-disabled")
   },
@@ -683,6 +686,31 @@ Grouped.test("should collapse and expand every group at once", async ({ canvas, 
   await expect(await canvas.findByRole("cell", { name: "Bernard" })).toBeVisible()
   await expect(await canvas.findByRole("cell", { name: "Petit" })).toBeVisible()
 })
+
+Grouped.test(
+  "should expand every group again when the grouping changes",
+  async ({ canvas, canvasElement, userEvent }) => {
+    // Arrange - Given
+    await userEvent.click(await canvas.findByRole("button", { name: GROUPS_COLLAPSE_LABEL }))
+    await waitFor(async () => {
+      await expect(canvas.queryByRole("cell", { name: "Bernard" })).toBeNull()
+    })
+
+    const popover = await openColumnsPopover({ canvasElement, userEvent })
+
+    // Act - When
+    for (const columnLabel of ["Ville", "Rôle"]) {
+      const columnItem = await findColumnItem(popover, columnLabel)
+      await userEvent.click(
+        await within(columnItem).findByRole("radio", { name: COLUMN_GROUP_BY_LABEL }),
+      )
+    }
+
+    // Assert - Then
+    await expect(await canvas.findByRole("cell", { name: "Bernard" })).toBeVisible()
+    await expect(canvas.queryByRole("button", { name: GROUP_EXPAND_LABEL })).toBeNull()
+  },
+)
 
 export const Loading = meta.story({
   args: { items: [], isLoading: true },

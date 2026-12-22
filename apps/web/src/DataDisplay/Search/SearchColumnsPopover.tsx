@@ -166,7 +166,7 @@ const SearchColumnsPopoverRow = <Item extends RowData>(
           variant="ghost"
           type="button"
           className="min-w-0 flex-1 justify-between gap-1 py-0 pr-0 pl-1 font-normal"
-          aria-label={`${t("data.columns.sortColumn")} - ${columnLabel}`}
+          aria-label={t("data.columns.sortColumn", { column: columnLabel })}
           onClick={() => {
             sort.toggleSort(column.id)
           }}

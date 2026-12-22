@@ -11,9 +11,9 @@ import { restrictToHorizontalAxis } from "@dnd-kit/modifiers"
 import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import { clamp } from "@repo/utils/math"
-import type { ColumnSizingState, Header, Row, RowData } from "@tanstack/react-table"
+import type { Cell, ColumnSizingState, Header, Row, RowData } from "@tanstack/react-table"
 import { ChevronDown, ChevronRight } from "lucide-react"
-import { Fragment, useId, useLayoutEffect, useRef, useState } from "react"
+import { Fragment, memo, useId, useLayoutEffect, useRef, useState } from "react"
 import { useFormatter, useTranslations } from "use-intl"
 import { classNames } from "../../configuration.ts"
 import { BadgeHeadingContext } from "../../Design/Badge/Badge.tsx"
@@ -361,16 +361,7 @@ export const SearchTableContent = <Item extends RowData>(
 
   const tableReference = useRef<HTMLTableElement>(null)
   const columnAutoWidths = useSearchColumnAutoWidths(tableReference)
-  const columnAutoWidthsEnabled: ColumnSizingState = Object.fromEntries(
-    Object.entries(columnAutoWidths).filter(([columnId]) => {
-      const column = table.getColumn(columnId)
-      return column != null && getSearchColumnCanAutoWidth(column.columnDef)
-    }),
-  )
-  const columnWidths: ColumnSizingState = {
-    ...columnAutoWidthsEnabled,
-    ...preferences.columnSizing,
-  }
+  const columnWidths: ColumnSizingState = { ...columnAutoWidths, ...preferences.columnSizing }
 
   const message = isLoading ? null : isError ? (
     <DataError small />
@@ -469,6 +460,7 @@ export const SearchTableContent = <Item extends RowData>(
                   <SearchTableRow
                     key={row.id}
                     row={row}
+                    cells={row.getVisibleCells()}
                     rowNumber={getRowNumber(row)}
                     isSelectable={isSelectable}
                     isSelectionDisabled={!row.getCanSelect()}
@@ -524,7 +516,10 @@ export const SearchTableContent = <Item extends RowData>(
                           <BadgeHeadingContext value>{group.label}</BadgeHeadingContext>
                           <span className="text-sm font-normal text-content-secondary tabular-nums">
                             {isSelectable
-                              ? `${format.number(group.selectedRowsCount)} / ${format.number(group.rows.length)}`
+                              ? t("data.selection.groupRowsCount", {
+                                  selectedCount: group.selectedRowsCount,
+                                  count: group.rows.length,
+                                })
                               : format.number(group.rows.length)}
                           </span>
                         </span>
@@ -539,6 +534,7 @@ export const SearchTableContent = <Item extends RowData>(
                           <SearchTableRow
                             key={row.id}
                             row={row}
+                            cells={row.getVisibleCells()}
                             rowNumber={getRowNumber(row)}
                             isSelectable={isSelectable}
                             isSelectionDisabled={!row.getCanSelect()}
@@ -567,6 +563,7 @@ export const SearchTableContent = <Item extends RowData>(
 
 interface SearchTableRowProps<Item extends RowData> {
   row: Row<SearchTableFeatures, Item>
+  cells: Array<Cell<SearchTableFeatures, Item>>
   rowNumber: number
   isSelectable: boolean
   isSelectionDisabled: boolean
@@ -580,11 +577,12 @@ interface SearchTableRowProps<Item extends RowData> {
   cellOverflow: SearchCellOverflow
 }
 
-const SearchTableRow = <Item extends RowData>(
+const SearchTableRowComponent = <Item extends RowData>(
   props: SearchTableRowProps<Item>,
 ): React.ReactNode => {
   const {
     row,
+    cells,
     rowNumber,
     isSelectable,
     isSelectionDisabled,
@@ -632,8 +630,7 @@ const SearchTableRow = <Item extends RowData>(
         <></>
       )}
 
-      {row
-        .getVisibleCells()
+      {cells
         .filter((cell) => {
           return cell.column.id !== groupByColumnId
         })
@@ -649,7 +646,9 @@ const SearchTableRow = <Item extends RowData>(
               })}
             >
               <div
-                data-search-column-id={cell.column.id}
+                data-search-column-id={
+                  getSearchColumnCanAutoWidth(cell.column.columnDef) ? cell.column.id : undefined
+                }
                 className={classNames({
                   "truncate *:max-w-full *:truncate": !isWrapping && columnWidth != null,
                 })}
@@ -662,3 +661,5 @@ const SearchTableRow = <Item extends RowData>(
     </TableRow>
   )
 }
+
+const SearchTableRow = memo(SearchTableRowComponent) as typeof SearchTableRowComponent

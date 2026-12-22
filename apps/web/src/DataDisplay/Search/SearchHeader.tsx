@@ -16,7 +16,7 @@ export interface SearchHeaderProps {
   filters: SearchFilter[]
   dateRangeFilters?: SearchFilterDateRange[]
   customFilters?: SearchFilterCustom[]
-  onFiltersReset?: SearchFiltersProps["onReset"]
+  onFiltersReset: SearchFiltersProps["onReset"]
 
   inputQueryClassName?: string
 }

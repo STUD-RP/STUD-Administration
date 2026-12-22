@@ -97,7 +97,7 @@ const JOINED_AT_FILTER: SearchFilterDateRange = {
 const meta = preview.meta({
   title: "Data Display/SearchFilters",
   component: SearchFilters,
-  args: { filters: [COUNTRY_FILTER, COMPANY_FILTER] },
+  args: { filters: [COUNTRY_FILTER, COMPANY_FILTER], onReset: fn() },
 })
 export default meta
 
@@ -178,7 +178,11 @@ DefaultValuesChanged.test(
 
 export const ActiveFilters = meta.story({
   args: {
-    filters: [{ ...COUNTRY_FILTER, selectedValues: ["FR"] }, COMPANY_FILTER],
+    filters: [
+      { ...COUNTRY_FILTER, selectedValues: ["FR"] },
+      COMPANY_FILTER,
+      { ...IS_ACTIVE_FILTER, selectedValues: ["false"] },
+    ],
   },
 })
 
@@ -187,7 +191,7 @@ ActiveFilters.test(
   async ({ canvas, canvasElement, userEvent }) => {
     // Arrange - Given
     const filtersButton = await canvas.findByRole("button", { name: FILTERS_LABEL })
-    await expect(filtersButton).not.toHaveTextContent("1")
+    await expect(filtersButton).toHaveTextContent(/^Filtres$/u)
     const tooltipTrigger = await canvas.findByRole("note", { name: ACTIVE_FILTERS_LABEL })
 
     // Act - When
@@ -203,7 +207,8 @@ ActiveFilters.test(
       }
       return tooltipContent
     })
-    await expect(tooltip).toHaveTextContent(COUNTRY_FILTER_LABEL)
+    const expected = `${ACTIVE_FILTERS_LABEL} ${COUNTRY_FILTER_LABEL} et ${IS_ACTIVE_FILTER_LABEL}`
+    await expect(tooltip).toHaveTextContent(expected)
     await expect(tooltip).not.toHaveTextContent(COMPANY_FILTER_LABEL)
   },
 )
@@ -254,37 +259,12 @@ AllValuesSelected.test(
   },
 )
 
-export const ResetToDefaultValues = meta.story({
-  args: {
-    filters: [{ ...COUNTRY_FILTER, selectedValues: ["FR"], onSelect: fn() }, IS_ACTIVE_FILTER],
-  },
-})
-
-ResetToDefaultValues.test(
-  "should restore each filter to its default rather than clearing them all",
-  async ({ canvas, canvasElement, userEvent, args }) => {
-    // Arrange - Given
-    await userEvent.click(await canvas.findByRole("button", { name: FILTERS_LABEL }))
-    const body = within(canvasElement.ownerDocument.body)
-    await body.findByText(FILTERS_DESCRIPTION)
-    const [countryFilter, isActiveFilter] = args.filters
-
-    // Act - When
-    await userEvent.click(await body.findByRole("button", { name: RESET_LABEL }))
-
-    // Assert - Then
-    await expect(countryFilter?.onSelect).toHaveBeenCalledWith([])
-    await expect(isActiveFilter?.onSelect).not.toHaveBeenCalled()
-  },
-)
-
 export const ResetSeveralFiltersAtOnce = meta.story({
   args: {
     filters: [
       { ...COUNTRY_FILTER, selectedValues: ["FR"], onSelect: fn() },
       { ...IS_ACTIVE_FILTER, selectedValues: ["false"], onSelect: fn() },
     ],
-    onReset: fn(),
   },
 })
 

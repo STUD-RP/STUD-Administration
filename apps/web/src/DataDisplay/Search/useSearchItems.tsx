@@ -58,6 +58,12 @@ export const useSearchItems = <Item extends RowData>(
   const { grouping, paginationInformation, rowSelection, setRowSelection } = useSearch()
   const [collapsedGroupKeys, setCollapsedGroupKeys] = useState<ReadonlySet<string>>(new Set())
 
+  const [lastGroupBy, setLastGroupBy] = useState(grouping.groupBy)
+  if (grouping.groupBy !== lastGroupBy) {
+    setLastGroupBy(grouping.groupBy)
+    setCollapsedGroupKeys(new Set())
+  }
+
   const isSelectable = table.options.getRowId != null
   const groupByColumnId = grouping.groupBy
   const rows = table.getRowModel().rows

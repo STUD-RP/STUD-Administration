@@ -76,7 +76,7 @@
       "dragHandle": "Drag to reorder",
       "groupByColumn": "Group by this column",
       "groupByNone": "No grouping",
-      "sortColumn": "Sort by this column",
+      "sortColumn": "Sort by this column - {column}",
       "sortHeader": "Sort",
       "cellOverflow": {
         "label": "Text too long",
@@ -103,7 +103,8 @@
       "selectRow": "Select row",
       "selectGroup": "Select all rows in the group",
       "clear": "Clear selection",
-      "actions": "Actions"
+      "actions": "Actions",
+      "groupRowsCount": "{selectedCount, number} / {count, number}"
     },
     "pagination": {
       "firstPage": "First page",
@@ -122,7 +123,8 @@
       "all": "All",
       "empty": "No result matches these filters.",
       "emptyDescription": "Change or reset the filters to see other results.",
-      "reset": "Reset filters"
+      "reset": "Reset filters",
+      "selectAllOf": "Select all - {filter}"
     },
     "search": {
       "placeholder": "Search...",

@@ -76,7 +76,7 @@
       "dragHandle": "Glisser pour réorganiser",
       "groupByColumn": "Grouper par cette colonne",
       "groupByNone": "Sans regroupement",
-      "sortColumn": "Trier par cette colonne",
+      "sortColumn": "Trier par cette colonne - {column}",
       "sortHeader": "Trier",
       "cellOverflow": {
         "label": "Texte trop long",
@@ -103,7 +103,8 @@
       "selectRow": "Sélectionner la ligne",
       "selectGroup": "Sélectionner toutes les lignes du groupe",
       "clear": "Effacer la sélection",
-      "actions": "Actions"
+      "actions": "Actions",
+      "groupRowsCount": "{selectedCount, number} / {count, number}"
     },
     "pagination": {
       "firstPage": "Première page",
@@ -122,7 +123,8 @@
       "all": "Tous",
       "empty": "Aucun résultat ne correspond à ces filtres.",
       "emptyDescription": "Modifiez ou réinitialisez les filtres pour voir d'autres résultats.",
-      "reset": "Réinitialiser les filtres"
+      "reset": "Réinitialiser les filtres",
+      "selectAllOf": "Tout sélectionner - {filter}"
     },
     "search": {
       "placeholder": "Rechercher...",
