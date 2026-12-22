@@ -3,6 +3,7 @@ import { useTranslations } from "use-intl"
 import { classNames } from "../../configuration.ts"
 import type { ButtonProps } from "../Button/Button.tsx"
 import { Button } from "../Button/Button.tsx"
+import type { DialogContentProps } from "./Dialog.tsx"
 import {
   DialogClose,
   DialogContent,
@@ -13,7 +14,8 @@ import {
 
 export type DialogConfirmVariant = "danger" | "success" | "warning"
 
-export interface DialogConfirmContentProps extends React.PropsWithChildren {
+export interface DialogConfirmContentProps
+  extends React.PropsWithChildren, Pick<DialogContentProps, "onCloseAutoFocus"> {
   title?: React.ReactNode
 
   /** `null` removes the description line entirely. */
@@ -41,6 +43,7 @@ export const DialogConfirmContent: React.FC<DialogConfirmContentProps> = (props)
     isReversible = false,
     isLoading = false,
     onConfirm,
+    onCloseAutoFocus,
     className,
     children,
   } = props
@@ -55,6 +58,7 @@ export const DialogConfirmContent: React.FC<DialogConfirmContentProps> = (props)
         className,
       )}
       showCloseButton={false}
+      onCloseAutoFocus={onCloseAutoFocus}
       {...(areYouSureText == null ? { "aria-describedby": undefined } : {})}
     >
       <DialogHeader className="text-center">

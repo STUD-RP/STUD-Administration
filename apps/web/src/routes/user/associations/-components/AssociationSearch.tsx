@@ -19,7 +19,7 @@ const FILTERS_CLEARED: AssociationSearchFilters = { addressCountryISO: null, has
 
 export interface AssociationSearchProps {
   search: AssociationSearchQuery
-  auth: Pick<AuthState, "authorization">
+  auth: Pick<AuthState, "authorization" | "user">
 }
 
 export const AssociationSearch: React.FC<AssociationSearchProps> = (props) => {
@@ -57,6 +57,7 @@ export const AssociationSearch: React.FC<AssociationSearchProps> = (props) => {
             onQueryChange={onQueryChange}
             filters={filters}
             onFiltersChange={setSearch}
+            authenticatedUser={auth.user}
           />
         }
       />

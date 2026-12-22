@@ -1,6 +1,8 @@
 import type { AssociationSearchFilters, AssociationSearchQuery } from "@repo/models/Association"
+import type { UserInfo } from "@repo/models/AuthUser"
 import type { CountryISO } from "@repo/models/I18n"
-import { COUNTRIES_ISO } from "@repo/models/I18n"
+import { Link } from "@tanstack/react-router"
+import { Plus } from "lucide-react"
 import { useMemo } from "react"
 import { useTranslations } from "use-intl"
 import type { SearchFilter } from "../../../../DataDisplay/Search/SearchFilters.tsx"
@@ -9,8 +11,8 @@ import {
   parseBooleanFilterValues,
 } from "../../../../DataDisplay/Search/SearchFilters.tsx"
 import { SearchHeader } from "../../../../DataDisplay/Search/SearchHeader.tsx"
-import { useSortedByLabel } from "../../../../Hook/useSortedByLabel.ts"
-import { CountryDisplay } from "../../../../i18n/CountryDisplay/CountryDisplay.tsx"
+import { Button } from "../../../../Design/Button/Button.tsx"
+import { useCountryItems } from "./useCountryItems.tsx"
 
 const FILTERS_CLEARED: AssociationSearchFilters = { addressCountryISO: null, hasBankAccount: null }
 
@@ -20,31 +22,22 @@ export interface AssociationSearchHeaderProps {
 
   filters: AssociationSearchFilters
   onFiltersChange: (filters: AssociationSearchFilters) => void
+
+  authenticatedUser: Pick<UserInfo, "role">
 }
 
 export const AssociationSearchHeader: React.FC<AssociationSearchHeaderProps> = (props) => {
-  const { query, onQueryChange, filters, onFiltersChange } = props
+  const { query, onQueryChange, filters, onFiltersChange, authenticatedUser } = props
   const t = useTranslations()
 
-  const countriesSorted = useSortedByLabel({
-    values: COUNTRIES_ISO,
-    getLabel: (countryISO) => {
-      return t(`countries.${countryISO}`)
-    },
-  })
+  const countryItems = useCountryItems()
 
   const searchFilters = useMemo((): SearchFilter[] => {
     return [
       {
         id: "addressCountryISO",
         label: t("Association.address.countryISO"),
-        data: countriesSorted.map((countryISO) => {
-          return {
-            value: countryISO,
-            label: t(`countries.${countryISO}`),
-            display: <CountryDisplay countryISO={countryISO} />,
-          }
-        }),
+        data: countryItems,
         selectedValues: filters.addressCountryISO ?? [],
         onSelect: (addressCountryISO) => {
           onFiltersChange({ ...filters, addressCountryISO: addressCountryISO as CountryISO[] })
@@ -64,17 +57,30 @@ export const AssociationSearchHeader: React.FC<AssociationSearchHeaderProps> = (
         },
       },
     ]
-  }, [filters, onFiltersChange, t, countriesSorted])
+  }, [filters, onFiltersChange, t, countryItems])
 
   return (
-    <SearchHeader
-      query={query}
-      onQueryChange={onQueryChange}
-      queryPlaceholder={t("Association.searchPlaceholder")}
-      filters={searchFilters}
-      onFiltersReset={() => {
-        onFiltersChange(FILTERS_CLEARED)
-      }}
-    />
+    <>
+      <SearchHeader
+        query={query}
+        onQueryChange={onQueryChange}
+        queryPlaceholder={t("Association.searchPlaceholder")}
+        filters={searchFilters}
+        onFiltersReset={() => {
+          onFiltersChange(FILTERS_CLEARED)
+        }}
+      />
+
+      {authenticatedUser.role === "superAdministrator" ? (
+        <Button asChild className="h-10 shrink-0 px-2 sm:px-4">
+          <Link to="/user/associations/create" aria-label={t("Association.create.action")}>
+            <Plus size={18} />
+            <span className="hidden sm:inline">{t("Association.create.action")}</span>
+          </Link>
+        </Button>
+      ) : (
+        <></>
+      )}
+    </>
   )
 }

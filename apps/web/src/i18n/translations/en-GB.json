@@ -138,13 +138,18 @@
   "Association": {
     "labelPlural": "Associations",
     "name": {
-      "label": "Name"
+      "label": "Name",
+      "alreadyUsed": "This name is already used."
     },
     "siret": {
-      "label": "SIRET"
+      "label": "SIRET",
+      "invalid": "Invalid SIRET. It contains 14 digits.",
+      "alreadyUsed": "This SIRET is already used."
     },
     "address": {
       "label": "Postal address",
+      "street": "Street",
+      "zipCode": "Postcode",
       "city": "City",
       "countryISO": "Country"
     },
@@ -152,11 +157,32 @@
       "label": "Bank account",
       "holderName": "Account holder",
       "iban": "IBAN",
+      "ibanInvalid": "Invalid IBAN.",
       "bic": "BIC",
+      "bicInvalid": "Invalid BIC. It contains 8 or 11 characters.",
+      "remove": {
+        "title": "Delete the bank account?",
+        "description": "Without a bank account, the association no longer receives any payment."
+      },
       "isSet": "With a bank account",
       "isNotSet": "Without a bank account"
     },
-    "searchPlaceholder": "Name, SIRET or city..."
+    "searchPlaceholder": "Name, SIRET or city...",
+    "conflict": "This name or SIRET is already used.",
+    "tabs": {
+      "general": "General"
+    },
+    "sections": {
+      "identity": "Identity"
+    },
+    "create": {
+      "title": "New association",
+      "action": "Add an association",
+      "success": "Association created."
+    },
+    "update": {
+      "success": "Association updated."
+    }
   },
   "User": {
     "labelPlural": "Users",

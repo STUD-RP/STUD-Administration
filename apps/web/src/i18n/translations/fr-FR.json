@@ -138,13 +138,18 @@
   "Association": {
     "labelPlural": "Associations",
     "name": {
-      "label": "Nom"
+      "label": "Nom",
+      "alreadyUsed": "Ce nom est déjà utilisé."
     },
     "siret": {
-      "label": "SIRET"
+      "label": "SIRET",
+      "invalid": "SIRET invalide. Il contient 14 chiffres.",
+      "alreadyUsed": "Ce SIRET est déjà utilisé."
     },
     "address": {
       "label": "Adresse postale",
+      "street": "Rue",
+      "zipCode": "Code postal",
       "city": "Ville",
       "countryISO": "Pays"
     },
@@ -152,11 +157,32 @@
       "label": "Compte bancaire",
       "holderName": "Titulaire",
       "iban": "IBAN",
+      "ibanInvalid": "IBAN invalide.",
       "bic": "BIC",
+      "bicInvalid": "BIC invalide. Il contient 8 ou 11 caractères.",
+      "remove": {
+        "title": "Supprimer le compte bancaire ?",
+        "description": "Sans compte bancaire, l'association ne reçoit plus aucun paiement."
+      },
       "isSet": "Avec compte bancaire",
       "isNotSet": "Sans compte bancaire"
     },
-    "searchPlaceholder": "Nom, SIRET ou ville..."
+    "searchPlaceholder": "Nom, SIRET ou ville...",
+    "conflict": "Ce nom ou ce SIRET est déjà utilisé.",
+    "tabs": {
+      "general": "Général"
+    },
+    "sections": {
+      "identity": "Identité"
+    },
+    "create": {
+      "title": "Nouvelle association",
+      "action": "Ajouter une association",
+      "success": "Association créée."
+    },
+    "update": {
+      "success": "Association mise à jour."
+    }
   },
   "User": {
     "labelPlural": "Utilisateurs",

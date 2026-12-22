@@ -137,7 +137,7 @@ UserCreateForm.test(
     await userEvent.click(createButton)
 
     // Assert - Then
-    const expected = ["Nom est obligatoire.", "E-mail invalide."]
+    const expected = ["Nom est obligatoire.", "E-mail est obligatoire."]
     const output = (await canvas.findAllByRole("alert")).map((alert) => {
       return alert.textContent
     })

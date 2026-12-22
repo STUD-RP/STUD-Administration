@@ -1,4 +1,5 @@
 import crypto from "node:crypto"
+import { setTimeout } from "node:timers/promises"
 import type { InferContractRouterInputs } from "@orpc/contract"
 import { call } from "@orpc/server"
 import type { Association, AssociationSummary } from "@repo/models/Association"
@@ -103,6 +104,35 @@ export const createAssociationTest = async (
     .values(getAssociationColumns({ name, ...settings }))
     .returning(["Association.id", "Association.name"])
     .executeTakeFirstOrThrow()
+}
+
+const LOCK_WAIT_MILLISECONDS = 200
+
+export interface UnassignAssociationsDuringTestInput {
+  userId: User["id"]
+  request: () => Promise<unknown>
+}
+export const unassignAssociationsDuringTest = async (
+  input: UnassignAssociationsDuringTestInput,
+): Promise<PromiseSettledResult<unknown>> => {
+  const { userId, request } = input
+  const { requestSettled } = await database.transaction().execute(async (transaction) => {
+    await transaction
+      .selectFrom("User")
+      .select("User.id")
+      .where("User.id", "=", userId)
+      .forNoKeyUpdate()
+      .executeTakeFirstOrThrow()
+    const requestsSettled = Promise.allSettled([request()])
+    await Promise.race([requestsSettled, setTimeout(LOCK_WAIT_MILLISECONDS)])
+    await transaction
+      .deleteFrom("UserAssociation")
+      .where("UserAssociation.userId", "=", userId)
+      .executeTakeFirst()
+    return { requestSettled: requestsSettled }
+  })
+  const [result] = await requestSettled
+  return result
 }
 
 export interface SignInClassicTestInput {

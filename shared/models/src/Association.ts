@@ -56,7 +56,7 @@ export const SIRETZod = z.coerce
   .string<string>()
   .overwrite(removeWhitespace)
   .regex(/^\d{14}$/u)
-  .refine(getIsLuhnChecksumValid, { message: "Invalid SIRET checksum." })
+  .refine(getIsLuhnChecksumValid)
 export type SIRET = z.infer<typeof SIRETZod>
 
 /**
@@ -83,14 +83,14 @@ const getIsIBANChecksumValid = (iban: string): boolean => {
   return BigInt(digits) % IBAN_CHECKSUM_MODULUS === IBAN_CHECKSUM_REMAINDER
 }
 
-export const IBANZod = z.coerce
-  .string<string>()
+export const IBANZod = z
+  .string()
   .overwrite(removeWhitespace)
   .toUpperCase()
   .min(IBAN_MIN_LENGTH)
   .max(IBAN_MAX_LENGTH)
-  .regex(/^[A-Z]{2}\d{2}[A-Z0-9]+$/u)
-  .refine(getIsIBANChecksumValid, { message: "Invalid IBAN checksum." })
+  .regex(/^[A-Z]{2}\d{2}[A-Z0-9]+$/u, { abort: true })
+  .refine(getIsIBANChecksumValid)
 export type IBAN = z.infer<typeof IBANZod>
 
 /**
@@ -98,8 +98,8 @@ export type IBAN = z.infer<typeof IBANZod>
  *
  * @see https://en.wikipedia.org/wiki/ISO_9362
  */
-export const BICZod = z.coerce
-  .string<string>()
+export const BICZod = z
+  .string()
   .overwrite(removeWhitespace)
   .toUpperCase()
   .regex(/^[A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?$/u)
@@ -132,9 +132,9 @@ export const ASSOCIATION_ADDRESS_ZIP_CODE_MAX_LENGTH = 20
 export const ASSOCIATION_ADDRESS_CITY_MAX_LENGTH = 100
 
 export const AssociationAddressZod = {
-  street: z.coerce.string<string>().trim().min(1).max(ASSOCIATION_ADDRESS_STREET_MAX_LENGTH),
-  zipCode: z.coerce.string<string>().trim().min(1).max(ASSOCIATION_ADDRESS_ZIP_CODE_MAX_LENGTH),
-  city: z.coerce.string<string>().trim().min(1).max(ASSOCIATION_ADDRESS_CITY_MAX_LENGTH),
+  street: z.string().trim().min(1).max(ASSOCIATION_ADDRESS_STREET_MAX_LENGTH),
+  zipCode: z.string().trim().min(1).max(ASSOCIATION_ADDRESS_ZIP_CODE_MAX_LENGTH),
+  city: z.string().trim().min(1).max(ASSOCIATION_ADDRESS_CITY_MAX_LENGTH),
   countryISO: CountryISOZod,
 }
 export const AssociationAddressZodObject = z.object(AssociationAddressZod)
@@ -146,11 +146,7 @@ export const ASSOCIATION_BANK_ACCOUNT_HOLDER_NAME_MAX_LENGTH = 100
  * Where the STUD'RP MONEY team pays the share of each transaction that belongs to the association.
  */
 export const AssociationBankAccountZod = {
-  holderName: z.coerce
-    .string<string>()
-    .trim()
-    .min(1)
-    .max(ASSOCIATION_BANK_ACCOUNT_HOLDER_NAME_MAX_LENGTH),
+  holderName: z.string().trim().min(1).max(ASSOCIATION_BANK_ACCOUNT_HOLDER_NAME_MAX_LENGTH),
   iban: IBANZod,
   bic: BICZod,
 }
@@ -159,11 +155,7 @@ export type AssociationBankAccount = z.infer<typeof AssociationBankAccountZodObj
 
 export const AssociationZod = {
   id: EntityZod.id,
-  name: z.coerce
-    .string<string>()
-    .trim()
-    .min(ASSOCIATION_NAME_MIN_LENGTH)
-    .max(ASSOCIATION_NAME_MAX_LENGTH),
+  name: z.string().trim().min(ASSOCIATION_NAME_MIN_LENGTH).max(ASSOCIATION_NAME_MAX_LENGTH),
   siret: SIRETZod.nullable(),
   address: AssociationAddressZodObject.nullable(),
   bankAccount: AssociationBankAccountZodObject.nullable(),
@@ -176,6 +168,22 @@ export const AssociationSummaryZodObject = z.object({
   name: AssociationZod.name,
 })
 export type AssociationSummary = z.infer<typeof AssociationSummaryZodObject>
+
+export const AssociationEditableZodObject = AssociationZodObject.omit({ id: true })
+export type AssociationEditable = z.infer<typeof AssociationEditableZodObject>
+
+export const AssociationCreateOutputZodObject = z.object({ id: AssociationZod.id })
+export type AssociationCreateOutput = z.infer<typeof AssociationCreateOutputZodObject>
+
+export const ASSOCIATION_UNIQUE_FIELDS = ["name", "siret"] as const satisfies Array<
+  keyof AssociationEditable
+>
+export type AssociationUniqueField = (typeof ASSOCIATION_UNIQUE_FIELDS)[number]
+
+export const AssociationConflictErrorDataZodObject = z.object({
+  fields: z.array(z.enum(ASSOCIATION_UNIQUE_FIELDS)),
+})
+export type AssociationConflictErrorData = z.infer<typeof AssociationConflictErrorDataZodObject>
 
 export const ASSOCIATION_SORTABLE_FIELDS = [
   "name",
