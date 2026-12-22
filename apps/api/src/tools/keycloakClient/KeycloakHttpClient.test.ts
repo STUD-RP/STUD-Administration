@@ -95,6 +95,13 @@ const countRequests = (path: string): number => {
   }).length
 }
 
+const answerNumberedServiceTokens = (): void => {
+  answers[`POST ${OPENID_PATH}/token`] = () => {
+    const tokensCount = countRequests(`${OPENID_PATH}/token`)
+    return Response.json({ access_token: `service-token-${tokensCount}`, expires_in: 3_600 })
+  }
+}
+
 describe("KeycloakHttpClient", () => {
   beforeEach(() => {
     requests = []
@@ -341,6 +348,82 @@ describe("KeycloakHttpClient", () => {
       // Assert - Then
       const expected = 2
       assert.strictEqual(countRequests(`${OPENID_PATH}/token`), expected)
+    })
+  })
+
+  describe("a service token that Keycloak no longer accepts", () => {
+    it("should be replaced within the same request", async () => {
+      // Arrange - Given
+      answerNumberedServiceTokens()
+      const accountCreated = { username: "ines.durand@cnam.example" }
+      answers[`POST ${ADMINISTRATION_PATH}/users`] = ({ authorization }) => {
+        const status = authorization === "Bearer service-token-1" ? 401 : 201
+        return new Response(null, { status })
+      }
+      answers[`GET ${ADMINISTRATION_PATH}/users`] = () => {
+        return Response.json([
+          {
+            id: USER_ID,
+            ...accountCreated,
+            email: accountCreated.username,
+            enabled: true,
+            emailVerified: false,
+            access: { manage: true },
+          },
+        ])
+      }
+
+      // Act - When
+      const output = await client.createAccount({
+        email: accountCreated.username,
+        firstName: "Inès",
+        lastName: "Durand",
+      })
+
+      // Assert - Then
+      const expected = USER_ID
+      assert.strictEqual(output.id, expected)
+      const bodies = requests
+        .filter((request) => {
+          return request.method === "POST" && request.path === `${ADMINISTRATION_PATH}/users`
+        })
+        .map((request) => {
+          return (JSON.parse(request.body) as { email: string }).email
+        })
+      const expectedBodies = [accountCreated.username, accountCreated.username]
+      assert.deepStrictEqual(bodies, expectedBodies)
+    })
+
+    it("should be replaced once, then fail", async () => {
+      // Arrange - Given
+      answerNumberedServiceTokens()
+      answers[`GET ${ADMINISTRATION_PATH}/users`] = () => {
+        return Response.json({ error: "HTTP 401 Unauthorized" }, { status: 401 })
+      }
+
+      // Act - When
+      const output = client.getAccountByEmail("ines.durand@cnam.example")
+
+      // Assert - Then
+      await assert.rejects(output, /401/u)
+      const expected = 2
+      assert.strictEqual(countRequests(`${ADMINISTRATION_PATH}/users`), expected)
+    })
+
+    it("should be replaced only when it is still the current one", async () => {
+      // Arrange - Given
+      answerNumberedServiceTokens()
+      const serviceToken = await client.getServiceToken()
+      client.discardServiceToken(serviceToken)
+      await client.getServiceToken()
+
+      // Act - When
+      client.discardServiceToken(serviceToken)
+
+      // Assert - Then
+      const output = await client.getServiceToken()
+      const expected = "service-token-2"
+      assert.strictEqual(output, expected)
     })
   })
 

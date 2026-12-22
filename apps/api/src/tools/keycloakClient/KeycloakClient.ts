@@ -58,6 +58,9 @@ export interface KeycloakClient {
   /** Proves to the other services that a request comes from this one. The same token serves until it is about to expire. */
   getServiceToken(): Promise<string>
 
+  /** Forgets a token that a service refused, for the next one to be new. */
+  discardServiceToken(serviceToken: string): void
+
   /** `null` when Keycloak refuses the code. */
   openSession(input: OpenSessionInput): Promise<KeycloakSession | null>
 

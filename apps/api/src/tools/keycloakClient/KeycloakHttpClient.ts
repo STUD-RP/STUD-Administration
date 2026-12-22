@@ -58,6 +58,7 @@ const SERVICE_TOKEN_EXPIRATION_MARGIN_SECONDS = calculateSecondsFromDuration({
 })
 
 const HTTP_STATUS_BAD_REQUEST = 400
+const HTTP_STATUS_UNAUTHORIZED = 401
 const HTTP_STATUS_NOT_FOUND = 404
 const HTTP_STATUS_CONFLICT = 409
 
@@ -160,10 +161,22 @@ export class KeycloakHttpClient implements KeycloakClient {
     this.openId = client.extend({ prefix: openIdURL })
     this.administration = client.extend({
       prefix: `${options.internalURL}/admin/realms/${REALM}`,
+      retry: { limit: 1, methods: [] },
       hooks: {
         beforeRequest: [
           async ({ request }) => {
             request.headers.set("authorization", `Bearer ${await this.getServiceToken()}`)
+          },
+        ],
+        afterResponse: [
+          async ({ request, response, retryCount }) => {
+            if (response.status !== HTTP_STATUS_UNAUTHORIZED || retryCount > 0) {
+              return undefined
+            }
+            const [, serviceToken = ""] = request.headers.get("authorization")?.split(" ") ?? []
+            this.discardServiceToken(serviceToken)
+            request.headers.set("authorization", `Bearer ${await this.getServiceToken()}`)
+            return ky.retry({ request, delay: 0 })
           },
         ],
       },
@@ -208,6 +221,12 @@ export class KeycloakHttpClient implements KeycloakClient {
       }),
     }
     return this.serviceToken.value
+  }
+
+  public discardServiceToken(serviceToken: string): void {
+    if (this.serviceToken?.value === serviceToken) {
+      this.serviceToken = null
+    }
   }
 
   public async openSession(input: OpenSessionInput): Promise<KeycloakSession | null> {

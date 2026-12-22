@@ -35,14 +35,13 @@ interface FakeSession {
   refreshToken: KeycloakSession["refreshToken"]
 }
 
-export const SERVICE_TOKEN_FAKE = "service-token"
-
 /**
  * A realm in memory, with the rules the application relies on: a code and a refresh token work once, and using a refresh token again ends the session.
  */
 export class KeycloakFakeClient implements KeycloakClient {
   public isReachable = true
   public refreshesCount = 0
+  public serviceToken = "service-token-1"
   public readonly accounts = new Map<KeycloakAccount["id"], KeycloakFakeAccount>()
   public readonly associationSlugs = new Set<Association["slug"]>()
   public readonly invitedAccountIds: Array<KeycloakAccount["id"]> = []
@@ -92,7 +91,13 @@ export class KeycloakFakeClient implements KeycloakClient {
 
   public async getServiceToken(): Promise<string> {
     this.assertReachable()
-    return SERVICE_TOKEN_FAKE
+    return this.serviceToken
+  }
+
+  public discardServiceToken(serviceToken: string): void {
+    if (this.serviceToken === serviceToken) {
+      this.serviceToken = `${serviceToken}-renewed`
+    }
   }
 
   public async openSession(input: OpenSessionInput): Promise<KeycloakSession | null> {

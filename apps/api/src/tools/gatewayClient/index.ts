@@ -1,10 +1,11 @@
+import { GATEWAY_URL } from "../../configuration.ts"
 import type { GatewayClient } from "./GatewayClient.ts"
 import { GatewayHttpClient } from "./GatewayHttpClient.ts"
 
 let currentClient: GatewayClient | null = null
 
 const getDefaultClient = (): GatewayClient => {
-  return new GatewayHttpClient()
+  return new GatewayHttpClient({ gatewayURL: GATEWAY_URL })
 }
 
 export const gatewayClient = {
