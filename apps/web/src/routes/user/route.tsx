@@ -1,7 +1,7 @@
 import { ROUTE_AUTH_WEB_SIGN_IN } from "@repo/models/AuthUser"
 import { createFileRoute, Outlet, redirect, useChildMatches } from "@tanstack/react-router"
-import { ErrorNotFound } from "../../Design/Error/ErrorNotFound/ErrorNotFound.tsx"
 import { Header } from "../../Layout/HeaderSidebar/Header.tsx"
+import { HeaderNotFound } from "../../Layout/HeaderSidebar/HeaderNotFound.tsx"
 import { HeaderSidebar } from "../../Layout/HeaderSidebar/HeaderSidebar.tsx"
 import { HeaderSidebarProvider } from "../../Layout/HeaderSidebar/HeaderSidebarContext.tsx"
 
@@ -26,16 +26,6 @@ const RouteComponent: React.FC<RouteComponentProps> = () => {
   )
 }
 
-interface NotFoundComponentProps {}
-const NotFoundComponent: React.FC<NotFoundComponentProps> = () => {
-  return (
-    <>
-      <Header />
-      <ErrorNotFound />
-    </>
-  )
-}
-
 export const Route = createFileRoute("/user")({
   component: RouteComponent,
   beforeLoad: ({ context, location }) => {
@@ -47,5 +37,5 @@ export const Route = createFileRoute("/user")({
     }
     return { auth: context.auth }
   },
-  notFoundComponent: NotFoundComponent,
+  notFoundComponent: HeaderNotFound,
 })

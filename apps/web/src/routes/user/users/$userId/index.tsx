@@ -2,6 +2,7 @@ import { getHasErrorCode } from "@repo/api-client"
 import { createFileRoute, notFound, stripSearchParams } from "@tanstack/react-router"
 import * as z from "zod"
 import { apiClientQuery } from "../../../../configuration.ts"
+import { HeaderNotFound } from "../../../../Layout/HeaderSidebar/HeaderNotFound.tsx"
 import type { NavigationItemKey } from "../../../../Layout/HeaderSidebar/useNavigation.tsx"
 import { UserById } from "../-components/UserById.tsx"
 import { UserTabZod } from "../-components/userTabs.ts"
@@ -43,4 +44,5 @@ export const Route = createFileRoute("/user/users/$userId/")({
       })
     return { sidebarActiveKey: "users" as const satisfies NavigationItemKey }
   },
+  notFoundComponent: HeaderNotFound,
 })
