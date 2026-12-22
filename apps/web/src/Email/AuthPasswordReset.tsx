@@ -55,10 +55,8 @@ const Component: ReactEmail<AuthPasswordResetProps> = async (props) => {
       </EmailCtaButton>
 
       <Section className="mb-4 px-0 py-2">
-        <Text className="m-0 text-[14px] text-[#374151]">
-          {t("emails.AuthPasswordReset.fallback")}
-        </Text>
-        <Link href={resetURL.toString()} className="text-[12px] text-[#c1002a] underline">
+        <Text className="m-0 text-[14px] text-[#374151]">{t("emails.shared.buttonFallback")}</Text>
+        <Link href={resetURL.toString()} className="text-[12px] break-all text-[#c1002a] underline">
           {resetURL.toString()}
         </Link>
         <Text className="m-0 mt-3 text-[13px] text-[#6b7280]">
