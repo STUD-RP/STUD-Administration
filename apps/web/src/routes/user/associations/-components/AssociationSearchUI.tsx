@@ -1,6 +1,7 @@
 import type {
   Association,
   AssociationGroupableField,
+  AssociationSearchQuery,
   AssociationSortableField,
 } from "@repo/models/Association"
 import {
@@ -20,6 +21,8 @@ import {
   SearchMainLayout,
 } from "../../../../DataDisplay/Search/SearchActionsContainer.tsx"
 import { SearchProvider } from "../../../../DataDisplay/Search/SearchContext.tsx"
+import type { SearchEmptyProps } from "../../../../DataDisplay/Search/SearchEmpty.tsx"
+import { SearchEmpty } from "../../../../DataDisplay/Search/SearchEmpty.tsx"
 import { SearchPagination } from "../../../../DataDisplay/Search/SearchPagination.tsx"
 import { SearchTable } from "../../../../DataDisplay/Search/SearchTable.tsx"
 import { useSearchGrouping } from "../../../../DataDisplay/Search/useSearchGrouping.ts"
@@ -34,6 +37,10 @@ export interface AssociationSearchUIProps {
   paginationInformation: PaginationInformation
   isLoading: boolean
   isError: boolean
+
+  query: AssociationSearchQuery["query"]
+  hasActiveFilters: boolean
+  onFiltersReset: SearchEmptyProps["onFiltersReset"]
 
   sortBy: AssociationSortableField
   sortDirection: SortDirection
@@ -51,6 +58,9 @@ export const AssociationSearchUI: React.FC<AssociationSearchUIProps> = (props) =
     paginationInformation,
     isLoading,
     isError,
+    query,
+    hasActiveFilters,
+    onFiltersReset,
     sortBy,
     sortDirection,
     onSortChange,
@@ -160,7 +170,17 @@ export const AssociationSearchUI: React.FC<AssociationSearchUIProps> = (props) =
         isLoading={isLoading}
         isError={isError}
       >
-        <SearchTable items={items} columns={columns} />
+        <SearchTable
+          items={items}
+          columns={columns}
+          emptyState={
+            <SearchEmpty
+              query={query}
+              hasActiveFilters={hasActiveFilters}
+              onFiltersReset={onFiltersReset}
+            />
+          }
+        />
 
         <SearchActionsContainer>
           <SearchActionGroup />

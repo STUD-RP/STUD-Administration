@@ -4,8 +4,14 @@ import { useState } from "react"
 import { expect, fn, waitFor, within } from "storybook/test"
 import { preview } from "../../../.storybook/preview.tsx"
 import { Button } from "../../Design/Button/Button.tsx"
+import { writeLocalStorageItem } from "../../Hook/localStorage.ts"
 import type { SearchColumn } from "./Search.ts"
-import { SEARCH_COLUMN_RESIZE_KEYBOARD_STEP_PIXELS } from "./Search.ts"
+import {
+  getSearchColumnIds,
+  SEARCH_CELL_OVERFLOW_DEFAULT,
+  SEARCH_COLUMN_RESIZE_KEYBOARD_STEP_PIXELS,
+} from "./Search.ts"
+import type { SearchPreferences } from "./SearchContext.tsx"
 import { SearchProvider } from "./SearchContext.tsx"
 import { SearchTable } from "./SearchTable.tsx"
 import { useSearchGrouping } from "./useSearchGrouping.ts"
@@ -108,9 +114,10 @@ const SearchTableHarness: React.FC<SearchTableHarnessProps> = (props) => {
   })
 
   return (
-    <div className="flex h-96 flex-col items-start gap-3">
+    <div className="flex h-96 flex-col gap-3">
       <Button
         variant="subtle"
+        className="self-start"
         onClick={() => {
           setMountCount((previousMountCount) => {
             return previousMountCount + 1
@@ -552,3 +559,48 @@ Empty.test("should tell that there is no item", async ({ canvas }) => {
   // Assert - Then
   await expect(output).toBeVisible()
 })
+
+export const EmptyWideTable = meta.story({
+  args: { items: [] },
+  beforeEach: () => {
+    writeLocalStorageItem<SearchPreferences>({
+      key: PREFERENCES_KEY,
+      value: {
+        columnOrder: getSearchColumnIds(columns),
+        columnVisibility: {},
+        columnSizing: { lastName: 1_000 },
+        cellOverflow: SEARCH_CELL_OVERFLOW_DEFAULT,
+      },
+    })
+  },
+  decorators: [
+    (Story) => {
+      return (
+        <div className="w-80">
+          <Story />
+        </div>
+      )
+    },
+  ],
+})
+
+EmptyWideTable.test(
+  "should keep the message in view when the table scrolls sideways",
+  async ({ canvas }) => {
+    // Arrange - Given
+    const heading = await canvas.findByRole("heading", { name: "Aucune donnée disponible." })
+    const scrollContainer = canvas.getByRole("table").parentElement
+    if (scrollContainer == null) {
+      throw new Error("The table has no scroll container.")
+    }
+    const input = heading.getBoundingClientRect().left
+
+    // Act - When
+    scrollContainer.scrollLeft = scrollContainer.scrollWidth
+
+    // Assert - Then
+    const expected = input
+    await expect(scrollContainer.scrollLeft).toBeGreaterThan(0)
+    await expect(heading.getBoundingClientRect().left).toBe(expected)
+  },
+)

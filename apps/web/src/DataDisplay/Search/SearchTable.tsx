@@ -185,13 +185,25 @@ export interface SearchTableProps<Item extends RowData> {
   getRowSelectionTooltip?: (item: Item) => string | null
 
   groupByElement?: SearchGroupByElement<Item>
+
+  /**
+   * Shown in place of the default empty state, for a search able to tell "nothing here yet" apart from "nothing matches the current filters".
+   */
+  emptyState?: React.ReactNode
 }
 
 export const SearchTable = <Item extends RowData>(
   props: SearchTableProps<Item>,
 ): React.ReactNode => {
-  const { items, columns, getRowId, getRowCanSelect, getRowSelectionTooltip, groupByElement } =
-    props
+  const {
+    items,
+    columns,
+    getRowId,
+    getRowCanSelect,
+    getRowSelectionTooltip,
+    groupByElement,
+    emptyState,
+  } = props
 
   const table = useSearchTable({ items, columns, getRowId, getRowCanSelect })
   const searchItems = useSearchItems({ table, groupByElement })
@@ -201,6 +213,7 @@ export const SearchTable = <Item extends RowData>(
       table={table}
       searchItems={searchItems}
       getRowSelectionTooltip={getRowSelectionTooltip}
+      emptyState={emptyState}
     />
   )
 }
@@ -209,12 +222,13 @@ export interface SearchTableContentProps<Item extends RowData> {
   table: SearchTableInstance<Item>
   searchItems: UseSearchItemsOutput<Item>
   getRowSelectionTooltip?: (item: Item) => string | null
+  emptyState?: React.ReactNode
 }
 
 export const SearchTableContent = <Item extends RowData>(
   props: SearchTableContentProps<Item>,
 ): React.ReactNode => {
-  const { table, searchItems, getRowSelectionTooltip } = props
+  const { table, searchItems, getRowSelectionTooltip, emptyState } = props
   const {
     rows,
     isSelectable,
@@ -255,6 +269,12 @@ export const SearchTableContent = <Item extends RowData>(
     ...columnAutoWidthsEnabled,
     ...preferences.columnSizing,
   }
+
+  const message = isLoading ? null : isError ? (
+    <DataError small />
+  ) : rows.length <= 0 ? (
+    (emptyState ?? <DataEmpty small />)
+  ) : null
 
   return (
     <div className="min-h-0 flex-1 overflow-auto rounded-md border border-border-default bg-white">
@@ -328,17 +348,7 @@ export const SearchTableContent = <Item extends RowData>(
               )
             })
           ) : isError ? (
-            <TableRow>
-              <TableCell colSpan={totalColumnsCount}>
-                <DataError small />
-              </TableCell>
-            </TableRow>
-          ) : rows.length <= 0 ? (
-            <TableRow>
-              <TableCell colSpan={totalColumnsCount}>
-                <DataEmpty small />
-              </TableCell>
-            </TableRow>
+            <></>
           ) : groups.length <= 0 ? (
             rows.map((row) => {
               return (
@@ -434,6 +444,8 @@ export const SearchTableContent = <Item extends RowData>(
           )}
         </TableBody>
       </Table>
+
+      {message == null ? <></> : <div className="sticky left-0 p-2 sm:p-3">{message}</div>}
     </div>
   )
 }

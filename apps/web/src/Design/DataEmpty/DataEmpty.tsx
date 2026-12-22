@@ -8,9 +8,10 @@ export interface DataEmptyProps {
   icon?: React.ReactNode
   title?: string
   description?: string
+  action?: React.ReactNode
 }
 export const DataEmpty: React.FC<DataEmptyProps> = (props) => {
-  const { small = false, className, icon, title, description } = props
+  const { small = false, className, icon, title, description, action } = props
   const t = useTranslations()
 
   return (
@@ -29,7 +30,7 @@ export const DataEmpty: React.FC<DataEmptyProps> = (props) => {
         />
       )}
       <h2
-        className={classNames("my-2 w-52 text-center font-medium", {
+        className={classNames("my-2 w-52 text-center font-medium wrap-break-word", {
           "text-xl sm:text-2xl": !small,
           "text-base": small,
         })}
@@ -41,6 +42,7 @@ export const DataEmpty: React.FC<DataEmptyProps> = (props) => {
       ) : (
         <p className="text-center text-sm text-content-secondary">{description}</p>
       )}
+      {action == null ? <></> : <div className="mt-3">{action}</div>}
     </div>
   )
 }

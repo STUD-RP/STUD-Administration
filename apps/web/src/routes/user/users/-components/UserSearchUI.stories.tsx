@@ -49,6 +49,9 @@ const defaultProps: UserSearchUIProps = {
   paginationInformation: getPaginationInformation(USERS),
   isLoading: false,
   isError: false,
+  query: null,
+  hasActiveFilters: false,
+  onFiltersReset: fn(),
   sortBy: "displayName",
   sortDirection: SORT_DIRECTION_DEFAULT,
   onSortChange: fn(),
@@ -512,3 +515,64 @@ Empty.test("should tell that there is no user", async ({ canvas }) => {
   // Assert - Then
   await expect(output).toBeVisible()
 })
+
+export const EmptyFiltered = meta.story({
+  args: {
+    items: [],
+    paginationInformation: getPaginationInformation([]),
+    hasActiveFilters: true,
+  },
+})
+
+EmptyFiltered.test(
+  "should tell that no user matches the filters and offer to reset them",
+  async ({ canvas, userEvent, args }) => {
+    // Arrange - Given
+    const name = "Aucun résultat ne correspond à ces filtres."
+    await expect(await canvas.findByRole("heading", { name })).toBeVisible()
+
+    // Act - When
+    await userEvent.click(await canvas.findByRole("button", { name: "Réinitialiser les filtres" }))
+
+    // Assert - Then
+    await expect(args.onFiltersReset).toHaveBeenCalled()
+  },
+)
+
+export const EmptyQuery = meta.story({
+  args: { items: [], paginationInformation: getPaginationInformation([]), query: "zzz" },
+})
+
+EmptyQuery.test("should tell that no user matches the search", async ({ canvas }) => {
+  // Arrange - Given
+  const name = 'Aucun résultat pour "zzz".'
+
+  // Act - When
+  const output = await canvas.findByRole("heading", { name })
+
+  // Assert - Then
+  await expect(output).toBeVisible()
+  await expect(canvas.queryByRole("button", { name: "Réinitialiser les filtres" })).toBeNull()
+})
+
+export const EmptyPageAfterLastOne = meta.story({
+  args: {
+    items: [],
+    paginationInformation: { ...getPaginationInformation(USERS), page: 2, itemsLength: 0 },
+  },
+})
+
+EmptyPageAfterLastOne.test(
+  "should not claim that there is no user on a page after the last one",
+  async ({ canvas }) => {
+    // Arrange - Given
+    const name = "Cette page ne contient aucun résultat."
+
+    // Act - When
+    const output = await canvas.findByRole("heading", { name })
+
+    // Assert - Then
+    await expect(output).toBeVisible()
+    await expect(canvas.queryByRole("heading", { name: "Aucune donnée disponible." })).toBeNull()
+  },
+)

@@ -105,18 +105,24 @@
       "nextPage": "Page suivante",
       "lastPage": "Dernière page",
       "pageOf": "{page, number} sur {pagesCount, number}",
-      "totalItems": "{totalItems, plural, =0 {0 résultats} =1 {1 résultat} other {# résultats}}"
+      "totalItems": "{totalItems, plural, =0 {0 résultats} =1 {1 résultat} other {# résultats}}",
+      "empty": "Cette page ne contient aucun résultat."
     },
     "filters": {
       "title": "Filtres",
       "description": "Affinez les résultats.",
       "activeFields": "Filtres actifs :",
       "selectAll": "Tout sélectionner",
-      "all": "Tous"
+      "all": "Tous",
+      "empty": "Aucun résultat ne correspond à ces filtres.",
+      "emptyDescription": "Modifiez ou réinitialisez les filtres pour voir d'autres résultats.",
+      "reset": "Réinitialiser les filtres"
     },
     "search": {
       "placeholder": "Rechercher...",
-      "clear": "Effacer"
+      "clear": "Effacer",
+      "empty": "Aucun résultat pour \"{query}\".",
+      "emptyDescription": "Vérifiez l'orthographe ou essayez une recherche plus courte."
     },
     "mandatoryField": "Champ obligatoire"
   },

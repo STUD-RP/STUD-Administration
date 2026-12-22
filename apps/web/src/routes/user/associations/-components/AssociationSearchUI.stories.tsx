@@ -40,6 +40,9 @@ const defaultProps: AssociationSearchUIProps = {
   paginationInformation: getPaginationInformation(ASSOCIATIONS),
   isLoading: false,
   isError: false,
+  query: null,
+  hasActiveFilters: false,
+  onFiltersReset: fn(),
   sortBy: "name",
   sortDirection: SORT_DIRECTION_DEFAULT,
   onSortChange: fn(),
@@ -220,3 +223,26 @@ Empty.test("should tell that there is no association", async ({ canvas }) => {
   // Assert - Then
   await expect(output).toBeVisible()
 })
+
+export const EmptyFiltered = meta.story({
+  args: {
+    items: [],
+    paginationInformation: getPaginationInformation([]),
+    hasActiveFilters: true,
+  },
+})
+
+EmptyFiltered.test(
+  "should tell that no association matches the filters and offer to reset them",
+  async ({ canvas, userEvent, args }) => {
+    // Arrange - Given
+    const name = "Aucun résultat ne correspond à ces filtres."
+    await expect(await canvas.findByRole("heading", { name })).toBeVisible()
+
+    // Act - When
+    await userEvent.click(await canvas.findByRole("button", { name: "Réinitialiser les filtres" }))
+
+    // Assert - Then
+    await expect(args.onFiltersReset).toHaveBeenCalled()
+  },
+)

@@ -3,6 +3,7 @@ import type {
   UserInfo,
   UserRole,
   UserSearchItem,
+  UserSearchQuery,
   UserSortableField,
   UserUpdateRole,
 } from "@repo/models/AuthUser"
@@ -21,6 +22,8 @@ import {
   SearchMainLayout,
 } from "../../../../DataDisplay/Search/SearchActionsContainer.tsx"
 import { SearchProvider, useSearch } from "../../../../DataDisplay/Search/SearchContext.tsx"
+import type { SearchEmptyProps } from "../../../../DataDisplay/Search/SearchEmpty.tsx"
+import { SearchEmpty } from "../../../../DataDisplay/Search/SearchEmpty.tsx"
 import { SearchPagination } from "../../../../DataDisplay/Search/SearchPagination.tsx"
 import {
   SearchSelection,
@@ -138,6 +141,10 @@ export interface UserSearchUIProps {
   isLoading: boolean
   isError: boolean
 
+  query: UserSearchQuery["query"]
+  hasActiveFilters: boolean
+  onFiltersReset: SearchEmptyProps["onFiltersReset"]
+
   sortBy: UserSortableField
   sortDirection: SortDirection
   onSortChange: (sort: { sortBy: UserSortableField; sortDirection: SortDirection }) => void
@@ -158,6 +165,9 @@ export const UserSearchUI: React.FC<UserSearchUIProps> = (props) => {
     paginationInformation,
     isLoading,
     isError,
+    query,
+    hasActiveFilters,
+    onFiltersReset,
     sortBy,
     sortDirection,
     onSortChange,
@@ -276,6 +286,13 @@ export const UserSearchUI: React.FC<UserSearchUIProps> = (props) => {
           getRowSelectionTooltip={(user) => {
             return user.id === authenticatedUser.id ? t("User.updateRole.ownAccount") : null
           }}
+          emptyState={
+            <SearchEmpty
+              query={query}
+              hasActiveFilters={hasActiveFilters}
+              onFiltersReset={onFiltersReset}
+            />
+          }
         />
 
         <SearchActionsContainer>

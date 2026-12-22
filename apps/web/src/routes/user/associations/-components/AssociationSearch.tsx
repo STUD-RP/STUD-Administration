@@ -15,6 +15,8 @@ import { Header } from "../../../../Layout/HeaderSidebar/Header.tsx"
 import { AssociationSearchHeader } from "./AssociationSearchHeader.tsx"
 import { AssociationSearchUI } from "./AssociationSearchUI.tsx"
 
+const FILTERS_CLEARED: AssociationSearchFilters = { addressCountryISO: null, hasBankAccount: null }
+
 export interface AssociationSearchProps {
   search: AssociationSearchQuery
   auth: Pick<AuthState, "authorization">
@@ -32,6 +34,8 @@ export const AssociationSearch: React.FC<AssociationSearchProps> = (props) => {
   const filters = useMemo((): AssociationSearchFilters => {
     return { addressCountryISO: search.addressCountryISO, hasBankAccount: search.hasBankAccount }
   }, [search.addressCountryISO, search.hasBankAccount])
+
+  const hasActiveFilters = filters.addressCountryISO != null || filters.hasBankAccount != null
 
   const associationSearchQuery = useQuery(
     apiClientQuery.association.search.queryOptions({
@@ -61,6 +65,11 @@ export const AssociationSearch: React.FC<AssociationSearchProps> = (props) => {
         paginationInformation={paginationInformation}
         isLoading={associationSearchQuery.isPending}
         isError={associationSearchQuery.isError}
+        query={search.query}
+        hasActiveFilters={hasActiveFilters}
+        onFiltersReset={() => {
+          setSearch(FILTERS_CLEARED)
+        }}
         sortBy={search.sortBy}
         sortDirection={search.sortDirection}
         onSortChange={onSortChange}

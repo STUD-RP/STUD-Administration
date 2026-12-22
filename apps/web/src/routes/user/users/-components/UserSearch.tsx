@@ -25,6 +25,9 @@ const getAssociationId = (association: AssociationSummary): AssociationSummary["
   return association.id
 }
 
+const FILTERS_CLEARED: UserSearchFilters & Pick<UserSearchQuery, "createdAtFrom" | "createdAtTo"> =
+  { role: null, associationIds: null, createdAtFrom: null, createdAtTo: null }
+
 export interface UserSearchProps {
   search: UserSearchQuery
   auth: Pick<AuthState, "authorization" | "user">
@@ -56,6 +59,12 @@ export const UserSearch: React.FC<UserSearchProps> = (props) => {
     },
     [setSearch],
   )
+
+  const hasActiveFilters =
+    search.role != null ||
+    search.associationIds != null ||
+    search.createdAtFrom != null ||
+    search.createdAtTo != null
 
   const headers = { authorization: auth.authorization }
 
@@ -111,6 +120,11 @@ export const UserSearch: React.FC<UserSearchProps> = (props) => {
         paginationInformation={paginationInformation}
         isLoading={userSearchQuery.isPending}
         isError={userSearchQuery.isError}
+        query={search.query}
+        hasActiveFilters={hasActiveFilters}
+        onFiltersReset={() => {
+          setSearch(FILTERS_CLEARED)
+        }}
         sortBy={search.sortBy}
         sortDirection={search.sortDirection}
         onSortChange={onSortChange}
