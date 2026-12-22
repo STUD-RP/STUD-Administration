@@ -1,6 +1,8 @@
 import { ORPCError } from "@orpc/server"
+import { insertLogDataUpdate } from "../../../domain/LogData/insertLogDataUpdate.ts"
 import { authenticatedProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
+import { getAssociationNamesByUserId } from "../getAssociationNamesByUserId.ts"
 import { lockAssociations } from "../lockAssociations.ts"
 
 export const userUpdateRouter = authenticatedProcedure.user.update.handler(
@@ -12,7 +14,7 @@ export const userUpdateRouter = authenticatedProcedure.user.update.handler(
     await database.transaction().execute(async (transaction) => {
       const usersLocked = await transaction
         .selectFrom("User")
-        .select(["User.id", "User.role"])
+        .select(["User.id", "User.displayName", "User.role"])
         .where("User.id", "in", [authenticatedUserId, id])
         .orderBy("User.id", "asc")
         .forNoKeyUpdate()
@@ -39,9 +41,16 @@ export const userUpdateRouter = authenticatedProcedure.user.update.handler(
         })
       }
 
-      const associationIds = await lockAssociations({
+      const associations = await lockAssociations({
         transaction,
         associationIds: input.body.associationIds,
+      })
+      const associationIds = associations.map((association) => {
+        return association.id
+      })
+      const associationNamesByUserId = await getAssociationNamesByUserId({
+        transaction,
+        userIds: [id],
       })
 
       await transaction
@@ -75,6 +84,29 @@ export const userUpdateRouter = authenticatedProcedure.user.update.handler(
           })
           .executeTakeFirst()
       }
+
+      await insertLogDataUpdate({
+        transaction,
+        table: "User",
+        entities: [
+          {
+            entityId: id,
+            oldData: {
+              displayName: user.displayName,
+              role: user.role,
+              associations: associationNamesByUserId.get(id) ?? [],
+            },
+            newData: {
+              displayName,
+              role,
+              associations: associations.map((association) => {
+                return association.name
+              }),
+            },
+          },
+        ],
+        modifiedBy: authenticatedUserId,
+      })
     })
   },
 )

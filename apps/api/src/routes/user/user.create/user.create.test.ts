@@ -13,6 +13,7 @@ import {
   createAssociationTest,
   createAuthTest,
   createClassicUserTest,
+  getHistoryTest,
   getTestContext,
   getUserEmailPendingToken,
   getUserPasswordResetToken,
@@ -466,5 +467,30 @@ describe("user.create", () => {
       const expected = refusalCodes.includes("CONFLICT") ? ["CONFLICT"] : ["BAD_REQUEST"]
       assert.deepEqual(refusalCodes, expected)
     }
+  })
+
+  it("should record the creation in the history of the user", async () => {
+    // Arrange - Given
+    QueueManager.fake()
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const input: ApiInputs["user"]["create"] = {
+      body: BOB,
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    const { id } = await call(apiRouter.user.create, input, { context })
+
+    // Assert - Then
+    const output = await getHistoryTest({
+      superAdministrator: alice,
+      entityTable: "User",
+      entityId: id,
+    })
+    const expected = [
+      { action: "create", field: null, oldValue: null, newValue: null, modifiedBy: alice.userId },
+    ]
+    assert.deepEqual(output, expected)
   })
 })

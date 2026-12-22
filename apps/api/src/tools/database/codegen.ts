@@ -281,6 +281,8 @@ export type Currency = "EUR"
 
 export type I18nLocale = "en-GB" | "fr-FR"
 
+export type LogAction = "create" | "update"
+
 export type Theme = "dark" | "light" | "system"
 
 export type UserAccountProvider = "classic"
@@ -298,6 +300,18 @@ export interface Association {
   id: Generated<string>
   name: string
   siret: string | null
+}
+
+export interface LogData {
+  action: LogAction
+  entityId: string
+  field: string | null
+  id: Generated<string>
+  modifiedAt: Generated<Timestamp>
+  modifiedBy: string | null
+  newValue: Json | null
+  oldValue: Json | null
+  table: string
 }
 
 export interface User {
@@ -339,6 +353,7 @@ export interface UserAssociation {
 
 export interface DB {
   Association: Association
+  LogData: LogData
   User: User
   UserAccount: UserAccount
   UserAccountSession: UserAccountSession

@@ -247,6 +247,15 @@ Schema changes go through a migration (`bun run database:migrate:make -- migrati
     - `.forShare()`: to read a row that must not change before the commit.
 - Kysely docs: <https://kysely.dev/llms-full.txt>
 
+### Entity History
+
+Every mutation of an entity that has a history records who changed which field, and from what to what.
+
+- The mutation and its history share one transaction, so neither exists without the other.
+- Read the old values in that transaction, under the row lock of the update.
+- The recorded fields are one typed list, and a new column joins it with its label and its display. Never record a secret.
+- Renaming or removing a recorded field migrates its history rows too.
+
 ### Errors
 
 Throw `ORPCError` with a semantic code, never return an error-shaped success. Handlers use `UNAUTHORIZED`, `FORBIDDEN`, `BAD_REQUEST`, `NOT_FOUND`, `CONFLICT`.

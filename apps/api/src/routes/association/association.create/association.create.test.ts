@@ -4,7 +4,12 @@ import { ASSOCIATION_CNAMUS_MOCK } from "@repo/models/mock/Association"
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import type { ApiInputs, CreateAuthTestOutput } from "../../../_test/utils.ts"
-import { createAssociationTest, createAuthTest, getTestContext } from "../../../_test/utils.ts"
+import {
+  createAssociationTest,
+  createAuthTest,
+  getHistoryTest,
+  getTestContext,
+} from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
 
 const getAssociation = async (
@@ -270,5 +275,29 @@ describe("association.create", () => {
       const expectedNames = ["CNAMUS"]
       assert.deepEqual(await getAssociationNames(alice), expectedNames)
     })
+  })
+
+  it("should record the creation in the history of the association", async () => {
+    // Arrange - Given
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const input: ApiInputs["association"]["create"] = {
+      body: { name: "CNAMUS", siret: null, address: null, bankAccount: null },
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    const { id } = await call(apiRouter.association.create, input, { context })
+
+    // Assert - Then
+    const output = await getHistoryTest({
+      superAdministrator: alice,
+      entityTable: "Association",
+      entityId: id,
+    })
+    const expected = [
+      { action: "create", field: null, oldValue: null, newValue: null, modifiedBy: alice.userId },
+    ]
+    assert.deepEqual(output, expected)
   })
 })

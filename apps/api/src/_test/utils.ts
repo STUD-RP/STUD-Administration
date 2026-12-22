@@ -5,6 +5,7 @@ import { call } from "@orpc/server"
 import type { Association, AssociationSummary } from "@repo/models/Association"
 import type { AuthAuthorization, User } from "@repo/models/AuthUser"
 import { AUTH_COOKIE_NAME, AUTH_PROVIDER_CLASSIC, AUTH_TOKEN_TYPE } from "@repo/models/AuthUser"
+import type { LogData, LogDataScope } from "@repo/models/LogData"
 import { I18N_LOCALE_DEFAULT, TIMEZONE_DEFAULT, TimezoneListedZod } from "@repo/models/I18n"
 import { passwordHash } from "@repo/utils/crypto"
 import type { Duration } from "@repo/utils/date"
@@ -176,6 +177,28 @@ export const createAuthTest = async (
   const user = await createClassicUserTest({ password: "password-test", ...input })
   const { authorization } = await signInClassicTest({ ...user, userAgent: input.userAgent })
   return { ...user, authorization }
+}
+
+export interface GetHistoryTestInput extends LogDataScope {
+  superAdministrator: Pick<SignInClassicTestOutput, "authorization">
+}
+export interface HistoryChangeTest extends Pick<
+  LogData,
+  "action" | "field" | "oldValue" | "newValue"
+> {
+  modifiedBy: User["id"] | null
+}
+export const getHistoryTest = async (input: GetHistoryTestInput): Promise<HistoryChangeTest[]> => {
+  const { superAdministrator, entityTable, entityId } = input
+  const headers = { authorization: superAdministrator.authorization }
+  const { items } = await call(
+    apiRouter.logData.search,
+    { headers, query: { entityTable, entityId } },
+    { context: getTestContext(headers) },
+  )
+  return items.map(({ action, field, oldValue, newValue, modifiedBy }) => {
+    return { action, field, oldValue, newValue, modifiedBy: modifiedBy?.id ?? null }
+  })
 }
 
 export const getUserEmailPendingToken = async (userId: User["id"]): Promise<string> => {

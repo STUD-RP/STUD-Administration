@@ -8,6 +8,7 @@ import {
   createAssociationTest,
   createAuthTest,
   createClassicUserTest,
+  getHistoryTest,
   getTestContext,
 } from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
@@ -294,6 +295,78 @@ describe("user.update", () => {
       }).length,
     }
     const expected = { demotionsSucceeded: 1, superAdministratorsLeftAmongThem: 1 }
+    assert.deepEqual(output, expected)
+  })
+
+  it("should record only the fields that changed in the history of the user, with the names of their associations", async () => {
+    // Arrange - Given
+    const cnamus = await createAssociationTest("CNAMUS")
+    const adecaweb = await createAssociationTest("ADECAWEB")
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const bob = await createAuthTest({ displayName: "Bob", associationIds: [cnamus.id] })
+    const input: ApiInputs["user"]["update"] = {
+      params: { id: bob.userId },
+      body: {
+        displayName: "Robert",
+        role: "associationAdministrator",
+        associationIds: [cnamus.id, adecaweb.id],
+      },
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    await call(apiRouter.user.update, input, { context })
+
+    // Assert - Then
+    const output = await getHistoryTest({
+      superAdministrator: alice,
+      entityTable: "User",
+      entityId: bob.userId,
+    })
+    const change = { action: "update", modifiedBy: alice.userId }
+    const expected = [
+      {
+        ...change,
+        field: "associations",
+        oldValue: ["CNAMUS"],
+        newValue: ["ADECAWEB", "CNAMUS"],
+      },
+      { ...change, field: "displayName", oldValue: "Bob", newValue: "Robert" },
+    ]
+    assert.deepEqual(output, expected)
+  })
+
+  it("should record nothing in the history when nothing changes", async () => {
+    // Arrange - Given
+    const cnamus = await createAssociationTest("CNAMUS")
+    const adecaweb = await createAssociationTest("ADECAWEB")
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const bob = await createAuthTest({
+      displayName: "Bob",
+      associationIds: [cnamus.id, adecaweb.id],
+    })
+    const input: ApiInputs["user"]["update"] = {
+      params: { id: bob.userId },
+      body: {
+        displayName: "Bob",
+        role: "associationAdministrator",
+        associationIds: [cnamus.id, adecaweb.id],
+      },
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    await call(apiRouter.user.update, input, { context })
+
+    // Assert - Then
+    const output = await getHistoryTest({
+      superAdministrator: alice,
+      entityTable: "User",
+      entityId: bob.userId,
+    })
+    const expected: typeof output = []
     assert.deepEqual(output, expected)
   })
 })

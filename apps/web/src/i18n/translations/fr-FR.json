@@ -93,6 +93,8 @@
       "moveRight": "Déplacer à droite",
       "visibleColumns": "Colonnes affichées"
     },
+    "yes": "Oui",
+    "no": "Non",
     "empty": "Aucune donnée disponible.",
     "selectEmpty": "Aucun",
     "expandAllGroups": "Déplier tous les groupes",
@@ -136,6 +138,7 @@
     "mandatoryField": "Champ obligatoire"
   },
   "Association": {
+    "label": "Association",
     "labelPlural": "Associations",
     "name": {
       "label": "Nom",
@@ -185,6 +188,7 @@
     }
   },
   "User": {
+    "label": "Utilisateur",
     "labelPlural": "Utilisateurs",
     "displayName": {
       "label": "Nom"
@@ -284,6 +288,23 @@
       "success": "Utilisateur mis à jour.",
       "readOnly": "Seul un super administrateur modifie les utilisateurs."
     }
+  },
+  "LogData": {
+    "label": "Historique",
+    "modifiedAt": "Date",
+    "modifiedBy": "Modifié par",
+    "entity": "Entité",
+    "entityName": "Nom",
+    "action": {
+      "label": "Action",
+      "values": {
+        "create": "Création",
+        "update": "Modification"
+      }
+    },
+    "field": "Champ",
+    "oldValue": "Ancienne valeur",
+    "newValue": "Nouvelle valeur"
   },
   "emails": {
     "AuthEmailVerify": {

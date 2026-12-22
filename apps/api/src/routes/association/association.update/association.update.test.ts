@@ -18,6 +18,7 @@ import type { ApiInputs, CreateAuthTestOutput } from "../../../_test/utils.ts"
 import {
   createAssociationTest,
   createAuthTest,
+  getHistoryTest,
   getTestContext,
   unassignAssociationsDuringTest,
 } from "../../../_test/utils.ts"
@@ -566,5 +567,75 @@ describe("association.update", () => {
       const expected = getConflictError(["name", "siret"])
       await assert.rejects(output, expected)
     })
+  })
+
+  it("should record only the fields that changed in the history of the association", async () => {
+    // Arrange - Given
+    const { siret, address, bankAccount } = ASSOCIATION_CNAMUS_MOCK
+    const cnamus = await createAssociationTest("CNAMUS", { siret, address })
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const bob = await createAuthTest({ associationIds: [cnamus.id] })
+    const input: ApiInputs["association"]["update"] = {
+      params: { id: cnamus.id },
+      body: {
+        name: "CNAMUS",
+        siret: null,
+        address: { ...address, city: "Strasbourg" },
+        bankAccount,
+      },
+      headers: { authorization: bob.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    await call(apiRouter.association.update, input, { context })
+
+    // Assert - Then
+    const history = await getHistoryTest({
+      superAdministrator: alice,
+      entityTable: "Association",
+      entityId: cnamus.id,
+    })
+    const output = new Set(history)
+    const change = { action: "update", modifiedBy: bob.userId }
+    const expected = new Set([
+      { ...change, field: "siret", oldValue: siret, newValue: null },
+      { ...change, field: "addressCity", oldValue: address.city, newValue: "Strasbourg" },
+      {
+        ...change,
+        field: "bankAccountHolderName",
+        oldValue: null,
+        newValue: bankAccount.holderName,
+      },
+      { ...change, field: "bankAccountIBAN", oldValue: null, newValue: bankAccount.iban },
+      { ...change, field: "bankAccountBIC", oldValue: null, newValue: bankAccount.bic },
+    ])
+    assert.deepEqual(output, expected)
+  })
+
+  it("should record nothing in the history when the update is refused", async () => {
+    // Arrange - Given
+    const cnamus = await createAssociationTest("CNAMUS")
+    const adecaweb = await createAssociationTest("ADECAWEB")
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const input: ApiInputs["association"]["update"] = {
+      params: { id: cnamus.id },
+      body: { name: adecaweb.name, siret: null, address: null, bankAccount: null },
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    const output = call(apiRouter.association.update, input, { context })
+
+    // Assert - Then
+    await assert.rejects(output, getConflictError(["name"]))
+    const history = await getHistoryTest({
+      superAdministrator: alice,
+      entityTable: "Association",
+      entityId: cnamus.id,
+    })
+    const expected: typeof history = []
+    assert.deepEqual(history, expected)
   })
 })

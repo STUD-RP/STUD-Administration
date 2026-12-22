@@ -42,7 +42,10 @@ import { DialogConfirmContent } from "../../../../Design/Dialog/DialogConfirmCon
 import { useBoolean } from "../../../../Hook/useBoolean.ts"
 import { UserAssociationsBadges } from "./UserAssociationsBadges.tsx"
 import { UserLastConnection } from "./UserLastConnection.tsx"
-import { UserRoleBadge, UserRoleIcon } from "./UserRoleBadge.tsx"
+import {
+  UserRoleBadge,
+  UserRoleIcon,
+} from "../../../../DataDisplay/AuthUser/UserRoleBadge/UserRoleBadge.tsx"
 
 const INITIAL_COLUMN_VISIBILITY = { i18nLocale: false, timezone: false }
 

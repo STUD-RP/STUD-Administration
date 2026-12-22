@@ -8,6 +8,7 @@ import { describe, it } from "bun:test"
 import type { ApiInputs } from "../../../_test/utils.ts"
 import {
   createAuthTest,
+  getHistoryTest,
   getTestContext,
   getTestContextAfter,
   getUserEmailPendingToken,
@@ -166,6 +167,44 @@ describe("auth.email.verify", () => {
       hasLocation: context.resHeaders?.has("location"),
     }
     const expected = { email: newEmail, emailPending: null, hasLocation: true }
+    assert.deepEqual(output, expected)
+  })
+
+  it("should record the verified email in the history of the user, and never the pending one", async () => {
+    // Arrange - Given
+    QueueManager.fake()
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const headers = { authorization: alice.authorization }
+    const emailNew = "alice-new@example.com"
+    for (const email of ["alice-pending@example.com", emailNew]) {
+      await call(
+        apiRouter.auth.email.update,
+        { body: { email }, headers },
+        { context: getTestContext(headers) },
+      )
+    }
+    const input: ApiInputs["auth"]["email"]["verify"] = {
+      query: { token: await getUserEmailPendingToken(alice.userId) },
+    }
+
+    // Act - When
+    await call(apiRouter.auth.email.verify, input, { context: getTestContext() })
+
+    // Assert - Then
+    const output = await getHistoryTest({
+      superAdministrator: alice,
+      entityTable: "User",
+      entityId: alice.userId,
+    })
+    const expected = [
+      {
+        action: "update",
+        field: "email",
+        oldValue: alice.email,
+        newValue: emailNew,
+        modifiedBy: alice.userId,
+      },
+    ]
     assert.deepEqual(output, expected)
   })
 

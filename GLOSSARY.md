@@ -35,3 +35,7 @@ _Avoid_: Admin, Admin of Association
 **Invitation**:
 The email a new **User** receives when a **Super Administrator** creates them. Its link lets them choose their first password.
 _Avoid_: Sign up, registration, activation
+
+**History**:
+Who changed which field of an **Association** or a **User**, when, and from what to what. Whoever manages an Association reads its History, and the global History shows them every Association they manage. Only a **Super Administrator** reads the History of a User, as it names every Association they had.
+_Avoid_: Log, audit trail, activity

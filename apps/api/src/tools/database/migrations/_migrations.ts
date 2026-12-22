@@ -3,10 +3,14 @@ import * as m1794304800000_init from "./1794304800000_init.ts"
 import * as m1796728345430_user_role_association from "./1796728345430_user_role_association.ts"
 import * as m1796804030733_association_settings from "./1796804030733_association_settings.ts"
 import * as m1797932321599_user_theme from "./1797932321599_user_theme.ts"
+import * as m1797934103838_log_data from "./1797934103838_log_data.ts"
+import * as m1797935009586_log_data_modified_at_index from "./1797935009586_log_data_modified_at_index.ts"
 
 export const MIGRATIONS: Record<string, Migration> = {
   "1794304800000_init": m1794304800000_init,
   "1796728345430_user_role_association": m1796728345430_user_role_association,
   "1796804030733_association_settings": m1796804030733_association_settings,
   "1797932321599_user_theme": m1797932321599_user_theme,
+  "1797934103838_log_data": m1797934103838_log_data,
+  "1797935009586_log_data_modified_at_index": m1797935009586_log_data_modified_at_index,
 }

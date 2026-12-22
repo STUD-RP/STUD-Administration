@@ -11,7 +11,12 @@ import { WEB_URL } from "@repo/utils/configuration"
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import type { ApiInputs } from "../../../_test/utils.ts"
-import { createClassicUserTest, getTestContext } from "../../../_test/utils.ts"
+import {
+  createAuthTest,
+  createClassicUserTest,
+  getHistoryTest,
+  getTestContext,
+} from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
 
 const buildInput = (input: {
@@ -122,5 +127,35 @@ describe("auth.classic.signIn", () => {
     const output = auth.user.timezone
     const expected = "America/Indiana/Indianapolis"
     assert.strictEqual(output, expected)
+  })
+
+  it("should record the auto-detected timezone in the history of the user", async () => {
+    // Arrange - Given
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const input = buildInput({
+      email: alice.email,
+      password: alice.password,
+      timezone: "Asia/Tokyo",
+    })
+
+    // Act - When
+    await call(apiRouter.auth.classic.signIn, input, { context: getTestContext() })
+
+    // Assert - Then
+    const output = await getHistoryTest({
+      superAdministrator: alice,
+      entityTable: "User",
+      entityId: alice.userId,
+    })
+    const expected = [
+      {
+        action: "update",
+        field: "timezone",
+        oldValue: TIMEZONE_DEFAULT,
+        newValue: "Asia/Tokyo",
+        modifiedBy: alice.userId,
+      },
+    ]
+    assert.deepEqual(output, expected)
   })
 })

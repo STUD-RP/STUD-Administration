@@ -8,6 +8,7 @@
     "./Email": "./src/Email.ts",
     "./Entity": "./src/Entity.ts",
     "./I18n": "./src/I18n.ts",
+    "./LogData": "./src/LogData.ts",
     "./mock/*": "./src/mock/*.ts"
   },
   "scripts": {

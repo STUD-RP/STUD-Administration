@@ -37,7 +37,16 @@ export interface TabsContentProps extends React.ComponentProps<typeof TabsPrimit
 export const TabsContent: React.FC<TabsContentProps> = (props) => {
   const { className, ...rest } = props
 
-  return <TabsPrimitive.Content className={classNames("outline-none", className)} {...rest} />
+  return (
+    <TabsPrimitive.Content
+      className={classNames(
+        "outline-none",
+        "search-tab:flex search-tab:min-h-0 search-tab:flex-1 search-tab:flex-col",
+        className,
+      )}
+      {...rest}
+    />
+  )
 }
 
 export interface TabsHelperTab<Tab extends string> {
@@ -69,7 +78,7 @@ export const TabsHelper = <Tab extends string>(props: TabsHelperProps<Tab>): Rea
       onValueChange={(value) => {
         onTabChange(value as Tab)
       }}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-4 search-tab:min-h-0 search-tab:flex-1"
     >
       <div className="sticky top-0 z-20 flex shrink-0 border-b border-border-default bg-background pt-2 print:hidden">
         <TabsList>

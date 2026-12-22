@@ -1,4 +1,6 @@
 import { useTranslations } from "use-intl"
+import type { LogDataSearchUIProps } from "../../../../DataDisplay/LogData/LogDataSearchUI.tsx"
+import { LogDataSearchUI } from "../../../../DataDisplay/LogData/LogDataSearchUI.tsx"
 import type { TabsHelperTab } from "../../../../Design/Tabs/Tabs.tsx"
 import { TabsHelper } from "../../../../Design/Tabs/Tabs.tsx"
 import { MainLayout } from "../../../../Layout/MainLayout/MainLayout.tsx"
@@ -11,10 +13,11 @@ import { AssociationFormUI } from "./AssociationFormUI.tsx"
 export interface AssociationByIdUIProps extends AssociationFormUIProps {
   currentTab: AssociationTab
   onTabChange: (tab: AssociationTab) => void
+  history: LogDataSearchUIProps
 }
 
 export const AssociationByIdUI: React.FC<AssociationByIdUIProps> = (props) => {
-  const { currentTab, onTabChange, ...associationFormProps } = props
+  const { currentTab, onTabChange, history, ...associationFormProps } = props
   const t = useTranslations()
 
   const tabs: Array<TabsHelperTab<AssociationTab>> = [
@@ -22,6 +25,11 @@ export const AssociationByIdUI: React.FC<AssociationByIdUIProps> = (props) => {
       id: "general",
       label: t("Association.tabs.general"),
       content: <AssociationFormUI {...associationFormProps} />,
+    },
+    {
+      id: "history",
+      label: t("LogData.label"),
+      content: <LogDataSearchUI {...history} />,
     },
   ]
 

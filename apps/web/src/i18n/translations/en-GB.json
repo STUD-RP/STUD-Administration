@@ -93,6 +93,8 @@
       "moveRight": "Move right",
       "visibleColumns": "Visible columns"
     },
+    "yes": "Yes",
+    "no": "No",
     "empty": "No data available.",
     "selectEmpty": "None",
     "expandAllGroups": "Expand all groups",
@@ -136,6 +138,7 @@
     "mandatoryField": "Mandatory field"
   },
   "Association": {
+    "label": "Association",
     "labelPlural": "Associations",
     "name": {
       "label": "Name",
@@ -185,6 +188,7 @@
     }
   },
   "User": {
+    "label": "User",
     "labelPlural": "Users",
     "displayName": {
       "label": "Name"
@@ -284,6 +288,23 @@
       "success": "User updated.",
       "readOnly": "Only a super administrator updates users."
     }
+  },
+  "LogData": {
+    "label": "History",
+    "modifiedAt": "Date",
+    "modifiedBy": "Changed by",
+    "entity": "Entity",
+    "entityName": "Name",
+    "action": {
+      "label": "Action",
+      "values": {
+        "create": "Creation",
+        "update": "Change"
+      }
+    },
+    "field": "Field",
+    "oldValue": "Old value",
+    "newValue": "New value"
   },
   "emails": {
     "AuthEmailVerify": {

@@ -1,13 +1,13 @@
 import type { UserSortableField } from "@repo/models/AuthUser"
 import { calculatePaginationOffset, SORT_BY_TIE_BREAKER } from "@repo/models/Entity"
-import type { Expression, SelectQueryBuilder, SqlBool } from "kysely"
+import type { SelectQueryBuilder } from "kysely"
 import { expressionBuilder } from "kysely"
 import { jsonArrayFrom, jsonObjectFrom } from "kysely/helpers/postgres"
+import { getUserDayRangeCondition } from "../../../domain/AuthUser/getUserDayRangeCondition.ts"
 import { authenticatedProcedure } from "../../../oRPC.ts"
 import { database, searchStringExpression } from "../../../tools/database/database.ts"
 import type { SearchOrderBy } from "../../../tools/database/search.ts"
 import {
-  getDayRangeCondition,
   getFilterCondition,
   getFiltersCondition,
   getOrderByDirection,
@@ -31,7 +31,6 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
       createdAtFrom,
       createdAtTo,
     } = input.query
-    const authenticatedUserId = context.auth.authJWT.userId
     const isSuperAdministrator = context.auth.role === "superAdministrator"
     const expression = expressionBuilder<Database, "User">()
 
@@ -67,24 +66,6 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
         )
       }
       return `User.${field}`
-    }
-
-    const getCreatedAtCondition = async (): Promise<Expression<SqlBool> | null> => {
-      if (createdAtFrom == null && createdAtTo == null) {
-        return null
-      }
-      const { timezone } = await database
-        .selectFrom("User")
-        .select(["User.timezone"])
-        .where("User.id", "=", authenticatedUserId)
-        .executeTakeFirstOrThrow()
-      return getDayRangeCondition({
-        expression,
-        column: "User.createdAt",
-        from: createdAtFrom,
-        to: createdAtTo,
-        timezone,
-      })
     }
 
     let dataQuery = database
@@ -153,7 +134,13 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
                 .select("UserAssociation.userId")
                 .where("UserAssociation.associationId", "in", associationIds),
             ),
-        await getCreatedAtCondition(),
+        await getUserDayRangeCondition({
+          userId: context.auth.authJWT.userId,
+          expression,
+          column: "User.createdAt",
+          from: createdAtFrom,
+          to: createdAtTo,
+        }),
         query == null
           ? null
           : expression.or([

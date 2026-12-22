@@ -19,7 +19,7 @@ import {
   handleFieldChangeAndLeave,
 } from "../../../../Hook/useFormZodI18n.ts"
 import type { UseInfiniteSearchOutput } from "../../../../Hook/useInfiniteSearch.ts"
-import { UserRoleBadge } from "./UserRoleBadge.tsx"
+import { UserRoleBadge } from "../../../../DataDisplay/AuthUser/UserRoleBadge/UserRoleBadge.tsx"
 
 export interface UserAccessFormSectionProps {
   roleField: FormFieldApi<UserUpdate["role"]>

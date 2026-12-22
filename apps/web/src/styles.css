@@ -106,6 +106,17 @@
   }
 }
 
+@custom-variant search-tab {
+  @media screen {
+    &:where(
+      [role="tabpanel"]:has([data-slot="search-section"]),
+      :has([role="tabpanel"] [data-slot="search-section"])
+    ) {
+      @slot;
+    }
+  }
+}
+
 @custom-variant data-open {
   &:where([data-state="open"]),
   &:where([data-open]:not([data-open="false"])) {

@@ -11,7 +11,7 @@ import type {
 import { SearchHeader } from "../../../../DataDisplay/Search/SearchHeader.tsx"
 import type { UseSearchableComboboxOutput } from "../../../../Design/Combobox/useSearchableCombobox.ts"
 import { useSortedByLabel } from "../../../../Hook/useSortedByLabel.ts"
-import { UserRoleBadge } from "./UserRoleBadge.tsx"
+import { UserRoleBadge } from "../../../../DataDisplay/AuthUser/UserRoleBadge/UserRoleBadge.tsx"
 
 export interface UserSearchHeaderProps {
   query: UserSearchQuery["query"]

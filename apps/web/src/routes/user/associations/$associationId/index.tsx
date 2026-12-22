@@ -1,4 +1,5 @@
 import { getHasErrorCode } from "@repo/api-client"
+import { LogDataSearchQueryZod } from "@repo/models/LogData"
 import { NAME } from "@repo/utils/configuration"
 import { createFileRoute, notFound, stripSearchParams } from "@tanstack/react-router"
 import * as z from "zod"
@@ -11,15 +12,23 @@ import { AssociationTabZod } from "../-components/associationTabs.ts"
 
 const AssociationSearchParamsZodObject = z.object({
   tab: AssociationTabZod,
+  ...LogDataSearchQueryZod,
 })
 
 interface RouteComponentProps {}
 const RouteComponent: React.FC<RouteComponentProps> = () => {
   const { auth } = Route.useRouteContext()
   const { associationId } = Route.useParams()
-  const search = Route.useSearch()
+  const { tab, ...historySearch } = Route.useSearch()
 
-  return <AssociationById associationId={associationId} currentTab={search.tab} auth={auth} />
+  return (
+    <AssociationById
+      associationId={associationId}
+      currentTab={tab}
+      historySearch={historySearch}
+      auth={auth}
+    />
+  )
 }
 
 export const Route = createFileRoute("/user/associations/$associationId/")({

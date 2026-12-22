@@ -2,7 +2,7 @@ import { call, ORPCError } from "@orpc/server"
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import type { ApiInputs } from "../../../_test/utils.ts"
-import { createAuthTest, getTestContext } from "../../../_test/utils.ts"
+import { createAuthTest, getHistoryTest, getTestContext } from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
 
 describe("auth.updateTimezone", () => {
@@ -70,6 +70,38 @@ describe("auth.updateTimezone", () => {
       returned: "America/Indiana/Indianapolis",
       stored: "America/Indiana/Indianapolis",
     }
+    assert.deepEqual(output, expected)
+  })
+
+  it("should record the new timezone in the history of the authenticated user", async () => {
+    // Arrange - Given
+    const alice = await createAuthTest({ role: "superAdministrator", timezone: "Europe/Paris" })
+    const input: ApiInputs["auth"]["updateTimezone"] = {
+      body: { timezone: "America/Los_Angeles", timezoneAutoDetected: false },
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    await call(apiRouter.auth.updateTimezone, input, { context })
+
+    // Assert - Then
+    const history = await getHistoryTest({
+      superAdministrator: alice,
+      entityTable: "User",
+      entityId: alice.userId,
+    })
+    const output = new Set(history)
+    const change = { action: "update", modifiedBy: alice.userId }
+    const expected = new Set([
+      {
+        ...change,
+        field: "timezone",
+        oldValue: "Europe/Paris",
+        newValue: "America/Los_Angeles",
+      },
+      { ...change, field: "timezoneAutoDetected", oldValue: true, newValue: false },
+    ])
     assert.deepEqual(output, expected)
   })
 })

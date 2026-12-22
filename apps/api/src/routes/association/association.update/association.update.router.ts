@@ -3,6 +3,7 @@ import type { AssociationConflictErrorData } from "@repo/models/Association"
 import { expressionBuilder } from "kysely"
 import { getAssociationColumns } from "../../../domain/Association/getAssociationColumns.ts"
 import { getManagedAssociationsCondition } from "../../../domain/Association/getManagedAssociationsCondition.ts"
+import { insertLogDataUpdate } from "../../../domain/LogData/insertLogDataUpdate.ts"
 import { authenticatedProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
 import type { Database } from "../../../tools/database/types.ts"
@@ -12,6 +13,7 @@ export const associationUpdateRouter = authenticatedProcedure.association.update
   async ({ input, context }) => {
     const { id } = input.params
     const { name, siret } = input.body
+    const associationColumns = getAssociationColumns(input.body)
     const authenticatedUserId = context.auth.authJWT.userId
 
     await database.transaction().execute(async (transaction) => {
@@ -27,7 +29,17 @@ export const associationUpdateRouter = authenticatedProcedure.association.update
 
       let associationQuery = transaction
         .selectFrom("Association")
-        .select("Association.id")
+        .select([
+          "Association.name",
+          "Association.siret",
+          "Association.addressStreet",
+          "Association.addressZipCode",
+          "Association.addressCity",
+          "Association.addressCountryISO",
+          "Association.bankAccountHolderName",
+          "Association.bankAccountIBAN",
+          "Association.bankAccountBIC",
+        ])
         .where("Association.id", "=", id)
         .forUpdate()
       const managedAssociationsCondition = getManagedAssociationsCondition({
@@ -44,7 +56,7 @@ export const associationUpdateRouter = authenticatedProcedure.association.update
 
       const associationUpdated = await transaction
         .updateTable("Association")
-        .set(getAssociationColumns(input.body))
+        .set(associationColumns)
         .where("Association.id", "=", id)
         .where((expression) => {
           return expression.not(
@@ -64,18 +76,23 @@ export const associationUpdateRouter = authenticatedProcedure.association.update
         })
         .returning("Association.id")
         .executeTakeFirst()
-      if (associationUpdated != null) {
-        return
+      if (associationUpdated == null) {
+        const fields = await getAssociationFieldsInConflict({
+          transaction,
+          association: input.body,
+          associationIdExcluded: id,
+        })
+        throw new ORPCError("CONFLICT", {
+          message: "Another association already uses these fields.",
+          data: { fields } satisfies AssociationConflictErrorData,
+        })
       }
 
-      const fields = await getAssociationFieldsInConflict({
+      await insertLogDataUpdate({
         transaction,
-        association: input.body,
-        associationIdExcluded: id,
-      })
-      throw new ORPCError("CONFLICT", {
-        message: "Another association already uses these fields.",
-        data: { fields } satisfies AssociationConflictErrorData,
+        table: "Association",
+        entities: [{ entityId: id, oldData: association, newData: associationColumns }],
+        modifiedBy: authenticatedUserId,
       })
     })
   },

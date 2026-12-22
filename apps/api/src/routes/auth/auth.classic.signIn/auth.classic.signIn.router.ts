@@ -5,6 +5,7 @@ import { issueAuthSession } from "../../../domain/AuthUser/issueAuthSession.ts"
 import { publicProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
 import { getUserInfo } from "../../../tools/getUserInfo.ts"
+import { updateUserPreferences } from "../updateUserPreferences.ts"
 
 export const authClassicSignInRouter = publicProcedure.auth.classic.signIn.handler(
   async ({ input, context }) => {
@@ -55,12 +56,23 @@ export const authClassicSignInRouter = publicProcedure.auth.classic.signIn.handl
       callback,
     })
 
-    await database
-      .updateTable("User")
-      .set({ i18nLocale, timezone })
-      .where("User.id", "=", user.id)
-      .where("User.timezoneAutoDetected", "=", true)
-      .executeTakeFirst()
+    await database.transaction().execute(async (transaction) => {
+      const userAutoDetected = await transaction
+        .selectFrom("User")
+        .select("User.id")
+        .where("User.id", "=", user.id)
+        .where("User.timezoneAutoDetected", "=", true)
+        .forNoKeyUpdate()
+        .executeTakeFirst()
+      if (userAutoDetected == null) {
+        return
+      }
+      await updateUserPreferences({
+        transaction,
+        userId: userAutoDetected.id,
+        preferences: { i18nLocale, timezone },
+      })
+    })
 
     return { redirectURL }
   },

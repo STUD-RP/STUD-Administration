@@ -10,6 +10,7 @@ import { API_URL, WEB_URL } from "@repo/utils/configuration"
 import { calculateDate } from "@repo/utils/date"
 import { runIndependentTasks } from "@repo/utils/function"
 import { cancelEmailPendingChanges } from "../../../domain/AuthUser/cancelEmailPendingChanges.ts"
+import { insertLogDataUpdate } from "../../../domain/LogData/insertLogDataUpdate.ts"
 import { SendEmailJob } from "../../../jobs/SendEmailJob.ts"
 import { authenticatedProcedure, publicProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
@@ -110,7 +111,7 @@ export const authEmailRouter = {
     const { now } = context
     const user = await database
       .selectFrom("User")
-      .select(["id", "emailPending", "emailPendingTokenExpirationDate"])
+      .select(["id", "email", "emailPending", "emailPendingTokenExpirationDate"])
       .where("emailPendingToken", "=", token)
       .executeTakeFirst()
     if (user == null) {
@@ -132,34 +133,43 @@ export const authEmailRouter = {
       })
     }
     const email = user.emailPending
-    const verifiedUser = await database
-      .updateTable("User")
-      .set({
-        email,
-        ...USER_EMAIL_CHANGE_STATE_CLEARED,
+    await database.transaction().execute(async (transaction) => {
+      const verifiedUser = await transaction
+        .updateTable("User")
+        .set({
+          email,
+          ...USER_EMAIL_CHANGE_STATE_CLEARED,
+        })
+        .where("User.id", "=", user.id)
+        .where("User.email", "is not distinct from", user.email)
+        .where("User.emailPendingToken", "=", token)
+        .where("User.emailPending", "=", email)
+        .where("User.emailPendingTokenExpirationDate", ">", now)
+        .where((expression) => {
+          return expression.not(
+            expression.exists(
+              expression
+                .selectFrom("User as EmailHolder")
+                .select("EmailHolder.id")
+                .where("EmailHolder.email", "=", email)
+                .where("EmailHolder.id", "!=", user.id),
+            ),
+          )
+        })
+        .returning("User.id")
+        .executeTakeFirst()
+      if (verifiedUser == null) {
+        throw new ORPCError("BAD_REQUEST", {
+          message: "The email verification token is invalid.",
+        })
+      }
+      await insertLogDataUpdate({
+        transaction,
+        table: "User",
+        entities: [{ entityId: user.id, oldData: { email: user.email }, newData: { email } }],
+        modifiedBy: user.id,
       })
-      .where("User.id", "=", user.id)
-      .where("User.emailPendingToken", "=", token)
-      .where("User.emailPending", "=", email)
-      .where("User.emailPendingTokenExpirationDate", ">", now)
-      .where((expression) => {
-        return expression.not(
-          expression.exists(
-            expression
-              .selectFrom("User as EmailHolder")
-              .select("EmailHolder.id")
-              .where("EmailHolder.email", "=", email)
-              .where("EmailHolder.id", "!=", user.id),
-          ),
-        )
-      })
-      .returning("User.id")
-      .executeTakeFirst()
-    if (verifiedUser == null) {
-      throw new ORPCError("BAD_REQUEST", {
-        message: "The email verification token is invalid.",
-      })
-    }
+    })
     context.resHeaders?.append("location", new URL(ROUTE_AUTH_WEB_USER, WEB_URL).toString())
   }),
 }

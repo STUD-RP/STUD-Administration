@@ -2,8 +2,8 @@ import type { UserRole } from "@repo/models/AuthUser"
 import type { LucideIcon } from "lucide-react"
 import { Building2, ShieldCheck } from "lucide-react"
 import { useTranslations } from "use-intl"
-import type { BadgeVariant } from "../../../../Design/Badge/Badge.tsx"
-import { Badge } from "../../../../Design/Badge/Badge.tsx"
+import type { BadgeVariant } from "../../../Design/Badge/Badge.tsx"
+import { Badge } from "../../../Design/Badge/Badge.tsx"
 
 const USER_ROLE_BADGES = {
   superAdministrator: { variant: "primary", Icon: ShieldCheck },

@@ -5,6 +5,7 @@ import { emailBase } from "@repo/models/Email"
 import { TimezoneListedZod } from "@repo/models/I18n"
 import { calculateDate } from "@repo/utils/date"
 import { cancelEmailPendingChanges } from "../../../domain/AuthUser/cancelEmailPendingChanges.ts"
+import { insertLogDataCreate } from "../../../domain/LogData/insertLogDataCreate.ts"
 import { SendEmailJob } from "../../../jobs/SendEmailJob.ts"
 import { authenticatedProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
@@ -43,7 +44,7 @@ export const userCreateRouter = authenticatedProcedure.user.create.handler(
         })
       }
 
-      const associationIds = await lockAssociations({
+      const associations = await lockAssociations({
         transaction,
         associationIds: input.body.associationIds,
       })
@@ -72,16 +73,23 @@ export const userCreateRouter = authenticatedProcedure.user.create.handler(
         })
       }
 
-      if (associationIds.length > 0) {
+      if (associations.length > 0) {
         await transaction
           .insertInto("UserAssociation")
           .values(
-            associationIds.map((associationId) => {
-              return { userId: userCreated.id, associationId }
+            associations.map((association) => {
+              return { userId: userCreated.id, associationId: association.id }
             }),
           )
           .executeTakeFirst()
       }
+
+      await insertLogDataCreate({
+        transaction,
+        table: "User",
+        entityId: userCreated.id,
+        modifiedBy: authenticatedUserId,
+      })
 
       return userCreated
     })

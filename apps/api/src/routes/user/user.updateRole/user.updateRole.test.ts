@@ -7,6 +7,7 @@ import {
   createAssociationTest,
   createAuthTest,
   createClassicUserTest,
+  getHistoryTest,
   getTestContext,
 } from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
@@ -296,5 +297,46 @@ describe("user.updateRole", () => {
     }
     const expected = { demotionsSucceeded: 1, superAdministratorsLeftAmongThem: 1 }
     assert.deepEqual(output, expected)
+  })
+
+  it("should record the new role and the removed associations in the history of each updated user", async () => {
+    // Arrange - Given
+    const cnamus = await createAssociationTest("CNAMUS")
+    const adecaweb = await createAssociationTest("ADECAWEB")
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const bob = await createAuthTest({ associationIds: [cnamus.id, adecaweb.id] })
+    const carol = await createAuthTest({ role: "superAdministrator" })
+    const input: ApiInputs["user"]["updateRole"] = {
+      body: { userIds: [bob.userId, carol.userId], role: "superAdministrator" },
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    await call(apiRouter.user.updateRole, input, { context })
+
+    // Assert - Then
+    const [bobHistory, carolHistory] = await Promise.all(
+      [bob, carol].map(async (user) => {
+        return await getHistoryTest({
+          superAdministrator: alice,
+          entityTable: "User",
+          entityId: user.userId,
+        })
+      }),
+    )
+    const change = { action: "update", modifiedBy: alice.userId }
+    const expectedBobHistory = [
+      { ...change, field: "associations", oldValue: ["ADECAWEB", "CNAMUS"], newValue: [] },
+      {
+        ...change,
+        field: "role",
+        oldValue: "associationAdministrator",
+        newValue: "superAdministrator",
+      },
+    ]
+    assert.deepEqual(bobHistory, expectedBobHistory)
+    const expectedCarolHistory: typeof carolHistory = []
+    assert.deepEqual(carolHistory, expectedCarolHistory)
   })
 })
