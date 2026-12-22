@@ -32,5 +32,7 @@ jobs:
       - run: "bun run lint:fmt"
       - run: "bun run lint:turbo"
       - run: "bun run lint"
-      - run: "bun run test"
+      - name: "Test the web app before any container starts, because a network change makes Chromium abort its requests"
+        run: "bun run test --filter=@repo/web"
+      - run: "bun run test --filter=!@repo/web"
       - run: "bun run build"
