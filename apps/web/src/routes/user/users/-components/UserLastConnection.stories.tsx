@@ -4,13 +4,13 @@ import { preview } from "../../../../../.storybook/preview.tsx"
 import { UserLastConnection } from "./UserLastConnection.tsx"
 
 const LAST_CONNECTION_LABEL = "Dernière connexion"
-const LAST_USED = new Date("2026-12-08T11:59:00.000Z")
-const LAST_USED_LABEL = "8 déc. 2026 à 12:59"
+const AT = new Date("2026-12-08T11:59:00.000Z")
+const AT_LABEL = "8 déc. 2026 à 12:59"
 
 const getLastConnection = (
   device: Pick<UserLastConnectionValue, "operatingSystemName" | "browserName">,
 ): UserLastConnectionValue => {
-  return { lastUsed: LAST_USED, ...device }
+  return { at: AT, ...device }
 }
 
 const meta = preview.meta({
@@ -53,7 +53,7 @@ KnownDevice.test(
     }
     await expect(
       await canvas.findByRole("group", { name: LAST_CONNECTION_LABEL }),
-    ).toHaveTextContent(`${LAST_USED_LABEL} sur avec`)
+    ).toHaveTextContent(`${AT_LABEL} sur avec`)
   },
 )
 
@@ -99,7 +99,7 @@ UnknownDevice.test(
     const output = lastConnection.textContent
 
     // Assert - Then
-    const expected = `${LAST_USED_LABEL} sur Haiku avec NetSurf`
+    const expected = `${AT_LABEL} sur Haiku avec NetSurf`
     await expect(output).toBe(expected)
     await expect(canvas.queryByRole("img")).toBeNull()
   },
@@ -119,7 +119,7 @@ OperatingSystemOnly.test("should leave an unknown browser out", async ({ canvas 
   const output = lastConnection.textContent
 
   // Assert - Then
-  const expected = `${LAST_USED_LABEL} sur Haiku`
+  const expected = `${AT_LABEL} sur Haiku`
   await expect(output).toBe(expected)
 })
 
@@ -137,7 +137,7 @@ BrowserOnly.test("should leave an unknown operating system out", async ({ canvas
   const output = lastConnection.textContent
 
   // Assert - Then
-  const expected = `${LAST_USED_LABEL} avec NetSurf`
+  const expected = `${AT_LABEL} avec NetSurf`
   await expect(output).toBe(expected)
 })
 
@@ -155,7 +155,7 @@ NoDevice.test("should only tell when the user last connected", async ({ canvas }
   const output = lastConnection.textContent
 
   // Assert - Then
-  const expected = LAST_USED_LABEL
+  const expected = AT_LABEL
   await expect(output).toBe(expected)
 })
 

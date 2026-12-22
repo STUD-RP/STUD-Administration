@@ -5,7 +5,6 @@ import { FormCheckbox } from "./FormCheckbox.tsx"
 import { FormField, FormFieldError, FormFieldLabel } from "./FormField.tsx"
 import { FormInput } from "./FormInput.tsx"
 import { FormInputGroup, FormInputGroupAddon, FormInputGroupInput } from "./FormInputGroup.tsx"
-import { FormInputPassword } from "./FormInputPassword.tsx"
 
 const meta = preview.meta({
   title: "Design/Form",
@@ -48,30 +47,6 @@ export const InputGroup = meta.story({
       </FormField>
     )
   },
-})
-
-export const Password = meta.story({
-  render: () => {
-    return (
-      <FormField>
-        <FormFieldLabel htmlFor="password">Password</FormFieldLabel>
-        <FormInputPassword id="password" defaultValue="secret-password" />
-      </FormField>
-    )
-  },
-})
-Password.test("should reveal the password when toggled", async ({ canvas, userEvent }) => {
-  // Arrange - Given
-  const input = await canvas.findByLabelText("Password")
-  const toggle = await canvas.findByRole("button", { name: "Afficher le mot de passe" })
-
-  // Act - When
-  await userEvent.click(toggle)
-
-  // Assert - Then
-  const expected = "text"
-  await expect(input).toHaveAttribute("type", expected)
-  await expect(await canvas.findByRole("button", { name: "Masquer le mot de passe" })).toBeVisible()
 })
 
 export const Invalid = meta.story({

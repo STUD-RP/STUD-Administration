@@ -1,19 +1,17 @@
 import type {
   UserGroupableField,
   UserInfo,
-  UserRole,
   UserSearchItem,
   UserSearchQuery,
   UserSortableField,
-  UserUpdateRole,
 } from "@repo/models/AuthUser"
-import { USER_GROUPABLE_FIELDS, USER_ROLES, USER_SORTABLE_FIELDS } from "@repo/models/AuthUser"
+import { USER_GROUPABLE_FIELDS, USER_SORTABLE_FIELDS } from "@repo/models/AuthUser"
 import type { PaginationInformation, SortDirection } from "@repo/models/Entity"
 import { getCanonicalSet } from "@repo/models/Entity"
 import { getTimezoneLabel, I18N_LOCALE_LABELS } from "@repo/models/I18n"
 import { Link } from "@tanstack/react-router"
 import { Plus } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { useTranslations } from "use-intl"
 import { DateDisplay } from "../../../../DataDisplay/DateDisplay/DateDisplay.tsx"
 import type { SearchColumn } from "../../../../DataDisplay/Search/Search.ts"
@@ -22,41 +20,19 @@ import {
   SearchActionsContainer,
   SearchMainLayout,
 } from "../../../../DataDisplay/Search/SearchActionsContainer.tsx"
-import { SearchProvider, useSearch } from "../../../../DataDisplay/Search/SearchContext.tsx"
+import { SearchProvider } from "../../../../DataDisplay/Search/SearchContext.tsx"
 import type { SearchEmptyProps } from "../../../../DataDisplay/Search/SearchEmpty.tsx"
 import { SearchEmpty } from "../../../../DataDisplay/Search/SearchEmpty.tsx"
 import { SearchPagination } from "../../../../DataDisplay/Search/SearchPagination.tsx"
-import {
-  SearchSelection,
-  SearchSelectionActionItem,
-  SearchSelectionContent,
-  SearchSelectionTrigger,
-} from "../../../../DataDisplay/Search/SearchSelectionActions.tsx"
 import { SearchTable } from "../../../../DataDisplay/Search/SearchTable.tsx"
 import { useSearchGrouping } from "../../../../DataDisplay/Search/useSearchGrouping.ts"
 import { useSearchSort } from "../../../../DataDisplay/Search/useSearchSort.ts"
 import { Button } from "../../../../Design/Button/Button.tsx"
-import { Dialog } from "../../../../Design/Dialog/Dialog.tsx"
-import type { DialogConfirmContentProps } from "../../../../Design/Dialog/DialogConfirmContent.tsx"
-import { DialogConfirmContent } from "../../../../Design/Dialog/DialogConfirmContent.tsx"
-import { useBoolean } from "../../../../Hook/useBoolean.ts"
 import { UserAssociationsBadges } from "./UserAssociationsBadges.tsx"
 import { UserLastConnection } from "./UserLastConnection.tsx"
-import {
-  UserRoleBadge,
-  UserRoleIcon,
-} from "../../../../DataDisplay/AuthUser/UserRoleBadge/UserRoleBadge.tsx"
+import { UserRoleBadge } from "../../../../DataDisplay/AuthUser/UserRoleBadge/UserRoleBadge.tsx"
 
 const INITIAL_COLUMN_VISIBILITY = { i18nLocale: false, timezone: false }
-
-const USER_ROLE_UPDATE_DIALOG_PROPS = {
-  superAdministrator: { variant: "warning", isReversible: false },
-  associationAdministrator: { variant: "success", isReversible: true },
-} as const satisfies Record<UserRole, Pick<DialogConfirmContentProps, "variant" | "isReversible">>
-
-const getUserRowId = (user: UserSearchItem): string => {
-  return user.id
-}
 
 const getAssociationsGroupKey = (user: UserSearchItem): string | null => {
   if (user.role === "superAdministrator") {
@@ -72,74 +48,9 @@ const getAssociationsGroupKey = (user: UserSearchItem): string | null => {
   ).join(",")
 }
 
-interface UserSearchRoleActionsProps {
-  isRoleUpdating: boolean
-  onRoleUpdate: (userUpdateRole: UserUpdateRole) => Promise<boolean>
-}
-const UserSearchRoleActions: React.FC<UserSearchRoleActionsProps> = (props) => {
-  const { isRoleUpdating, onRoleUpdate } = props
-  const t = useTranslations()
-  const { setRowSelection } = useSearch()
-  const { value: isDialogOpen, setValue: setIsDialogOpen, setFalse: closeDialog } = useBoolean()
-  const [userUpdateRole, setUserUpdateRole] = useState<UserUpdateRole | null>(null)
-
-  return (
-    <>
-      <SearchSelection>
-        <SearchSelectionTrigger />
-
-        <SearchSelectionContent>
-          {USER_ROLES.map((role) => {
-            return (
-              <SearchSelectionActionItem
-                key={role}
-                icon={<UserRoleIcon role={role} />}
-                onAction={(userIds) => {
-                  setUserUpdateRole({ userIds, role })
-                  setIsDialogOpen(true)
-                }}
-              >
-                {t(`User.updateRole.${role}.action`)}
-              </SearchSelectionActionItem>
-            )
-          })}
-        </SearchSelectionContent>
-      </SearchSelection>
-
-      {userUpdateRole == null ? (
-        <></>
-      ) : (
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogConfirmContent
-            title={t(`User.updateRole.${userUpdateRole.role}.action`)}
-            areYouSureText={t(`User.updateRole.${userUpdateRole.role}.description`, {
-              count: userUpdateRole.userIds.length,
-            })}
-            confirmText={t("actions.confirm")}
-            variant={USER_ROLE_UPDATE_DIALOG_PROPS[userUpdateRole.role].variant}
-            isReversible={USER_ROLE_UPDATE_DIALOG_PROPS[userUpdateRole.role].isReversible}
-            isLoading={isRoleUpdating}
-            onConfirm={async () => {
-              const isRoleUpdated = await onRoleUpdate(userUpdateRole)
-              if (isRoleUpdated) {
-                closeDialog()
-                setRowSelection({})
-              }
-            }}
-          >
-            <p className="text-center text-sm text-content-secondary">
-              {t("User.updateRole.untouched")}
-            </p>
-          </DialogConfirmContent>
-        </Dialog>
-      )}
-    </>
-  )
-}
-
 export interface UserSearchUIProps {
   items: UserSearchItem[]
-  authenticatedUser: Pick<UserInfo, "id" | "role">
+  authenticatedUser: Pick<UserInfo, "role">
 
   paginationInformation: PaginationInformation
   isLoading: boolean
@@ -157,9 +68,6 @@ export interface UserSearchUIProps {
   onGroupByChange: (groupBy: UserGroupableField | null) => void
 
   goToPage: (page: number) => void | Promise<void>
-
-  isRoleUpdating: boolean
-  onRoleUpdate: UserSearchRoleActionsProps["onRoleUpdate"]
 }
 
 export const UserSearchUI: React.FC<UserSearchUIProps> = (props) => {
@@ -178,12 +86,8 @@ export const UserSearchUI: React.FC<UserSearchUIProps> = (props) => {
     groupBy,
     onGroupByChange,
     goToPage,
-    isRoleUpdating,
-    onRoleUpdate,
   } = props
   const t = useTranslations()
-
-  const canManageUsers = authenticatedUser.role === "superAdministrator"
 
   const columns = useMemo((): Array<SearchColumn<UserSearchItem>> => {
     return [
@@ -283,13 +187,6 @@ export const UserSearchUI: React.FC<UserSearchUIProps> = (props) => {
         <SearchTable
           items={items}
           columns={columns}
-          getRowId={canManageUsers ? getUserRowId : undefined}
-          getRowCanSelect={(user) => {
-            return user.id !== authenticatedUser.id
-          }}
-          getRowSelectionTooltip={(user) => {
-            return user.id === authenticatedUser.id ? t("User.updateRole.ownAccount") : null
-          }}
           emptyState={
             <SearchEmpty
               query={query}
@@ -300,13 +197,7 @@ export const UserSearchUI: React.FC<UserSearchUIProps> = (props) => {
         />
 
         <SearchActionsContainer>
-          <SearchActionGroup>
-            {canManageUsers ? (
-              <UserSearchRoleActions isRoleUpdating={isRoleUpdating} onRoleUpdate={onRoleUpdate} />
-            ) : (
-              <></>
-            )}
-          </SearchActionGroup>
+          <SearchActionGroup />
 
           <SearchPagination
             paginationInformation={paginationInformation}
@@ -315,7 +206,7 @@ export const UserSearchUI: React.FC<UserSearchUIProps> = (props) => {
           />
 
           <SearchActionGroup>
-            {canManageUsers ? (
+            {authenticatedUser.role === "superAdministrator" ? (
               <Button className="shrink-0 gap-0 px-1.5 sm:gap-2 sm:px-4" asChild>
                 <Link to="/user/users/create">
                   <Plus size={18} />

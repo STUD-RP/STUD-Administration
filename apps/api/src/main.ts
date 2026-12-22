@@ -30,12 +30,6 @@ const COMMANDS = new Map<string, (commandArguments: string[]) => Promise<void>>(
     },
   ],
   [
-    "password-hash",
-    async () => {
-      await import("./commands/passwordHash.ts")
-    },
-  ],
-  [
     "generate-secret",
     async () => {
       await import("./commands/generateSecret.ts")

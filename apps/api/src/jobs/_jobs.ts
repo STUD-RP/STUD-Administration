@@ -1,10 +1,10 @@
 import type { Job } from "@boringnode/queue"
 import { Locator } from "@boringnode/queue"
+import { CreateAssociationGroupsJob } from "./CreateAssociationGroupsJob.ts"
 import { HandleEventJob } from "./HandleEventJob.ts"
 import { PublishEventJob } from "./PublishEventJob.ts"
-import { SendEmailJob } from "./SendEmailJob.ts"
 
-export const JOBS = [HandleEventJob, PublishEventJob, SendEmailJob]
+export const JOBS = [CreateAssociationGroupsJob, HandleEventJob, PublishEventJob]
 
 export const registerJobs = (): void => {
   for (const job of JOBS) {

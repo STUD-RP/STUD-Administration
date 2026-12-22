@@ -7,7 +7,7 @@ export const authUpdateI18nLocaleRouter = authenticatedProcedure.auth.updateI18n
     await database.transaction().execute(async (transaction) => {
       await updateUserPreferences({
         transaction,
-        userId: context.auth.authJWT.userId,
+        userId: context.auth.userId,
         preferences: { i18nLocale: input.body.i18nLocale },
       })
     })

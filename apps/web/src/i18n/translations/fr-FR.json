@@ -257,15 +257,14 @@
     "displayName": {
       "label": "Nom"
     },
-    "email": {
-      "label": "E-mail",
-      "placeholder": "Votre adresse e-mail"
+    "firstName": {
+      "label": "Prénom"
     },
-    "password": {
-      "label": "Mot de passe",
-      "placeholder": "Mot de passe",
-      "show": "Afficher le mot de passe",
-      "hide": "Masquer le mot de passe"
+    "lastName": {
+      "label": "Nom de famille"
+    },
+    "email": {
+      "label": "E-mail"
     },
     "role": {
       "label": "Rôle",
@@ -281,7 +280,7 @@
     },
     "timezone": {
       "label": "Fuseau horaire",
-      "description": "La plateforme et les e-mails affichent les dates et les heures dans ce fuseau horaire.",
+      "description": "La plateforme affiche les dates et les heures dans ce fuseau horaire.",
       "updated": "La plateforme affiche désormais les dates et les heures dans le fuseau horaire {timezone}."
     },
     "timezoneAutoDetected": {
@@ -303,37 +302,16 @@
       "label": "Dernière connexion",
       "value": "{date, date, medium} à {date, time, short}{hasOperatingSystem, select, true { sur <operatingSystem></operatingSystem>} other {}}{hasBrowser, select, true { avec <browser></browser>} other {}}"
     },
-    "updateRole": {
-      "ownAccount": "Vous ne pouvez pas modifier votre propre rôle.",
-      "untouched": "Les utilisateurs qui ont déjà ce rôle ne changent pas.",
-      "success": "Rôles mis à jour.",
-      "superAdministrator": {
-        "action": "Définir comme super administrateur",
-        "description": "{count, plural, =1 {L'utilisateur sélectionné devient super administrateur et perd ses associations.} other {Les # utilisateurs sélectionnés deviennent super administrateurs et perdent leurs associations.}}"
-      },
-      "associationAdministrator": {
-        "action": "Définir comme administrateur d'association",
-        "description": "{count, plural, =1 {L'utilisateur sélectionné devient administrateur d'association, sans association.} other {Les # utilisateurs sélectionnés deviennent administrateurs d'association, sans association.}}"
-      }
-    },
+    "account": "Mon compte",
     "signIn": {
-      "forgotPassword": "Mot de passe oublié ?",
-      "submit": "Se connecter",
-      "errorInvalidCredentials": "E-mail ou mot de passe invalide."
+      "subtitle": "Utilisez votre compte {name}.",
+      "error": "La connexion n'a pas abouti. Veuillez réessayer."
     },
-    "passwordForgot": {
-      "title": "Mot de passe oublié ?",
-      "subtitle": "Saisissez votre e-mail pour recevoir un lien de réinitialisation.",
-      "submit": "Envoyer le lien de réinitialisation",
-      "success": "Si un compte existe pour cet e-mail, un lien de réinitialisation a été envoyé.",
-      "backToSignIn": "Retour à la connexion"
-    },
-    "passwordReset": {
-      "title": "Choisissez votre mot de passe",
-      "subtitle": "Vous l'utiliserez pour vous connecter.",
-      "submit": "Enregistrer le mot de passe",
-      "success": "Mot de passe enregistré. Vous pouvez maintenant vous connecter.",
-      "errorInvalidToken": "Ce lien n'est plus valable. Demandez-en un nouveau."
+    "refused": {
+      "title": "Accès refusé",
+      "description": "Ce compte n'administre aucune association.",
+      "help": "Si vous venez de rejoindre un bureau, demandez à un super administrateur de vous inviter.",
+      "switchAccount": "Changer de compte"
     },
     "tabs": {
       "general": "Général"
@@ -344,11 +322,16 @@
     },
     "create": {
       "title": "Créer un utilisateur",
-      "success": "Utilisateur créé. Une invitation est en route vers {email}.",
+      "emailDescription": "Une personne sans compte reçoit une invitation à cette adresse.",
+      "success": "Utilisateur créé. S'il n'avait pas encore de compte, une invitation est en route vers {email}.",
       "error": "L'utilisateur n'a pas été créé.",
-      "errorEmailAlreadyUsed": "Un autre utilisateur a déjà cet e-mail."
+      "conflicts": {
+        "alreadyAssigned": "Cette personne administre déjà ces associations.",
+        "staff": "Cette personne fait partie de l'équipe de la plateforme."
+      }
     },
     "update": {
+      "identity": "Le nom et l'e-mail viennent du compte de l'utilisateur.",
       "success": "Utilisateur mis à jour.",
       "readOnly": "Seul un super administrateur modifie les utilisateurs."
     }
@@ -369,39 +352,6 @@
     "field": "Champ",
     "oldValue": "Ancienne valeur",
     "newValue": "Nouvelle valeur"
-  },
-  "emails": {
-    "AuthEmailVerify": {
-      "title": "Vérifiez votre adresse e-mail",
-      "description": "Vous avez demandé à modifier votre adresse e-mail pour <email></email>. Veuillez cliquer sur le bouton ci-dessous pour confirmer ce changement.",
-      "button": "Vérifier l'e-mail",
-      "expiration": "Pour des raisons de sécurité, ce lien n'est valable que jusqu'au {date, date, medium} à {date, time, short}. Passé ce délai, vous devrez effectuer une nouvelle demande."
-    },
-    "AuthPasswordReset": {
-      "subject": "Réinitialisez votre mot de passe",
-      "title": "Demande de réinitialisation du mot de passe",
-      "description": "Bonjour <name></name>, cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe.",
-      "button": "Réinitialiser mon mot de passe",
-      "expiration": "Ce lien de réinitialisation est valable {duration}.",
-      "footer": "Si vous avez reçu ce message par erreur, veuillez le supprimer. Votre mot de passe ne sera pas réinitialisé si vous ne cliquez pas sur le lien ci-dessus."
-    },
-    "AuthInvitation": {
-      "subject": "Votre compte {platformName}",
-      "title": "Bienvenue sur {platformName}",
-      "description": "Bonjour <name></name>, un administrateur vous a créé un compte {platformName}. Cliquez sur le bouton ci-dessous pour choisir votre mot de passe.",
-      "button": "Choisir mon mot de passe",
-      "expiration": "Ce lien est valable {duration}. Passé ce délai, demandez-en un nouveau avec \"Mot de passe oublié ?\" sur la page de connexion.",
-      "footer": "Si vous ne vous attendiez pas à ce message, vous pouvez l'ignorer."
-    },
-    "AuthEmailUpdateWarning": {
-      "title": "Alerte de sécurité : changement d'e-mail",
-      "description": "L'adresse e-mail de votre compte est en cours de modification, de <emailOld></emailOld> vers <emailPending></emailPending>.",
-      "warning": "Si vous n'êtes pas à l'origine de cette demande, sécurisez immédiatement votre compte.",
-      "button": "Accéder à mon compte"
-    },
-    "shared": {
-      "buttonFallback": "Si le bouton ci-dessus ne fonctionne pas, vous pouvez copier et coller cette URL dans votre navigateur :"
-    }
   },
   "countries": {
     "AD": "Andorre",

@@ -1,13 +1,8 @@
-import type { User, UserAccount, UserSearchItem } from "../AuthUser.ts"
+import type { User, UserSearchItem } from "../AuthUser.ts"
 import { I18N_LOCALE_DEFAULT, TIMEZONE_DEFAULT } from "../I18n.ts"
 import { ASSOCIATION_ADECAWEB_MOCK, ASSOCIATION_CNAMUS_MOCK } from "./Association.ts"
 
 type UserMock = Pick<User, "id" | "displayName" | "email" | "i18nLocale" | "timezone" | "role">
-type UserAccountMock = Pick<
-  UserAccount,
-  "userId" | "provider" | "providerAccountId" | "information"
->
-
 export const USER_THEO_MOCK = {
   id: "01a1c53d-1a27-710e-bdcb-23b63f5abfa3",
   displayName: "Théo LUDWIG",
@@ -46,7 +41,7 @@ export const USER_SEARCH_ITEM_THEO_MOCK = {
   associations: [],
   createdAt: new Date("2026-01-12T08:30:00.000Z"),
   lastConnection: {
-    lastUsed: new Date("2026-12-08T11:59:00.000Z"),
+    at: new Date("2026-12-08T11:59:00.000Z"),
     operatingSystemName: "Linux",
     browserName: "Firefox",
   },
@@ -57,7 +52,7 @@ export const USER_SEARCH_ITEM_MINA_MOCK = {
   associations: [],
   createdAt: new Date("2026-01-12T14:05:00.000Z"),
   lastConnection: {
-    lastUsed: new Date("2026-12-07T08:12:00.000Z"),
+    at: new Date("2026-12-07T08:12:00.000Z"),
     operatingSystemName: "macOS",
     browserName: "Safari",
   },
@@ -73,7 +68,7 @@ export const USER_SEARCH_ITEM_CAMILLE_MOCK = {
   associations: [ASSOCIATION_ADECAWEB_MOCK, ASSOCIATION_CNAMUS_MOCK],
   createdAt: new Date("2026-03-04T10:15:00.000Z"),
   lastConnection: {
-    lastUsed: new Date("2026-11-30T17:40:00.000Z"),
+    at: new Date("2026-11-30T17:40:00.000Z"),
     operatingSystemName: "Android",
     browserName: "Mobile Chrome",
   },
@@ -110,30 +105,3 @@ export const USER_SEARCH_ITEMS_MOCK = [
   USER_SEARCH_ITEM_LUCAS_MOCK,
   USER_SEARCH_ITEM_INES_MOCK,
 ] as const satisfies UserSearchItem[]
-
-/**
- * Every seeded account signs in with the password `test`, hashed with `bun run password-hash`.
- */
-export const USER_ACCOUNTS_MOCK = [
-  {
-    userId: USER_THEO_MOCK.id,
-    provider: "classic",
-    providerAccountId: USER_THEO_MOCK.id,
-    information:
-      "$argon2id$v=19$m=65536,t=3,p=4$bPVCf754/rosAoRFXKFTYw$snTWQR9v2yOqDwGbGB/aMD63TPmFqIUzlfmg9NbE99M",
-  },
-  {
-    userId: USER_MINA_MOCK.id,
-    provider: "classic",
-    providerAccountId: USER_MINA_MOCK.id,
-    information:
-      "$argon2id$v=19$m=65536,t=3,p=4$rlywTpiqpNZelX8gvfLRqg$90HWEJbmNbNQ5WsDwI00A6Xa4xtotg8KRqvTeIDuIMo",
-  },
-  {
-    userId: USER_AUDE_MOCK.id,
-    provider: "classic",
-    providerAccountId: USER_AUDE_MOCK.id,
-    information:
-      "$argon2id$v=19$m=65536,t=3,p=4$T2Yy7WL89GRYCm/fJ0iLbQ$7li2qkk5HFoeh91DOj/I8+p7vI8M6/Ot18OPJwKm1f0",
-  },
-] as const satisfies UserAccountMock[]

@@ -3,7 +3,12 @@ import { PAGINATION_PER_PAGE_DEFAULT } from "@repo/models/Entity"
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import type { ApiInputs } from "../../../_test/utils.ts"
-import { createAssociationTest, createAuthTest, getTestContext } from "../../../_test/utils.ts"
+import {
+  createAssociationTest,
+  createAuthTest,
+  createAuthWithoutAssociationTest,
+  getTestContext,
+} from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
 
 describe("user.getFilterValues", () => {
@@ -152,7 +157,7 @@ describe("user.getFilterValues", () => {
     it("should return no association when they hold none", async () => {
       // Arrange - Given
       await createAssociationTest("CNAMUS")
-      const alice = await createAuthTest()
+      const alice = await createAuthWithoutAssociationTest()
       const input: ApiInputs["user"]["getFilterValues"] = {
         headers: { authorization: alice.authorization },
         query: {},

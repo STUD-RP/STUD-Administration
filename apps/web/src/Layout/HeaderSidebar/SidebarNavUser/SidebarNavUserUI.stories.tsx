@@ -9,6 +9,8 @@ import { clickDropdownMenuSubItem } from "../../../Design/DropdownMenu/clickDrop
 import type { SidebarNavUserUIProps } from "./SidebarNavUserUI.tsx"
 import { SidebarNavUserUI as SidebarNavUserUIComponent } from "./SidebarNavUserUI.tsx"
 
+const ACCOUNT_URL = "https://account.example.com"
+
 const defaultProps: SidebarNavUserUIProps = {
   user: { ...USER_THEO_MOCK, timezoneAutoDetected: false },
   i18nLocaleCurrent: "fr-FR",
@@ -18,6 +20,7 @@ const defaultProps: SidebarNavUserUIProps = {
   onTimezoneChange: fn(),
   theme: THEME_DEFAULT,
   onThemeChange: fn(),
+  accountURL: ACCOUNT_URL,
   onSignOut: fn(),
 }
 
@@ -64,6 +67,22 @@ SidebarNavUser.test(
 
     // Assert - Then
     await expect(args.onSignOut).toHaveBeenCalled()
+  },
+)
+
+SidebarNavUser.test(
+  "should link to the account of the user, where they change their password",
+  async ({ canvas, canvasElement, userEvent }) => {
+    // Arrange - Given
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await canvas.findByRole("button"))
+
+    // Act - When
+    const output = await body.findByRole("menuitem", { name: "Mon compte" })
+
+    // Assert - Then
+    const expected = ACCOUNT_URL
+    await expect(output).toHaveAttribute("href", expected)
   },
 )
 

@@ -1,97 +1,20 @@
-import type { AuthAuthorization, AuthJWT, User } from "@repo/models/AuthUser"
-import {
-  AUTH_COOKIE_MAX_AGE_SECONDS,
-  AUTH_TOKEN_TYPE,
-  AuthJWTZodObject,
-  JWT_ALG,
-} from "@repo/models/AuthUser"
-import type { Duration } from "@repo/utils/date"
-import { calculateDate } from "@repo/utils/date"
-import * as jose from "jose"
-import { AUTH_SECRET } from "../../configuration.ts"
+import type { AuthAuthorization, AuthState, User } from "@repo/models/AuthUser"
+import { AUTH_TOKEN_TYPE } from "@repo/models/AuthUser"
 import type { ORPCContext } from "../../oRPC.ts"
 import { database } from "../../tools/database/database.ts"
-
-export const SESSION_LAST_USED_REFRESH_INTERVAL = {
-  amount: 5,
-  unit: "minute",
-} as const satisfies Duration
+import { hashAuthToken } from "./authToken.ts"
+import { refreshUserSession } from "./refreshUserSession.ts"
 
 export interface GetAuthInput {
   context: ORPCContext
 }
 
 export type GetAuthOutput = {
-  authJWT: AuthJWT
-  authorization: AuthAuthorization
+  sessionId: AuthState["sessionId"]
+  userId: User["id"]
   role: User["role"]
+  authorization: AuthAuthorization
 } | null
-
-export const getAuthWithAuthorization = async (
-  authorization: string,
-  now: Date,
-): Promise<GetAuthOutput> => {
-  const [type, token] = authorization.split(" ")
-  if (type !== AUTH_TOKEN_TYPE || token == null) {
-    return null
-  }
-
-  let authJWT: AuthJWT
-  try {
-    const { payload } = await jose.jwtVerify(token, new TextEncoder().encode(AUTH_SECRET), {
-      algorithms: [JWT_ALG],
-      maxTokenAge: AUTH_COOKIE_MAX_AGE_SECONDS,
-    })
-    const parsed = AuthJWTZodObject.safeParse(payload)
-    if (!parsed.success) {
-      return null
-    }
-    authJWT = parsed.data
-  } catch {
-    return null
-  }
-
-  const lastUsedRefreshThreshold = calculateDate({
-    date: new Date(now),
-    duration: {
-      amount: -SESSION_LAST_USED_REFRESH_INTERVAL.amount,
-      unit: SESSION_LAST_USED_REFRESH_INTERVAL.unit,
-    },
-  })
-  const session = await database
-    .with("Session", (query) => {
-      return query
-        .selectFrom("UserAccountSession")
-        .innerJoin("UserAccount", "UserAccount.id", "UserAccountSession.userAccountId")
-        .innerJoin("User", "User.id", "UserAccount.userId")
-        .select(["UserAccountSession.id", "UserAccountSession.lastUsed", "User.role"])
-        .where("UserAccountSession.id", "=", authJWT.sessionId)
-        .where("UserAccount.userId", "=", authJWT.userId)
-    })
-    .with("RefreshedSession", (query) => {
-      return query
-        .updateTable("UserAccountSession")
-        .set({ lastUsed: now })
-        .where("UserAccountSession.id", "in", (subquery) => {
-          return subquery
-            .selectFrom("Session")
-            .select("Session.id")
-            .where("Session.lastUsed", "<", lastUsedRefreshThreshold)
-        })
-        .returning(["UserAccountSession.id"])
-    })
-    .selectFrom("Session")
-    .select(["Session.id", "Session.role"])
-    .executeTakeFirst()
-  if (session == null) {
-    return null
-  }
-  return {
-    authJWT,
-    authorization: authorization as AuthAuthorization,
-    role: session.role,
-  }
-}
 
 export const getAuthorizationHeader = (input: GetAuthInput): AuthAuthorization | null => {
   const { context } = input
@@ -103,9 +26,31 @@ export const getAuthorizationHeader = (input: GetAuthInput): AuthAuthorization |
 }
 
 export const getAuth = async (input: GetAuthInput): Promise<GetAuthOutput> => {
+  const { now } = input.context
   const authorization = getAuthorizationHeader(input)
-  if (authorization == null) {
+  const [type, token] = authorization?.split(" ") ?? []
+  if (authorization == null || type !== AUTH_TOKEN_TYPE || token == null) {
     return null
   }
-  return await getAuthWithAuthorization(authorization, input.context.now)
+
+  const sessionQuery = database
+    .selectFrom("UserSession")
+    .innerJoin("User", "User.id", "UserSession.userId")
+    .select(["UserSession.id", "UserSession.refreshAt", "User.id as userId", "User.role"])
+    .where("UserSession.tokenHash", "=", hashAuthToken(token))
+    .where("UserSession.expiresAt", ">", now)
+  let session = await sessionQuery.executeTakeFirst()
+  if (session != null && session.refreshAt <= now) {
+    await refreshUserSession({ sessionId: session.id, now })
+    session = await sessionQuery.executeTakeFirst()
+  }
+  if (session == null) {
+    return null
+  }
+  return {
+    sessionId: session.id,
+    userId: session.userId,
+    role: session.role,
+    authorization,
+  }
 }

@@ -1,13 +1,12 @@
-import type { User } from "@repo/models/AuthUser"
-import { AUTH_PROVIDER_CLASSIC } from "@repo/models/AuthUser"
+import crypto from "node:crypto"
+import type { User, UserLastConnection } from "@repo/models/AuthUser"
 import type { Timezone } from "@repo/models/I18n"
 import { TimezoneListedZod } from "@repo/models/I18n"
-import { USER_ACCOUNTS_MOCK, USERS_MOCK } from "@repo/models/mock/AuthUser"
+import { USERS_MOCK } from "@repo/models/mock/AuthUser"
 import { calculateDate } from "@repo/utils/date"
 import type { JobOutcome } from "@repo/utils/function"
 import { handleJob } from "@repo/utils/function"
 import { slugify } from "@repo/utils/string"
-import { getUserInfo } from "../../getUserInfo.ts"
 import { database } from "../database.ts"
 
 const FIRST_NAMES = [
@@ -51,19 +50,17 @@ const LAST_NAMES = [
   "MULLER",
 ] as const
 
-const USER_AGENTS = [
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-  "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
-  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
-  "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+const DEVICES = [
+  { operatingSystemName: "Windows", browserName: "Chrome" },
+  { operatingSystemName: "Linux", browserName: "Firefox" },
+  { operatingSystemName: "macOS", browserName: "Safari" },
+  { operatingSystemName: "iOS", browserName: "Mobile Safari" },
+  { operatingSystemName: "Android", browserName: "Mobile Chrome" },
+  { operatingSystemName: "Windows", browserName: "Edge" },
 ] as const
-const USER_AGENT_INDEX_STEP = 3
 
-const SESSIONS_GENERATED_FIRST_LAST_USED = new Date("2026-09-01T07:00:00.000Z")
-const SESSIONS_GENERATED_HOURS_APART = 9
-const SESSIONS_GENERATED_HOURS_BETWEEN_DEVICES = 72
+const LAST_CONNECTIONS_GENERATED_FIRST_AT = new Date("2026-09-01T07:00:00.000Z")
+const LAST_CONNECTIONS_GENERATED_HOURS_APART = 9
 
 const USERS_GENERATED_FIRST_CREATED_AT = new Date("2026-01-05T08:00:00.000Z")
 const USERS_GENERATED_PER_DAY = 4
@@ -74,7 +71,7 @@ interface UserGenerated extends Pick<User, "displayName" | "i18nLocale" | "role"
   email: NonNullable<User["email"]>
   timezone: Timezone
   associationsCount: number
-  sessionsCount: number
+  lastConnection: UserLastConnection | null
 }
 
 const getUserGeneratedRole = (index: number): User["role"] => {
@@ -94,14 +91,18 @@ const getUserGeneratedAssociationsCount = (index: number): number => {
   return 1
 }
 
-const getUserGeneratedSessionsCount = (index: number): number => {
-  if (index % 4 === 3) {
-    return 0
+const getUserGeneratedLastConnection = (index: number): UserLastConnection | null => {
+  const device = DEVICES[index % DEVICES.length]
+  if (index % 4 === 3 || device == null) {
+    return null
   }
-  if (index % 5 === 0) {
-    return 2
+  return {
+    ...device,
+    at: calculateDate({
+      date: new Date(LAST_CONNECTIONS_GENERATED_FIRST_AT),
+      duration: { amount: index * LAST_CONNECTIONS_GENERATED_HOURS_APART, unit: "hour" },
+    }),
   }
-  return 1
 }
 
 const getUserGeneratedTimezone = (index: number): Timezone => {
@@ -139,7 +140,7 @@ const getUsersGenerated = (): UserGenerated[] => {
           },
         }),
         associationsCount: getUserGeneratedAssociationsCount(index),
-        sessionsCount: getUserGeneratedSessionsCount(index),
+        lastConnection: getUserGeneratedLastConnection(index),
       }
     })
   })
@@ -161,39 +162,26 @@ export const seedUser = async (): Promise<JobOutcome> => {
           timezone: TimezoneListedZod.parse(user.timezone),
         })
       })
-      const [classicAccount] = USER_ACCOUNTS_MOCK
-      const sessionInformations = await Promise.all(
-        USER_AGENTS.map(async (userAgent) => {
-          return await getUserInfo({
-            context: {
-              reqHeaders: new Headers({ "user-agent": userAgent }),
-              resHeaders: new Headers(),
-              now: new Date(),
-            },
-          })
-        }),
-      )
 
       let userAssociationsCount = 0
-      let sessionsCount = 0
       await database.transaction().execute(async (transaction) => {
         await transaction.insertInto("User").values(users).execute()
-        await transaction
-          .insertInto("UserAccount")
-          .values(structuredClone(USER_ACCOUNTS_MOCK))
-          .execute()
 
         const usersGeneratedInserted = await transaction
           .insertInto("User")
           .values(
             usersGenerated.map((user) => {
               return {
+                id: crypto.randomUUIDv7(),
                 displayName: user.displayName,
                 email: user.email,
                 i18nLocale: user.i18nLocale,
                 timezone: TimezoneListedZod.parse(user.timezone),
                 role: user.role,
                 createdAt: user.createdAt,
+                lastConnectionAt: user.lastConnection?.at,
+                lastConnectionOperatingSystemName: user.lastConnection?.operatingSystemName,
+                lastConnectionBrowserName: user.lastConnection?.browserName,
               }
             }),
           )
@@ -204,55 +192,6 @@ export const seedUser = async (): Promise<JobOutcome> => {
             return [user.email, user.id]
           }),
         )
-
-        const userAccountsGeneratedInserted = await transaction
-          .insertInto("UserAccount")
-          .values(
-            usersGeneratedInserted.map((user) => {
-              return {
-                userId: user.id,
-                provider: AUTH_PROVIDER_CLASSIC,
-                providerAccountId: user.id,
-                information: classicAccount.information,
-              }
-            }),
-          )
-          .returning(["UserAccount.id", "UserAccount.userId"])
-          .execute()
-        const userAccountIdsByUserId = new Map(
-          userAccountsGeneratedInserted.map((userAccount) => {
-            return [userAccount.userId, userAccount.id]
-          }),
-        )
-
-        const sessions = usersGenerated.flatMap((user, index) => {
-          const userId = userIdsByEmail.get(user.email)
-          const userAccountId = userId == null ? null : userAccountIdsByUserId.get(userId)
-          return Array.from({ length: user.sessionsCount }, (_value, sessionIndex) => {
-            const information =
-              sessionInformations[
-                (index + sessionIndex * USER_AGENT_INDEX_STEP) % sessionInformations.length
-              ]
-            if (userAccountId == null || information == null) {
-              throw new Error(`User "${user.email}" has no account to sign in with.`)
-            }
-            return {
-              userAccountId,
-              information,
-              lastUsed: calculateDate({
-                date: new Date(SESSIONS_GENERATED_FIRST_LAST_USED),
-                duration: {
-                  amount:
-                    index * SESSIONS_GENERATED_HOURS_APART -
-                    sessionIndex * SESSIONS_GENERATED_HOURS_BETWEEN_DEVICES,
-                  unit: "hour",
-                },
-              }),
-            }
-          })
-        })
-        sessionsCount = sessions.length
-        await transaction.insertInto("UserAccountSession").values(sessions).execute()
 
         const userAssociations = usersGenerated.flatMap((user, index) => {
           const userId = userIdsByEmail.get(user.email)
@@ -271,7 +210,7 @@ export const seedUser = async (): Promise<JobOutcome> => {
         await transaction.insertInto("UserAssociation").values(userAssociations).execute()
       })
       return {
-        additionalInformation: `${users.length + usersGenerated.length} users, ${userAssociationsCount} user associations, ${sessionsCount} sessions`,
+        additionalInformation: `${users.length + usersGenerated.length} users, ${userAssociationsCount} user associations`,
       }
     },
   })

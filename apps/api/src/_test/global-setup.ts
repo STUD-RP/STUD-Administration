@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url"
 const TIMEZONE = "Europe/Paris"
 process.env["TZ"] = TIMEZONE
 
-const PASSWORD_HASH_MEMORY_KIB_MIN = 32
 const TEMPLATE_DATABASE_NAME = "admin_test_template"
 const WORKER_DATABASE_PREFIX = "admin_test_worker_"
 const SETUP_PATH = fileURLToPath(new URL("./setup.ts", import.meta.url))
@@ -47,9 +46,6 @@ const startDatabase = async (): Promise<{
   process.env["DATABASE_NAME"] = postgresContainer.getDatabase()
   process.env["DATABASE_ADMIN_NAME"] = postgresContainer.getDatabase()
   process.env["DATABASE_POOL_CONNECTIONS_MAX"] = DATABASE_POOL_CONNECTIONS_PER_WORKER_MAX.toString()
-
-  process.env["AUTH_SECRET"] = "test-secret-for-jwt-signing"
-  process.env["PASSWORD_HASH_MEMORY_KIB"] = PASSWORD_HASH_MEMORY_KIB_MIN.toString()
 
   return {
     stop: async () => {

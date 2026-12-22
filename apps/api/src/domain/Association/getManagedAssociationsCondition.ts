@@ -23,6 +23,6 @@ export const getManagedAssociationsCondition = (
     expression
       .selectFrom("UserAssociation")
       .select("UserAssociation.associationId")
-      .where("UserAssociation.userId", "=", auth.authJWT.userId),
+      .where("UserAssociation.userId", "=", auth.userId),
   )
 }

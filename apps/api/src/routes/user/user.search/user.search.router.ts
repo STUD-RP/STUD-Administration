@@ -1,8 +1,7 @@
 import type { UserSortableField } from "@repo/models/AuthUser"
 import { calculatePaginationOffset, SORT_BY_TIE_BREAKER } from "@repo/models/Entity"
-import type { SelectQueryBuilder } from "kysely"
 import { expressionBuilder } from "kysely"
-import { jsonArrayFrom, jsonObjectFrom } from "kysely/helpers/postgres"
+import { jsonArrayFrom, jsonBuildObject } from "kysely/helpers/postgres"
 import { getUserDayRangeCondition } from "../../../domain/AuthUser/getUserDayRangeCondition.ts"
 import { authenticatedProcedure } from "../../../oRPC.ts"
 import { database, searchStringExpression } from "../../../tools/database/database.ts"
@@ -34,23 +33,9 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
     const isSuperAdministrator = context.auth.role === "superAdministrator"
     const expression = expressionBuilder<Database, "User">()
 
-    const getLastSessionQuery = (): SelectQueryBuilder<
-      Database,
-      "User" | "UserAccountSession" | "UserAccount",
-      {}
-    > => {
-      return expression
-        .selectFrom("UserAccountSession")
-        .innerJoin("UserAccount", "UserAccount.id", "UserAccountSession.userAccountId")
-        .whereRef("UserAccount.userId", "=", "User.id")
-        .orderBy("UserAccountSession.lastUsed", "desc")
-        .orderBy("UserAccountSession.id", "desc")
-        .limit(1)
-    }
-
     const getOrderByField = (field: UserSortableField): SearchOrderBy<"User"> => {
       if (field === "lastConnection") {
-        return getLastSessionQuery().select("UserAccountSession.lastUsed")
+        return "User.lastConnectionAt"
       }
       if (field === "associations") {
         return getVisibleUserAssociationsQuery({ expression, auth: context.auth }).select(
@@ -83,23 +68,18 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
             .select(["Association.id", "Association.name"])
             .orderBy("Association.name", "asc"),
         ).as("associations"),
-        jsonObjectFrom(
-          getLastSessionQuery().select((sessionExpression) => {
-            return [
-              "UserAccountSession.lastUsed",
-              sessionExpression
-                .ref("UserAccountSession.information", "->>")
-                .key("os")
-                .key("name")
-                .as("operatingSystemName"),
-              sessionExpression
-                .ref("UserAccountSession.information", "->>")
-                .key("browser")
-                .key("name")
-                .as("browserName"),
-            ]
-          }),
-        ).as("lastConnection"),
+        expression
+          .case()
+          .when("User.lastConnectionAt", "is not", null)
+          .then(
+            jsonBuildObject({
+              at: expression.ref("User.lastConnectionAt").$notNull(),
+              operatingSystemName: expression.ref("User.lastConnectionOperatingSystemName"),
+              browserName: expression.ref("User.lastConnectionBrowserName"),
+            }),
+          )
+          .end()
+          .as("lastConnection"),
       ])
       .limit(perPage)
       .offset(calculatePaginationOffset({ page, perPage }))
@@ -135,7 +115,7 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
                 .where("UserAssociation.associationId", "in", associationIds),
             ),
         await getUserDayRangeCondition({
-          userId: context.auth.authJWT.userId,
+          userId: context.auth.userId,
           expression,
           column: "User.createdAt",
           from: createdAtFrom,

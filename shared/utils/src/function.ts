@@ -26,35 +26,6 @@ export const runIndependentTasks = async (
   }
 }
 
-export type ConcurrencyLimit = <Output>(task: () => Promise<Output>) => Promise<Output>
-
-export const createConcurrencyLimit = (concurrencyMax: number): ConcurrencyLimit => {
-  if (!Number.isInteger(concurrencyMax) || concurrencyMax < 1) {
-    throw new Error(`The "concurrencyMax" must be a positive integer, got "${concurrencyMax}".`)
-  }
-  let runningCount = 0
-  const waitingStarts: Array<() => void> = []
-  return async (task) => {
-    if (runningCount < concurrencyMax) {
-      runningCount += 1
-    } else {
-      await new Promise<void>((resolve) => {
-        waitingStarts.push(resolve)
-      })
-    }
-    try {
-      return await task()
-    } finally {
-      const startNextTask = waitingStarts.shift()
-      if (startNextTask == null) {
-        runningCount -= 1
-      } else {
-        startNextTask()
-      }
-    }
-  }
-}
-
 export interface HandleJobInput<T> {
   handler: () => Promise<{ additionalInformation?: string; result?: T } | void>
   name: string

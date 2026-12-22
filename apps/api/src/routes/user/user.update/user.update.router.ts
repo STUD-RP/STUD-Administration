@@ -1,112 +1,101 @@
 import { ORPCError } from "@orpc/server"
-import { insertLogDataUpdate } from "../../../domain/LogData/insertLogDataUpdate.ts"
+import { assertSuperAdministrator } from "../../../domain/AuthUser/assertSuperAdministrator.ts"
+import { saveUser } from "../../../domain/AuthUser/saveUser.ts"
 import { authenticatedProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
-import { getAssociationNamesByUserId } from "../getAssociationNamesByUserId.ts"
+import { keycloakClient } from "../../../tools/keycloakClient/index.ts"
+import { getAssociationsOfUser } from "../getAssociationsOfUser.ts"
 import { lockAssociations } from "../lockAssociations.ts"
 
+/**
+ * Saves the changes Keycloak accepted even when another one failed, so the application never shows a right Keycloak does not give.
+ */
 export const userUpdateRouter = authenticatedProcedure.user.update.handler(
   async ({ input, context }) => {
     const { id } = input.params
-    const { displayName, role } = input.body
-    const authenticatedUserId = context.auth.authJWT.userId
+    const authenticatedUserId = context.auth.userId
 
-    await database.transaction().execute(async (transaction) => {
-      const usersLocked = await transaction
-        .selectFrom("User")
-        .select(["User.id", "User.displayName", "User.role"])
-        .where("User.id", "in", [authenticatedUserId, id])
-        .orderBy("User.id", "asc")
-        .forNoKeyUpdate()
-        .execute()
-
-      const authenticatedUser = usersLocked.find((user) => {
-        return user.id === authenticatedUserId
+    const errors = await database.transaction().execute(async (transaction) => {
+      await assertSuperAdministrator({
+        transaction,
+        userId: authenticatedUserId,
+        action: "updates users",
       })
-      if (authenticatedUser?.role !== "superAdministrator") {
-        throw new ORPCError("FORBIDDEN", {
-          message: 'Only a "superAdministrator" updates users.',
-        })
-      }
-
-      const user = usersLocked.find((userLocked) => {
-        return userLocked.id === id
-      })
-      if (user == null) {
-        throw new ORPCError("NOT_FOUND", { message: `User "${id}" does not exist.` })
-      }
-      if (user.id === authenticatedUserId && user.role !== role) {
-        throw new ORPCError("FORBIDDEN", {
-          message: `User "${authenticatedUserId}" never updates their own role.`,
-        })
-      }
-
       const associations = await lockAssociations({
         transaction,
         associationIds: input.body.associationIds,
       })
-      const associationIds = associations.map((association) => {
-        return association.id
-      })
-      const associationNamesByUserId = await getAssociationNamesByUserId({
-        transaction,
-        userIds: [id],
-      })
 
-      await transaction
-        .updateTable("User")
-        .set({ displayName, role })
+      const { role } =
+        (await transaction
+          .selectFrom("User")
+          .select("User.role")
+          .where("User.id", "=", id)
+          .executeTakeFirst()) ?? {}
+      if (role == null) {
+        throw new ORPCError("NOT_FOUND", { message: `User "${id}" does not exist.` })
+      }
+      if (role === "superAdministrator") {
+        throw new ORPCError("FORBIDDEN", {
+          message: `User "${id}" is a "superAdministrator", who has no association.`,
+        })
+      }
+      const user = await transaction
+        .selectFrom("User")
+        .select(["User.id", "User.displayName", "User.email", "User.role"])
         .where("User.id", "=", id)
-        .executeTakeFirst()
+        .forUpdate()
+        .executeTakeFirstOrThrow()
 
-      let userAssociationsDeleteQuery = transaction
-        .deleteFrom("UserAssociation")
-        .where("UserAssociation.userId", "=", id)
-      if (associationIds.length > 0) {
-        userAssociationsDeleteQuery = userAssociationsDeleteQuery.where(
-          "UserAssociation.associationId",
-          "not in",
-          associationIds,
-        )
-      }
-      await userAssociationsDeleteQuery.executeTakeFirst()
-
-      if (associationIds.length > 0) {
-        await transaction
-          .insertInto("UserAssociation")
-          .values(
-            associationIds.map((associationId) => {
-              return { userId: id, associationId }
-            }),
-          )
-          .onConflict((conflict) => {
-            return conflict.columns(["userId", "associationId"]).doNothing()
+      const associationsBefore = await getAssociationsOfUser({ transaction, userId: id })
+      const associationIdsBefore = new Set(
+        associationsBefore.map((association) => {
+          return association.id
+        }),
+      )
+      const associationIds = new Set(
+        associations.map((association) => {
+          return association.id
+        }),
+      )
+      const associationIdsAfter = new Set(associationIdsBefore)
+      const results = await Promise.allSettled([
+        ...associations
+          .filter((association) => {
+            return !associationIdsBefore.has(association.id)
           })
-          .executeTakeFirst()
-      }
+          .map(async (association) => {
+            await keycloakClient.current.addBoardMember({
+              accountId: id,
+              associationSlug: association.slug,
+            })
+            associationIdsAfter.add(association.id)
+          }),
+        ...associationsBefore
+          .filter((association) => {
+            return !associationIds.has(association.id)
+          })
+          .map(async (association) => {
+            await keycloakClient.current.removeBoardMember({
+              accountId: id,
+              associationSlug: association.slug,
+            })
+            associationIdsAfter.delete(association.id)
+          }),
+      ])
 
-      await insertLogDataUpdate({
+      await saveUser({
         transaction,
-        table: "User",
-        entities: [
-          {
-            entityId: id,
-            oldData: {
-              displayName: user.displayName,
-              role: user.role,
-              associations: associationNamesByUserId.get(id) ?? [],
-            },
-            newData: {
-              displayName,
-              role,
-              associations: associations.map((association) => {
-                return association.name
-              }),
-            },
-          },
-        ],
+        user,
+        associationIds: [...associationIdsAfter],
         modifiedBy: authenticatedUserId,
       })
+      return results.flatMap((result): unknown[] => {
+        return result.status === "rejected" ? [result.reason] : []
+      })
     })
+    if (errors.length > 0) {
+      throw new AggregateError(errors, `Failed to update every association of user "${id}".`)
+    }
   },
 )

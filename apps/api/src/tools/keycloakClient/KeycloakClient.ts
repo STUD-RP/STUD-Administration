@@ -55,6 +55,9 @@ export interface BoardMembershipInput {
 export interface KeycloakClient {
   getAuthorizationURL(input: GetAuthorizationURLInput): string
 
+  /** Proves to the other services that a request comes from this one. The same token serves until it is about to expire. */
+  getServiceToken(): Promise<string>
+
   /** `null` when Keycloak refuses the code. */
   openSession(input: OpenSessionInput): Promise<KeycloakSession | null>
 

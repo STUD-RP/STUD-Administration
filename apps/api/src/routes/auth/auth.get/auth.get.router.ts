@@ -8,7 +8,6 @@ export const authGetRouter = authenticatedProcedure.auth.get.handler(async ({ co
       "User.id",
       "User.displayName",
       "User.email",
-      "User.emailPending",
       "User.i18nLocale",
       "User.timezone",
       "User.timezoneAutoDetected",
@@ -16,10 +15,10 @@ export const authGetRouter = authenticatedProcedure.auth.get.handler(async ({ co
       "User.role",
       "User.createdAt",
     ])
-    .where("id", "=", context.auth.authJWT.userId)
+    .where("id", "=", context.auth.userId)
     .executeTakeFirstOrThrow()
   return {
-    authJWT: context.auth.authJWT,
+    sessionId: context.auth.sessionId,
     authorization: context.auth.authorization,
     user,
   }

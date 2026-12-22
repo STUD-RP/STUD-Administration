@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server"
-import type { AssociationSummary } from "@repo/models/Association"
+import type { Association } from "@repo/models/Association"
 import type { UserUpdate } from "@repo/models/AuthUser"
 import { deduplicate } from "@repo/utils/array"
 import type { Transaction } from "kysely"
@@ -12,7 +12,7 @@ export interface LockAssociationsInput {
 
 export const lockAssociations = async (
   input: LockAssociationsInput,
-): Promise<AssociationSummary[]> => {
+): Promise<Array<Pick<Association, "id" | "slug">>> => {
   const { transaction } = input
   const associationIds = deduplicate(input.associationIds)
   if (associationIds.length <= 0) {
@@ -20,9 +20,8 @@ export const lockAssociations = async (
   }
   const associations = await transaction
     .selectFrom("Association")
-    .select(["Association.id", "Association.name"])
+    .select(["Association.id", "Association.slug"])
     .where("Association.id", "in", associationIds)
-    .orderBy("Association.name", "asc")
     .forKeyShare()
     .execute()
   if (associations.length !== associationIds.length) {

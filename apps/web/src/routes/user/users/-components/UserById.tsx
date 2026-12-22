@@ -1,9 +1,8 @@
 import type { AuthState, UserGetOutput } from "@repo/models/AuthUser"
 import type { LogDataSearchQuery } from "@repo/models/LogData"
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
-import { useNavigate, useRouter } from "@tanstack/react-router"
+import { useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "use-intl"
-import { setAuthUser } from "../../../../auth.functions.ts"
 import { apiClientQuery } from "../../../../configuration.ts"
 import { useLogDataSearch } from "../../../../DataDisplay/LogData/useLogDataSearch.ts"
 import { useAsyncHandler } from "../../../../Hook/useAsyncHandler.ts"
@@ -22,7 +21,6 @@ export interface UserByIdProps {
 export const UserById: React.FC<UserByIdProps> = (props) => {
   const { userId, currentTab, historySearch, auth } = props
   const t = useTranslations()
-  const router = useRouter()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { handleAsync } = useAsyncHandler()
@@ -39,7 +37,13 @@ export const UserById: React.FC<UserByIdProps> = (props) => {
     auth,
     isEnabled: currentTab === "history" && auth.user.role === "superAdministrator",
   })
-  const userUpdateMutation = useMutation(apiClientQuery.user.update.mutationOptions())
+  const userUpdateMutation = useMutation(
+    apiClientQuery.user.update.mutationOptions({
+      onSettled: async () => {
+        await queryClient.invalidateQueries({ queryKey: apiClientQuery.user.key() })
+      },
+    }),
+  )
 
   return (
     <>
@@ -68,11 +72,6 @@ export const UserById: React.FC<UserByIdProps> = (props) => {
                 params: { id: userId },
                 body: userUpdate,
               })
-              await queryClient.invalidateQueries({ queryKey: apiClientQuery.user.key() })
-              if (userId === auth.user.id) {
-                setAuthUser(queryClient, { displayName: userUpdate.displayName })
-              }
-              await router.invalidate()
             },
           })
         }}

@@ -6,7 +6,7 @@ import type { ApiInputs } from "../../../_test/utils.ts"
 import {
   createAssociationTest,
   createAuthTest,
-  createClassicUserTest,
+  createUserTest,
   getTestContext,
 } from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
@@ -14,7 +14,7 @@ import { apiRouter } from "../../router.ts"
 describe("user.get", () => {
   it('should return "UNAUTHORIZED" when no authorization header is provided', async () => {
     // Arrange - Given
-    const bob = await createClassicUserTest({ password: "password-test" })
+    const bob = await createUserTest()
     const input: ApiInputs["user"]["get"] = { params: { id: bob.userId }, headers: {} }
     const context = getTestContext(input.headers)
 
@@ -31,8 +31,7 @@ describe("user.get", () => {
     const cnamus = await createAssociationTest("CNAMUS")
     const adecaweb = await createAssociationTest("ADECAWEB")
     const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
-    const bob = await createClassicUserTest({
-      password: "password-test",
+    const bob = await createUserTest({
       displayName: "Bob",
       associationIds: [cnamus.id, adecaweb.id],
     })
@@ -61,8 +60,7 @@ describe("user.get", () => {
     const cnamus = await createAssociationTest("CNAMUS")
     const adecaweb = await createAssociationTest("ADECAWEB")
     const alice = await createAuthTest({ displayName: "Alice", associationIds: [cnamus.id] })
-    const bob = await createClassicUserTest({
-      password: "password-test",
+    const bob = await createUserTest({
       displayName: "Bob",
       associationIds: [cnamus.id, adecaweb.id],
     })
@@ -85,8 +83,7 @@ describe("user.get", () => {
     const cnamus = await createAssociationTest("CNAMUS")
     const adecaweb = await createAssociationTest("ADECAWEB")
     const alice = await createAuthTest({ displayName: "Alice", associationIds: [cnamus.id] })
-    const bob = await createClassicUserTest({
-      password: "password-test",
+    const bob = await createUserTest({
       displayName: "Bob",
       associationIds: [adecaweb.id],
     })

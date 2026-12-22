@@ -10,10 +10,11 @@ import type {
 } from "@repo/models/Association"
 import { getAssociationSlugSuggestion } from "@repo/models/Association"
 import type { AuthAuthorization, User } from "@repo/models/AuthUser"
-import { AUTH_COOKIE_NAME, AUTH_PROVIDER_CLASSIC, AUTH_TOKEN_TYPE } from "@repo/models/AuthUser"
+import { AUTH_TOKEN_TYPE } from "@repo/models/AuthUser"
+import type { Email } from "@repo/models/Entity"
+import type { TimezoneListed } from "@repo/models/I18n"
 import type { LogData, LogDataScope } from "@repo/models/LogData"
 import { I18N_LOCALE_DEFAULT, TIMEZONE_DEFAULT, TimezoneListedZod } from "@repo/models/I18n"
-import { passwordHash } from "@repo/utils/crypto"
 import type { Duration } from "@repo/utils/date"
 import { calculateDate } from "@repo/utils/date"
 import type { Transaction } from "kysely"
@@ -28,6 +29,8 @@ import type { apiContract } from "../routes/contract.ts"
 import { apiRouter } from "../routes/router.ts"
 import { database } from "../tools/database/database.ts"
 import type { Database } from "../tools/database/types.ts"
+import { keycloakClient } from "../tools/keycloakClient/index.ts"
+import { KeycloakFakeClient } from "../tools/keycloakClient/KeycloakFakeClient.ts"
 import { queueDestroy, queueInit, queueStartWorker } from "../tools/queue.ts"
 
 export type ApiInputs = InferContractRouterInputs<typeof apiContract>
@@ -51,9 +54,19 @@ export const getTestContext = (
   }
 }
 
-export interface CreateClassicUserTestInput {
-  password: string
-  email?: string
+/**
+ * The realm in memory that replaces Keycloak during a test.
+ */
+export const getKeycloakTest = (): KeycloakFakeClient => {
+  const client = keycloakClient.current
+  if (!(client instanceof KeycloakFakeClient)) {
+    throw new TypeError("The tests never reach a real Keycloak.")
+  }
+  return client
+}
+
+export interface CreateUserTestInput {
+  email?: Email
   displayName?: User["displayName"]
   role?: User["role"]
   i18nLocale?: User["i18nLocale"]
@@ -61,52 +74,63 @@ export interface CreateClassicUserTestInput {
   createdAt?: User["createdAt"]
   associationIds?: Array<Association["id"]>
 }
-export interface CreateClassicUserTestOutput {
+export interface CreateUserTestOutput {
   userId: User["id"]
-  email: string
-  password: string
+  email: Email
 }
-export const createClassicUserTest = async (
-  input: CreateClassicUserTestInput,
-): Promise<CreateClassicUserTestOutput> => {
+
+/**
+ * A user who already signed in: their Keycloak account, and their profile.
+ */
+export const createUserTest = async (
+  input: CreateUserTestInput = {},
+): Promise<CreateUserTestOutput> => {
   const id = crypto.randomUUIDv7()
-  const email = input.email ?? `classic-${id}@example.com`
-  const passwordHashed = await passwordHash(input.password)
+  const email = input.email ?? `user-${id}@example.com`
+  const displayName = input.displayName ?? `User ${id.slice(0, 8)}`
   const associationIds = input.associationIds ?? []
-  await database.transaction().execute(async (transaction) => {
-    await transaction
-      .insertInto("User")
-      .values({
-        id,
-        displayName: input.displayName ?? `Classic ${id.slice(0, 8)}`,
-        i18nLocale: input.i18nLocale ?? I18N_LOCALE_DEFAULT,
-        timezone: TimezoneListedZod.parse(input.timezone ?? TIMEZONE_DEFAULT),
-        role: input.role ?? "associationAdministrator",
-        createdAt: input.createdAt,
-        email,
-      })
+  const role = input.role ?? "associationAdministrator"
+  await database
+    .insertInto("User")
+    .values({
+      id,
+      displayName,
+      i18nLocale: input.i18nLocale ?? I18N_LOCALE_DEFAULT,
+      timezone: TimezoneListedZod.parse(input.timezone ?? TIMEZONE_DEFAULT),
+      role,
+      createdAt: input.createdAt,
+      email,
+    })
+    .executeTakeFirst()
+
+  let associationSlugs: Array<Association["slug"]> = []
+  if (associationIds.length > 0) {
+    await database
+      .insertInto("UserAssociation")
+      .values(
+        associationIds.map((associationId) => {
+          return { userId: id, associationId }
+        }),
+      )
       .executeTakeFirst()
-    await transaction
-      .insertInto("UserAccount")
-      .values({
-        userId: id,
-        provider: AUTH_PROVIDER_CLASSIC,
-        providerAccountId: id,
-        information: passwordHashed,
-      })
-      .executeTakeFirst()
-    if (associationIds.length > 0) {
-      await transaction
-        .insertInto("UserAssociation")
-        .values(
-          associationIds.map((associationId) => {
-            return { userId: id, associationId }
-          }),
-        )
-        .executeTakeFirst()
-    }
+    const associations = await database
+      .selectFrom("Association")
+      .select("Association.slug")
+      .where("Association.id", "in", associationIds)
+      .execute()
+    associationSlugs = associations.map((association) => {
+      return association.slug
+    })
+  }
+  getKeycloakTest().accounts.set(id, {
+    id,
+    displayName,
+    email,
+    isEmailVerified: true,
+    isStaff: role === "superAdministrator",
+    boardAssociationSlugs: new Set(associationSlugs),
   })
-  return { userId: id, email, password: input.password }
+  return { userId: id, email }
 }
 
 export const ASSOCIATION_EDITABLE_TEST = {
@@ -201,51 +225,67 @@ export const unassignAssociationsDuringTest = async (
   return result
 }
 
-export interface SignInClassicTestInput {
-  email: string
-  password: string
+export interface SignInTestInput extends Pick<CreateUserTestOutput, "userId"> {
   userAgent?: string
+  i18nLocale?: User["i18nLocale"]
+  timezone?: TimezoneListed
+  now?: ORPCContext["now"]
 }
-export interface SignInClassicTestOutput {
+export interface SignInTestOutput {
   authorization: AuthAuthorization
 }
-export const signInClassicTest = async (
-  input: SignInClassicTestInput,
-): Promise<SignInClassicTestOutput> => {
-  const signInOutput = await call(
-    apiRouter.auth.classic.signIn,
+export const signInTest = async (input: SignInTestInput): Promise<SignInTestOutput> => {
+  const { userId, userAgent, i18nLocale, timezone, now } = input
+  const { authorizationURL, nonce, codeVerifier } = await call(
+    apiRouter.auth.signIn.start,
+    undefined,
+    { context: getTestContext() },
+  )
+  const { token } = await call(
+    apiRouter.auth.signIn.complete,
     {
       body: {
-        email: input.email,
-        password: input.password,
-        callback: null,
-        i18nLocale: I18N_LOCALE_DEFAULT,
-        timezone: TIMEZONE_DEFAULT,
+        code: getKeycloakTest().authorize(authorizationURL, userId),
+        nonce,
+        codeVerifier,
+        i18nLocale: i18nLocale ?? I18N_LOCALE_DEFAULT,
+        timezone: timezone ?? TIMEZONE_DEFAULT,
       },
     },
-    { context: getTestContext({ "user-agent": input.userAgent }) },
+    { context: getTestContext({ "user-agent": userAgent }, now) },
   )
-  const authToken = new URL(signInOutput.redirectURL).searchParams.get(AUTH_COOKIE_NAME)
-  if (authToken == null) {
-    throw new Error(`missing "${AUTH_COOKIE_NAME}" in "redirectURL"`)
-  }
-  return { authorization: `${AUTH_TOKEN_TYPE} ${authToken}` }
+  return { authorization: `${AUTH_TOKEN_TYPE} ${token}` }
 }
 
 export interface CreateAuthTestInput
-  extends Partial<CreateClassicUserTestInput>, Pick<SignInClassicTestInput, "userAgent"> {}
-export interface CreateAuthTestOutput
-  extends CreateClassicUserTestOutput, SignInClassicTestOutput {}
+  extends CreateUserTestInput, Omit<SignInTestInput, "userId" | "timezone"> {}
+export interface CreateAuthTestOutput extends CreateUserTestOutput, SignInTestOutput {}
 export const createAuthTest = async (
   input: CreateAuthTestInput = {},
 ): Promise<CreateAuthTestOutput> => {
-  const user = await createClassicUserTest({ password: "password-test", ...input })
-  const { authorization } = await signInClassicTest({ ...user, userAgent: input.userAgent })
+  const isAssociationAdministrator = (input.associationIds ?? []).length > 0
+  const user = await createUserTest({
+    role: isAssociationAdministrator ? "associationAdministrator" : "superAdministrator",
+    ...input,
+  })
+  const { authorization } = await signInTest({ ...user, userAgent: input.userAgent })
   return { ...user, authorization }
 }
 
+/**
+ * An association administrator whose last association was taken away while they are signed in.
+ */
+export const createAuthWithoutAssociationTest = async (
+  input: Pick<CreateAuthTestInput, "displayName"> = {},
+): Promise<CreateAuthTestOutput> => {
+  const association = await createAssociationTest(`Former ${crypto.randomUUIDv7()}`)
+  const user = await createAuthTest({ ...input, associationIds: [association.id] })
+  await database.deleteFrom("Association").where("Association.id", "=", association.id).execute()
+  return user
+}
+
 export interface GetHistoryTestInput extends LogDataScope {
-  superAdministrator: Pick<SignInClassicTestOutput, "authorization">
+  superAdministrator: Pick<SignInTestOutput, "authorization">
 }
 export interface HistoryChangeTest extends Pick<
   LogData,
@@ -264,30 +304,6 @@ export const getHistoryTest = async (input: GetHistoryTestInput): Promise<Histor
   return items.map(({ action, field, oldValue, newValue, modifiedBy }) => {
     return { action, field, oldValue, newValue, modifiedBy: modifiedBy?.id ?? null }
   })
-}
-
-export const getUserEmailPendingToken = async (userId: User["id"]): Promise<string> => {
-  const user = await database
-    .selectFrom("User")
-    .select(["emailPendingToken"])
-    .where("id", "=", userId)
-    .executeTakeFirstOrThrow()
-  if (user.emailPendingToken == null) {
-    throw new Error(`User "${userId}" has no email pending token.`)
-  }
-  return user.emailPendingToken
-}
-
-export const getUserPasswordResetToken = async (userId: User["id"]): Promise<string> => {
-  const user = await database
-    .selectFrom("User")
-    .select(["passwordResetToken"])
-    .where("id", "=", userId)
-    .executeTakeFirstOrThrow()
-  if (user.passwordResetToken == null) {
-    throw new Error(`User "${userId}" has no password reset token.`)
-  }
-  return user.passwordResetToken
 }
 
 export const getTestContextAfter = (duration: Duration): ORPCContext => {

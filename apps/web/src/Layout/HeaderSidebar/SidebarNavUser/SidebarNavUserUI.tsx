@@ -3,7 +3,7 @@ import type { I18nLocale } from "@repo/models/I18n"
 import { hasI18nLocale, I18N_LOCALE_LABELS, I18N_LOCALES } from "@repo/models/I18n"
 import { VERSION } from "@repo/utils/configuration"
 import { getInitials } from "@repo/utils/string"
-import { ChevronsUpDown, Clock, Languages, LogOut, SunMoon } from "lucide-react"
+import { ChevronsUpDown, Clock, Languages, LogOut, SunMoon, UserRound } from "lucide-react"
 import { useTranslations } from "use-intl"
 import { Button } from "../../../Design/Button/Button.tsx"
 import {
@@ -31,6 +31,7 @@ export interface SidebarNavUserUIProps extends ThemeState {
   timezoneCurrent: TimezoneDialogProps["timezoneCurrent"]
   timezones: TimezoneDialogProps["timezones"]
   onTimezoneChange: TimezoneDialogProps["onTimezoneChange"]
+  accountURL: string
   onSignOut: () => Promise<void>
 }
 export const SidebarNavUserUI: React.FC<SidebarNavUserUIProps> = (props) => {
@@ -43,6 +44,7 @@ export const SidebarNavUserUI: React.FC<SidebarNavUserUIProps> = (props) => {
     onTimezoneChange,
     theme,
     onThemeChange,
+    accountURL,
     onSignOut,
   } = props
 
@@ -116,6 +118,13 @@ export const SidebarNavUserUI: React.FC<SidebarNavUserUIProps> = (props) => {
           <DropdownMenuItem onSelect={openTimezoneDialog}>
             <Clock />
             {t("User.timezone.label")}
+          </DropdownMenuItem>
+
+          <DropdownMenuItem asChild>
+            <a href={accountURL} target="_blank">
+              <UserRound />
+              {t("User.account")}
+            </a>
           </DropdownMenuItem>
 
           <DropdownMenuItem onSelect={onSignOut}>

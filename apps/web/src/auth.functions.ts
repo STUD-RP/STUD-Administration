@@ -3,12 +3,16 @@ import {
   AUTH_COOKIE_MAX_AGE_SECONDS,
   AUTH_COOKIE_NAME,
   AUTH_TOKEN_TYPE,
+  AuthSignInStartOutputZodObject,
+  CallbackZod,
 } from "@repo/models/AuthUser"
 import type { AuthState } from "@repo/models/AuthUser"
+import { calculateSecondsFromDuration } from "@repo/utils/date"
 import type { QueryClient } from "@tanstack/react-query"
 import { queryOptions } from "@tanstack/react-query"
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start"
 import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server"
+import type * as z from "zod"
 
 const AUTH_COOKIE_OPTIONS = {
   httpOnly: true,
@@ -20,6 +24,43 @@ const AUTH_COOKIE_OPTIONS = {
 
 export const setAuthCookie = createServerOnlyFn((authToken: string): void => {
   setCookie(AUTH_COOKIE_NAME, authToken, AUTH_COOKIE_OPTIONS)
+})
+
+export const deleteAuthCookie = createServerOnlyFn((): void => {
+  deleteCookie(AUTH_COOKIE_NAME, AUTH_COOKIE_OPTIONS)
+})
+
+/**
+ * What the return from Keycloak is checked against, so nobody signs a person in with the code of someone else.
+ */
+const AuthSignInCookieZodObject = AuthSignInStartOutputZodObject.omit({
+  authorizationURL: true,
+}).extend({ callback: CallbackZod })
+type AuthSignInCookie = z.infer<typeof AuthSignInCookieZodObject>
+
+const AUTH_SIGN_IN_COOKIE_NAME = "authSignIn"
+const AUTH_SIGN_IN_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: true,
+  maxAge: calculateSecondsFromDuration({ duration: { amount: 1, unit: "hour" } }),
+  sameSite: "lax",
+  path: "/server/auth",
+} as const
+
+export const setAuthSignInCookie = createServerOnlyFn((signIn: AuthSignInCookie): void => {
+  setCookie(AUTH_SIGN_IN_COOKIE_NAME, JSON.stringify(signIn), AUTH_SIGN_IN_COOKIE_OPTIONS)
+})
+
+export const getAuthSignInCookie = createServerOnlyFn((): AuthSignInCookie | null => {
+  try {
+    return AuthSignInCookieZodObject.parse(JSON.parse(getCookie(AUTH_SIGN_IN_COOKIE_NAME) ?? ""))
+  } catch {
+    return null
+  }
+})
+
+export const deleteAuthSignInCookie = createServerOnlyFn((): void => {
+  deleteCookie(AUTH_SIGN_IN_COOKIE_NAME, AUTH_SIGN_IN_COOKIE_OPTIONS)
 })
 
 export const getAuthServer = createServerFn({
@@ -37,7 +78,7 @@ export const getAuthServer = createServerFn({
     })
   } catch (error) {
     if (getHasErrorCode(error, "UNAUTHORIZED")) {
-      deleteCookie(AUTH_COOKIE_NAME, AUTH_COOKIE_OPTIONS)
+      deleteAuthCookie()
       return null
     }
     throw error
@@ -80,9 +121,9 @@ export const signOutAuthServer = createServerFn({
         authorization: auth.authorization,
       },
       params: {
-        sessionId: auth.authJWT.sessionId,
+        sessionId: auth.sessionId,
       },
     })
   }
-  deleteCookie(AUTH_COOKIE_NAME, AUTH_COOKIE_OPTIONS)
+  deleteAuthCookie()
 })

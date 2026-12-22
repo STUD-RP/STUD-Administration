@@ -19,7 +19,7 @@ export default defineConfig({
 
   plugins: [
     devtools(),
-    nitro(),
+    nitro({ plugins: ["./src/assertConfigurationPlugin.ts"] }),
     tanstackStart({
       router: {
         quoteStyle: "double",

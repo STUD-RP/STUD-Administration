@@ -61,19 +61,12 @@ export const API_INTERNAL_URL = process.env["API_INTERNAL_URL"] ?? "http://local
 export const KEYCLOAK_URL: string =
   process.env["KEYCLOAK_URL"] ?? runtimeConfiguration.KEYCLOAK_URL ?? "http://localhost:8081/auth"
 export const KEYCLOAK_ISSUER = `${KEYCLOAK_URL}/realms/studrp`
+export const KEYCLOAK_WEB_CLIENT_ID = "admin-web"
 
 export const getRuntimeConfigurationScript = (): string => {
   const configuration: RuntimeConfiguration = { VERSION, WEB_URL, KEYCLOAK_URL }
   return `globalThis.${RUNTIME_CONFIGURATION_GLOBAL_NAME}=${JSON.stringify(configuration)}`
 }
 
-export const API_KEY_HEADER_NAME = "x-api-key"
-export const API_KEY = process.env["API_KEY"] ?? "secret"
-
 export const KIBIBYTE = 1024
 export const MEGABYTE = 1024 * KIBIBYTE
-
-export const PASSWORD_HASH_MEMORY_KIB_MAX = (64 * MEGABYTE) / KIBIBYTE
-export const PASSWORD_HASH_MEMORY_KIB = IS_PRODUCTION
-  ? PASSWORD_HASH_MEMORY_KIB_MAX
-  : Math.trunc(Number(process.env["PASSWORD_HASH_MEMORY_KIB"] ?? PASSWORD_HASH_MEMORY_KIB_MAX))

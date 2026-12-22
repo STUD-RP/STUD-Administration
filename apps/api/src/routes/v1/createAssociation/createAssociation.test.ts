@@ -7,6 +7,7 @@ import {
   createAssociationTest,
   createAuthTest,
   getHistoryTest,
+  getKeycloakTest,
   getTestContext,
   runQueuedJobsTest,
 } from "../../../_test/utils.ts"
@@ -208,6 +209,24 @@ describe("createAssociation", () => {
       assert.deepEqual({ status, field: errors[0]?.field }, expected)
     })
   }
+
+  it("should create the groups of the association in Keycloak", async () => {
+    // Arrange - Given
+    const slug = "cnamus"
+
+    // Act - When
+    await requestV1Test({
+      ...ROUTE,
+      caller: CALLER_STUDRP_ADMIN,
+      body: { slug, displayName: "CNAMUS" },
+    })
+    await runQueuedJobsTest()
+
+    // Assert - Then
+    const output = [...getKeycloakTest().associationSlugs]
+    const expected = [slug]
+    assert.deepEqual(output, expected)
+  })
 
   it("should publish the creation to the other services, naming the request that caused it", async () => {
     // Arrange - Given

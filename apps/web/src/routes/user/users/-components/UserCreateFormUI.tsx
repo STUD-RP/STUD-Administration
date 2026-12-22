@@ -1,5 +1,5 @@
 import type { AssociationSummary } from "@repo/models/Association"
-import type { UserCreate } from "@repo/models/AuthUser"
+import type { UserCreate, UserCreateConflictErrorData } from "@repo/models/AuthUser"
 import { UserCreateZodObject } from "@repo/models/AuthUser"
 import { EmailZod } from "@repo/models/Entity"
 import { useSelector } from "@tanstack/react-form"
@@ -14,23 +14,33 @@ import { FormSectionCard, FormSectionRow } from "../../../../Design/Form/FormSec
 import { focusFirstInvalidField, useFormZodI18n } from "../../../../Hook/useFormZodI18n.ts"
 import type { UseInfiniteSearchOutput } from "../../../../Hook/useInfiniteSearch.ts"
 import { UserAccessFormSection } from "./UserAccessFormSection.tsx"
-import { USER_FIELD_LABEL_KEYS } from "./userFieldLabelKeys.ts"
+
+const USER_FIELD_LABEL_KEYS = {
+  email: "User.email.label",
+  firstName: "User.firstName.label",
+  lastName: "User.lastName.label",
+  associationIds: "User.associations.label",
+} as const satisfies Record<keyof UserCreate, string>
 
 const USER_CREATE_DEFAULT_VALUES: UserCreate = {
-  displayName: "",
   email: "",
-  role: "associationAdministrator",
+  firstName: "",
+  lastName: "",
   associationIds: [],
+}
+
+export interface UserCreateConflict extends UserCreateConflictErrorData {
+  email: UserCreate["email"]
 }
 
 export interface UserCreateFormUIProps {
   associationSearch: UseInfiniteSearchOutput<AssociationSummary>
-  emailAlreadyUsed: UserCreate["email"] | null
+  conflict: UserCreateConflict | null
   onCreate: (userCreate: UserCreate) => Promise<void>
 }
 
 export const UserCreateFormUI: React.FC<UserCreateFormUIProps> = (props) => {
-  const { associationSearch, emailAlreadyUsed, onCreate } = props
+  const { associationSearch, conflict, onCreate } = props
   const t = useTranslations()
 
   const form = useFormZodI18n({
@@ -49,10 +59,10 @@ export const UserCreateFormUI: React.FC<UserCreateFormUIProps> = (props) => {
   })
 
   useEffect(() => {
-    if (emailAlreadyUsed != null) {
+    if (conflict != null) {
       focusFirstInvalidField(["email"])
     }
-  }, [emailAlreadyUsed])
+  }, [conflict])
 
   return (
     <form
@@ -65,12 +75,26 @@ export const UserCreateFormUI: React.FC<UserCreateFormUIProps> = (props) => {
     >
       <FormSectionCard title={t("User.sections.identity")} icon={<Info size={18} />}>
         <FormSectionRow className="lg:grid-cols-2">
-          <form.Field name="displayName">
+          <form.Field name="firstName">
             {(field) => {
               return (
                 <FormInputField
                   field={field}
-                  label={t("User.displayName.label")}
+                  label={t("User.firstName.label")}
+                  isMandatory
+                  type="text"
+                  autoComplete="off"
+                />
+              )
+            }}
+          </form.Field>
+
+          <form.Field name="lastName">
+            {(field) => {
+              return (
+                <FormInputField
+                  field={field}
+                  label={t("User.lastName.label")}
                   isMandatory
                   type="text"
                   autoComplete="off"
@@ -81,17 +105,18 @@ export const UserCreateFormUI: React.FC<UserCreateFormUIProps> = (props) => {
 
           <form.Field name="email">
             {(field) => {
-              const isEmailAlreadyUsed =
-                EmailZod.safeParse(field.state.value).data === emailAlreadyUsed
+              const isEmailInConflict =
+                conflict != null && EmailZod.safeParse(field.state.value).data === conflict.email
               return (
                 <FormInputField
                   field={field}
                   label={t("User.email.label")}
+                  description={t("User.create.emailDescription")}
                   isMandatory
                   type="email"
                   autoComplete="off"
                   externalError={
-                    isEmailAlreadyUsed ? t("User.create.errorEmailAlreadyUsed") : undefined
+                    isEmailInConflict ? t(`User.create.conflicts.${conflict.reason}`) : undefined
                   }
                 />
               )
@@ -100,23 +125,17 @@ export const UserCreateFormUI: React.FC<UserCreateFormUIProps> = (props) => {
         </FormSectionRow>
       </FormSectionCard>
 
-      <form.Field name="role">
-        {(roleField) => {
+      <form.Field name="associationIds">
+        {(associationIdsField) => {
           return (
-            <form.Field name="associationIds">
-              {(associationIdsField) => {
-                return (
-                  <UserAccessFormSection
-                    roleField={roleField}
-                    associationIdsField={associationIdsField}
-                    associationsAssigned={[]}
-                    associationSearch={associationSearch}
-                    isReadOnly={false}
-                    isOwnAccount={false}
-                  />
-                )
-              }}
-            </form.Field>
+            <UserAccessFormSection
+              role="associationAdministrator"
+              associationIdsField={associationIdsField}
+              associationsAssigned={[]}
+              associationSearch={associationSearch}
+              isAssociationMandatory
+              isReadOnly={false}
+            />
           )
         }}
       </form.Field>

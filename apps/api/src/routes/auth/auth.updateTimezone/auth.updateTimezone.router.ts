@@ -7,7 +7,7 @@ export const authUpdateTimezoneRouter = authenticatedProcedure.auth.updateTimezo
     await database.transaction().execute(async (transaction) => {
       await updateUserPreferences({
         transaction,
-        userId: context.auth.authJWT.userId,
+        userId: context.auth.userId,
         preferences: input.body,
       })
     })

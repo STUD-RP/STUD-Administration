@@ -8,7 +8,7 @@ import type { Database } from "../../../tools/database/types.ts"
 
 export const associationUpdateRouter = authenticatedProcedure.association.update.handler(
   async ({ input, context }) => {
-    const authenticatedUserId = context.auth.authJWT.userId
+    const authenticatedUserId = context.auth.userId
 
     await database.transaction().execute(async (transaction) => {
       const authenticatedUser = await transaction

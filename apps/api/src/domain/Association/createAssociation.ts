@@ -9,7 +9,9 @@ import type { User } from "@repo/models/AuthUser"
 import type { Entity } from "@repo/models/Entity"
 import { getAssociationEventData } from "@repo/models/Event"
 import type { Transaction } from "kysely"
+import { CreateAssociationGroupsJob } from "../../jobs/CreateAssociationGroupsJob.ts"
 import type { Database } from "../../tools/database/types.ts"
+import { queueAdapter } from "../../tools/queue.ts"
 import { publishEvent } from "../Event/publishEvent.ts"
 import { insertLogDataCreate } from "../LogData/insertLogDataCreate.ts"
 import { getAssociationColumns } from "./getAssociationColumns.ts"
@@ -63,6 +65,8 @@ export const createAssociation = async (
     entityId: associationCreated.id,
     modifiedBy,
   })
+
+  await CreateAssociationGroupsJob.dispatch({ slug }).with(queueAdapter(transaction))
 
   const { id } = associationCreated
   const associationWithDefaults = await getAssociationsQuery(transaction)

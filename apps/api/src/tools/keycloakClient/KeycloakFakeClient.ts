@@ -35,6 +35,8 @@ interface FakeSession {
   refreshToken: KeycloakSession["refreshToken"]
 }
 
+export const SERVICE_TOKEN_FAKE = "service-token"
+
 /**
  * A realm in memory, with the rules the application relies on: a code and a refresh token work once, and using a refresh token again ends the session.
  */
@@ -67,6 +69,10 @@ export class KeycloakFakeClient implements KeycloakClient {
     return this.sessions.size
   }
 
+  public endEverySession(): void {
+    this.sessions.clear()
+  }
+
   /** What the person does on the pages of Keycloak. Returns the code Keycloak sends them back with. */
   public authorize(authorizationURL: string, accountId: KeycloakAccount["id"]): string {
     const input = this.authorizations.get(authorizationURL)
@@ -82,6 +88,11 @@ export class KeycloakFakeClient implements KeycloakClient {
     const authorizationURL = `https://keycloak.example/authorize?state=${input.state}`
     this.authorizations.set(authorizationURL, input)
     return authorizationURL
+  }
+
+  public async getServiceToken(): Promise<string> {
+    this.assertReachable()
+    return SERVICE_TOKEN_FAKE
   }
 
   public async openSession(input: OpenSessionInput): Promise<KeycloakSession | null> {

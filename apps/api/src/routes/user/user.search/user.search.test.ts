@@ -7,10 +7,12 @@ import type { ApiInputs } from "../../../_test/utils.ts"
 import {
   createAssociationTest,
   createAuthTest,
-  createClassicUserTest,
+  createAuthWithoutAssociationTest,
+  createUserTest,
   getTestContext,
-  signInClassicTest,
+  signInTest,
 } from "../../../_test/utils.ts"
+import { USER_SESSION_REFRESH_INTERVAL } from "../../../domain/AuthUser/refreshUserSession.ts"
 import { apiRouter } from "../../router.ts"
 
 const USER_AGENT_FIREFOX_LINUX =
@@ -18,8 +20,17 @@ const USER_AGENT_FIREFOX_LINUX =
 const USER_AGENT_CHROME_WINDOWS =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
-const getDateHoursFromNow = (hours: number): Date => {
-  return calculateDate({ date: new Date(), duration: { amount: hours, unit: "hour" } })
+/**
+ * The last connection moves only when the session is refreshed.
+ */
+const getDateAfterRefreshIntervals = (count: number): Date => {
+  return calculateDate({
+    date: new Date(),
+    duration: {
+      amount: count * USER_SESSION_REFRESH_INTERVAL.amount,
+      unit: USER_SESSION_REFRESH_INTERVAL.unit,
+    },
+  })
 }
 
 const useSessionAt = async (authorization: AuthAuthorization, date: Date): Promise<void> => {
@@ -46,12 +57,11 @@ describe("user.search", () => {
       // Arrange - Given
       const cnamus = await createAssociationTest("CNAMUS")
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Carol",
         associationIds: [cnamus.id],
       })
-      await createClassicUserTest({ password: "password-test", displayName: "Bob" })
+      await createUserTest({ displayName: "Bob" })
       const input: ApiInputs["user"]["search"] = {
         headers: { authorization: alice.authorization },
         query: {},
@@ -101,8 +111,8 @@ describe("user.search", () => {
       // Arrange - Given
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
       const bob = await createAuthTest({ displayName: "Bob", userAgent: USER_AGENT_FIREFOX_LINUX })
-      const lastUsed = getDateHoursFromNow(1)
-      await useSessionAt(bob.authorization, lastUsed)
+      const at = getDateAfterRefreshIntervals(1)
+      await useSessionAt(bob.authorization, at)
       const input: ApiInputs["user"]["search"] = {
         headers: { authorization: alice.authorization },
         query: { query: "Bob" },
@@ -116,7 +126,7 @@ describe("user.search", () => {
       })
 
       // Assert - Then
-      const expected = [{ lastUsed, operatingSystemName: "Linux", browserName: "Firefox" }]
+      const expected = [{ at, operatingSystemName: "Linux", browserName: "Firefox" }]
       assert.deepEqual(output, expected)
     })
 
@@ -139,7 +149,7 @@ describe("user.search", () => {
 
       // Assert - Then
       const expected = {
-        lastConnectionFields: ["browserName", "lastUsed", "operatingSystemName"],
+        lastConnectionFields: ["at", "browserName", "operatingSystemName"],
         hasUserAgentDetails: false,
       }
       assert.deepEqual(output, expected)
@@ -149,7 +159,7 @@ describe("user.search", () => {
       // Arrange - Given
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
       const bob = await createAuthTest({ displayName: "Bob", userAgent: USER_AGENT_FIREFOX_LINUX })
-      await signInClassicTest({ ...bob, userAgent: USER_AGENT_CHROME_WINDOWS })
+      await signInTest({ ...bob, userAgent: USER_AGENT_CHROME_WINDOWS })
       const input: ApiInputs["user"]["search"] = {
         headers: { authorization: alice.authorization },
         query: { query: "Bob" },
@@ -171,9 +181,9 @@ describe("user.search", () => {
       // Arrange - Given
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
       const bob = await createAuthTest({ displayName: "Bob", userAgent: USER_AGENT_FIREFOX_LINUX })
-      await signInClassicTest({ ...bob, userAgent: USER_AGENT_CHROME_WINDOWS })
-      const lastUsed = getDateHoursFromNow(1)
-      await useSessionAt(bob.authorization, lastUsed)
+      await signInTest({ ...bob, userAgent: USER_AGENT_CHROME_WINDOWS })
+      const at = getDateAfterRefreshIntervals(1)
+      await useSessionAt(bob.authorization, at)
       const input: ApiInputs["user"]["search"] = {
         headers: { authorization: alice.authorization },
         query: { query: "Bob" },
@@ -187,14 +197,14 @@ describe("user.search", () => {
       })
 
       // Assert - Then
-      const expected = [{ lastUsed, operatingSystemName: "Linux", browserName: "Firefox" }]
+      const expected = [{ at, operatingSystemName: "Linux", browserName: "Firefox" }]
       assert.deepEqual(output, expected)
     })
 
     it("should show no last connection for a user who never signed in", async () => {
       // Arrange - Given
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
-      await createClassicUserTest({ password: "password-test", displayName: "Bob" })
+      await createUserTest({ displayName: "Bob" })
       const input: ApiInputs["user"]["search"] = {
         headers: { authorization: alice.authorization },
         query: { query: "Bob" },
@@ -212,7 +222,7 @@ describe("user.search", () => {
       assert.deepEqual(output, expected)
     })
 
-    it("should show no last connection once the user signed out everywhere", async () => {
+    it("should still show the last connection of a user who signed out everywhere", async () => {
       // Arrange - Given
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
       const bob = await createAuthTest({ displayName: "Bob", userAgent: USER_AGENT_FIREFOX_LINUX })
@@ -230,11 +240,11 @@ describe("user.search", () => {
       // Act - When
       const { items } = await call(apiRouter.user.search, input, { context })
       const output = items.map((item) => {
-        return item.lastConnection
+        return item.lastConnection?.browserName
       })
 
       // Assert - Then
-      const expected = [null]
+      const expected = ["Firefox"]
       assert.deepEqual(output, expected)
     })
 
@@ -269,9 +279,9 @@ describe("user.search", () => {
         const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
         const carol = await createAuthTest({ displayName: "Carol" })
         const bob = await createAuthTest({ displayName: "Bob" })
-        await createClassicUserTest({ password: "password-test", displayName: "Dave" })
-        await useSessionAt(bob.authorization, getDateHoursFromNow(1))
-        await useSessionAt(carol.authorization, getDateHoursFromNow(2))
+        await createUserTest({ displayName: "Dave" })
+        await useSessionAt(bob.authorization, getDateAfterRefreshIntervals(1))
+        await useSessionAt(carol.authorization, getDateAfterRefreshIntervals(2))
         const input: ApiInputs["user"]["search"] = {
           headers: { authorization: alice.authorization },
           query: { sortBy: "lastConnection", sortDirection },
@@ -294,8 +304,7 @@ describe("user.search", () => {
       const cnamus = await createAssociationTest("CNAMUS")
       const adecaweb = await createAssociationTest("ADECAWEB")
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Bob",
         associationIds: [cnamus.id, adecaweb.id],
       })
@@ -319,8 +328,8 @@ describe("user.search", () => {
     it("should match the display name whatever the case and the accents", async () => {
       // Arrange - Given
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
-      await createClassicUserTest({ password: "password-test", displayName: "Théo LUDWIG" })
-      await createClassicUserTest({ password: "password-test", displayName: "Mina TOUAMA" })
+      await createUserTest({ displayName: "Théo LUDWIG" })
+      await createUserTest({ displayName: "Mina TOUAMA" })
       const input: ApiInputs["user"]["search"] = {
         headers: { authorization: alice.authorization },
         query: { query: "theo lud" },
@@ -341,7 +350,7 @@ describe("user.search", () => {
     it("should match an accented query against a display name without accents", async () => {
       // Arrange - Given
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
-      await createClassicUserTest({ password: "password-test", displayName: "Helene" })
+      await createUserTest({ displayName: "Helene" })
       const input: ApiInputs["user"]["search"] = {
         headers: { authorization: alice.authorization },
         query: { query: "Hélène" },
@@ -362,12 +371,11 @@ describe("user.search", () => {
     it("should match the email", async () => {
       // Arrange - Given
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Bob",
         email: "treasurer@example.com",
       })
-      await createClassicUserTest({ password: "password-test", displayName: "Carol" })
+      await createUserTest({ displayName: "Carol" })
       const input: ApiInputs["user"]["search"] = {
         headers: { authorization: alice.authorization },
         query: { query: "TREASURER@" },
@@ -390,11 +398,10 @@ describe("user.search", () => {
         // Arrange - Given
         const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
         const displayNameLiteral = `Bob${specialCharacter}Carol`
-        await createClassicUserTest({
-          password: "password-test",
+        await createUserTest({
           displayName: displayNameLiteral,
         })
-        await createClassicUserTest({ password: "password-test", displayName: "BobXCarol" })
+        await createUserTest({ displayName: "BobXCarol" })
         const input: ApiInputs["user"]["search"] = {
           headers: { authorization: alice.authorization },
           query: { query: displayNameLiteral },
@@ -416,13 +423,11 @@ describe("user.search", () => {
     it("should filter by role", async () => {
       // Arrange - Given
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Bob",
         role: "associationAdministrator",
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Carol",
         role: "associationAdministrator",
       })
@@ -449,18 +454,15 @@ describe("user.search", () => {
       const adecaweb = await createAssociationTest("ADECAWEB")
       const bde = await createAssociationTest("BDE")
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Bob",
         associationIds: [cnamus.id, bde.id],
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Carol",
         associationIds: [adecaweb.id],
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Dave",
         associationIds: [bde.id],
       })
@@ -492,23 +494,19 @@ describe("user.search", () => {
         },
         { context: getTestContext({ authorization: alice.authorization }) },
       )
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Day before, last instant",
         createdAt: new Date("2026-03-10T03:59:59.999Z"),
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Day, first instant",
         createdAt: new Date("2026-03-10T04:00:00.000Z"),
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Day, last instant",
         createdAt: new Date("2026-03-11T03:59:59.999Z"),
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Day after, first instant",
         createdAt: new Date("2026-03-11T04:00:00.000Z"),
       })
@@ -536,13 +534,11 @@ describe("user.search", () => {
         role: "superAdministrator",
         createdAt: new Date("2026-01-01T12:00:00.000Z"),
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Bob",
         createdAt: new Date("2026-06-01T12:00:00.000Z"),
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Carol",
         createdAt: new Date("2026-09-01T12:00:00.000Z"),
       })
@@ -570,13 +566,11 @@ describe("user.search", () => {
         role: "superAdministrator",
         createdAt: new Date("2026-02-01T12:00:00.000Z"),
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Bob",
         createdAt: new Date("2026-03-01T12:00:00.000Z"),
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Carol",
         createdAt: new Date("2026-01-01T12:00:00.000Z"),
       })
@@ -603,18 +597,15 @@ describe("user.search", () => {
       const adecaweb = await createAssociationTest("ADECAWEB")
       const bde = await createAssociationTest("BDE")
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Bob",
         associationIds: [cnamus.id],
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Carol",
         associationIds: [cnamus.id, adecaweb.id],
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Dave",
         associationIds: [bde.id],
       })
@@ -638,11 +629,11 @@ describe("user.search", () => {
     it("should fall back to the default sort when the field is not sortable", async () => {
       // Arrange - Given
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
-      await createClassicUserTest({ password: "password-test", displayName: "Carol" })
-      await createClassicUserTest({ password: "password-test", displayName: "Bob" })
+      await createUserTest({ displayName: "Carol" })
+      await createUserTest({ displayName: "Bob" })
       const input = {
         headers: { authorization: alice.authorization },
-        query: { sortBy: "passwordResetToken", sortDirection: "sideways" },
+        query: { sortBy: "refreshTokenEncrypted", sortDirection: "sideways" },
       } as unknown as ApiInputs["user"]["search"]
       const context = getTestContext(input.headers)
 
@@ -664,18 +655,15 @@ describe("user.search", () => {
         role: "superAdministrator",
         i18nLocale: "fr-FR",
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Bob",
         i18nLocale: "en-GB",
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Carol",
         i18nLocale: "fr-FR",
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Dave",
         i18nLocale: "en-GB",
       })
@@ -704,10 +692,10 @@ describe("user.search", () => {
     it("should return the asked page with the total of users", async () => {
       // Arrange - Given
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
-      await createClassicUserTest({ password: "password-test", displayName: "Bob" })
-      await createClassicUserTest({ password: "password-test", displayName: "Carol" })
-      await createClassicUserTest({ password: "password-test", displayName: "Dave" })
-      await createClassicUserTest({ password: "password-test", displayName: "Erin" })
+      await createUserTest({ displayName: "Bob" })
+      await createUserTest({ displayName: "Carol" })
+      await createUserTest({ displayName: "Dave" })
+      await createUserTest({ displayName: "Erin" })
       const input: ApiInputs["user"]["search"] = {
         headers: { authorization: alice.authorization },
         query: { page: 2, perPage: 2 },
@@ -732,8 +720,8 @@ describe("user.search", () => {
     it("should count only the users matching the filters", async () => {
       // Arrange - Given
       const alice = await createAuthTest({ displayName: "Alice", role: "superAdministrator" })
-      await createClassicUserTest({ password: "password-test", displayName: "Bob" })
-      await createClassicUserTest({ password: "password-test", displayName: "Carol" })
+      await createUserTest({ displayName: "Bob" })
+      await createUserTest({ displayName: "Carol" })
       const input: ApiInputs["user"]["search"] = {
         headers: { authorization: alice.authorization },
         query: { role: ["associationAdministrator"], perPage: 1 },
@@ -759,13 +747,11 @@ describe("user.search", () => {
         displayName: "Alice",
         associationIds: [cnamus.id, adecaweb.id],
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Bob",
         associationIds: [cnamus.id],
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Carol",
         associationIds: [adecaweb.id],
       })
@@ -794,12 +780,11 @@ describe("user.search", () => {
       const cnamus = await createAssociationTest("CNAMUS")
       const adecaweb = await createAssociationTest("ADECAWEB")
       const alice = await createAuthTest({ displayName: "Alice", associationIds: [cnamus.id] })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Bob",
         associationIds: [adecaweb.id],
       })
-      await createClassicUserTest({ password: "password-test", displayName: "Carol" })
+      await createUserTest({ displayName: "Carol" })
       const input: ApiInputs["user"]["search"] = {
         headers: { authorization: alice.authorization },
         query: {},
@@ -824,8 +809,7 @@ describe("user.search", () => {
       // Arrange - Given
       const cnamus = await createAssociationTest("CNAMUS")
       const alice = await createAuthTest({ displayName: "Alice", associationIds: [cnamus.id] })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Bob",
         role: "superAdministrator",
       })
@@ -849,8 +833,7 @@ describe("user.search", () => {
       const cnamus = await createAssociationTest("CNAMUS")
       const adecaweb = await createAssociationTest("ADECAWEB")
       const alice = await createAuthTest({ displayName: "Alice", associationIds: [adecaweb.id] })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Bob",
         associationIds: [cnamus.id, adecaweb.id],
       })
@@ -876,8 +859,7 @@ describe("user.search", () => {
       const cnamus = await createAssociationTest("CNAMUS")
       const adecaweb = await createAssociationTest("ADECAWEB")
       const alice = await createAuthTest({ displayName: "Alice", associationIds: [adecaweb.id] })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Bob",
         associationIds: [cnamus.id, adecaweb.id],
       })
@@ -905,8 +887,7 @@ describe("user.search", () => {
         displayName: "Alice",
         associationIds: [bde.id, cnamus.id],
       })
-      await createClassicUserTest({
-        password: "password-test",
+      await createUserTest({
         displayName: "Bob",
         associationIds: [adecaweb.id, cnamus.id],
       })
@@ -930,13 +911,12 @@ describe("user.search", () => {
     it("should list nobody when they hold no association", async () => {
       // Arrange - Given
       const cnamus = await createAssociationTest("CNAMUS")
-      const alice = await createAuthTest({ displayName: "Alice" })
-      await createClassicUserTest({
-        password: "password-test",
+      const alice = await createAuthWithoutAssociationTest({ displayName: "Alice" })
+      await createUserTest({
         displayName: "Bob",
         associationIds: [cnamus.id],
       })
-      await createClassicUserTest({ password: "password-test", displayName: "Carol" })
+      await createUserTest({ displayName: "Carol" })
       const input: ApiInputs["user"]["search"] = {
         headers: { authorization: alice.authorization },
         query: {},

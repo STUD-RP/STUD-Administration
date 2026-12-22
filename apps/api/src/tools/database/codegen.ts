@@ -287,8 +287,6 @@ export type LogAction = "create" | "update"
 
 export type Theme = "dark" | "light" | "system"
 
-export type UserAccountProvider = "classic"
-
 export type UserRole = "associationAdministrator" | "superAdministrator"
 
 export interface Association {
@@ -375,36 +373,30 @@ export interface User {
   createdAt: Generated<Timestamp>
   displayName: string
   email: string | null
-  emailPending: string | null
-  emailPendingToken: string | null
-  emailPendingTokenExpirationDate: Timestamp | null
   i18nLocale: I18nLocale
-  id: Generated<string>
-  passwordResetToken: string | null
-  passwordResetTokenExpirationDate: Timestamp | null
+  id: string
+  lastConnectionAt: Timestamp | null
+  lastConnectionBrowserName: string | null
+  lastConnectionOperatingSystemName: string | null
   role: UserRole
   theme: Generated<Theme>
   timezone: Generated<string>
   timezoneAutoDetected: Generated<boolean>
 }
 
-export interface UserAccount {
-  id: Generated<string>
-  information: string
-  provider: UserAccountProvider
-  providerAccountId: string
+export interface UserAssociation {
+  associationId: string
   userId: string
 }
 
-export interface UserAccountSession {
+export interface UserSession {
+  browserName: string | null
+  expiresAt: Timestamp
   id: Generated<string>
-  information: Json | null
-  lastUsed: Generated<Timestamp>
-  userAccountId: string
-}
-
-export interface UserAssociation {
-  associationId: string
+  operatingSystemName: string | null
+  refreshAt: Timestamp
+  refreshTokenEncrypted: string
+  tokenHash: string
   userId: string
 }
 
@@ -415,7 +407,6 @@ export interface DB {
   queue_jobs: queue_jobs
   queue_schedules: queue_schedules
   User: User
-  UserAccount: UserAccount
-  UserAccountSession: UserAccountSession
   UserAssociation: UserAssociation
+  UserSession: UserSession
 }

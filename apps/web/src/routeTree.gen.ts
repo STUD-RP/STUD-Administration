@@ -14,15 +14,14 @@ import { Route as AuthRouteRouteImport } from "./routes/auth/route"
 import { Route as UserRouteRouteImport } from "./routes/user/route"
 import { Route as ApiSplatRouteImport } from "./routes/api/$"
 import { Route as UserIndexRouteImport } from "./routes/user/index"
+import { Route as AuthRefusedIndexRouteImport } from "./routes/auth/refused/index"
 import { Route as AuthSignInIndexRouteImport } from "./routes/auth/sign-in/index"
-import { Route as ServerEmailIndexRouteImport } from "./routes/server/email/index"
 import { Route as ServerHealthIndexRouteImport } from "./routes/server/health/index"
 import { Route as UserAssociationsIndexRouteImport } from "./routes/user/associations/index"
 import { Route as UserHistoryIndexRouteImport } from "./routes/user/history/index"
 import { Route as UserUsersIndexRouteImport } from "./routes/user/users/index"
-import { Route as AuthPasswordForgotIndexRouteImport } from "./routes/auth/password/forgot/index"
-import { Route as AuthPasswordResetIndexRouteImport } from "./routes/auth/password/reset/index"
 import { Route as ServerAuthCallbackIndexRouteImport } from "./routes/server/auth/callback/index"
+import { Route as ServerAuthSignInIndexRouteImport } from "./routes/server/auth/sign-in/index"
 import { Route as UserAssociationsAssociationIdIndexRouteImport } from "./routes/user/associations/$associationId/index"
 import { Route as UserAssociationsCreateIndexRouteImport } from "./routes/user/associations/create/index"
 import { Route as UserUsersUserIdIndexRouteImport } from "./routes/user/users/$userId/index"
@@ -53,15 +52,15 @@ const UserIndexRoute = UserIndexRouteImport.update({
   path: "/",
   getParentRoute: () => UserRouteRoute,
 } as any)
+const AuthRefusedIndexRoute = AuthRefusedIndexRouteImport.update({
+  id: "/refused/",
+  path: "/refused/",
+  getParentRoute: () => AuthRouteRoute,
+} as any)
 const AuthSignInIndexRoute = AuthSignInIndexRouteImport.update({
   id: "/sign-in/",
   path: "/sign-in/",
   getParentRoute: () => AuthRouteRoute,
-} as any)
-const ServerEmailIndexRoute = ServerEmailIndexRouteImport.update({
-  id: "/server/email/",
-  path: "/server/email/",
-  getParentRoute: () => rootRouteImport,
 } as any)
 const ServerHealthIndexRoute = ServerHealthIndexRouteImport.update({
   id: "/server/health/",
@@ -83,19 +82,14 @@ const UserUsersIndexRoute = UserUsersIndexRouteImport.update({
   path: "/users/",
   getParentRoute: () => UserRouteRoute,
 } as any)
-const AuthPasswordForgotIndexRoute = AuthPasswordForgotIndexRouteImport.update({
-  id: "/password/forgot/",
-  path: "/password/forgot/",
-  getParentRoute: () => AuthRouteRoute,
-} as any)
-const AuthPasswordResetIndexRoute = AuthPasswordResetIndexRouteImport.update({
-  id: "/password/reset/",
-  path: "/password/reset/",
-  getParentRoute: () => AuthRouteRoute,
-} as any)
 const ServerAuthCallbackIndexRoute = ServerAuthCallbackIndexRouteImport.update({
   id: "/server/auth/callback/",
   path: "/server/auth/callback/",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ServerAuthSignInIndexRoute = ServerAuthSignInIndexRouteImport.update({
+  id: "/server/auth/sign-in/",
+  path: "/server/auth/sign-in/",
   getParentRoute: () => rootRouteImport,
 } as any)
 const UserAssociationsAssociationIdIndexRoute =
@@ -127,15 +121,14 @@ export interface FileRoutesByFullPath {
   "/user": typeof UserRouteRouteWithChildren
   "/api/$": typeof ApiSplatRoute
   "/user/": typeof UserIndexRoute
+  "/auth/refused/": typeof AuthRefusedIndexRoute
   "/auth/sign-in/": typeof AuthSignInIndexRoute
-  "/server/email/": typeof ServerEmailIndexRoute
   "/server/health/": typeof ServerHealthIndexRoute
   "/user/associations/": typeof UserAssociationsIndexRoute
   "/user/history/": typeof UserHistoryIndexRoute
   "/user/users/": typeof UserUsersIndexRoute
-  "/auth/password/forgot/": typeof AuthPasswordForgotIndexRoute
-  "/auth/password/reset/": typeof AuthPasswordResetIndexRoute
   "/server/auth/callback/": typeof ServerAuthCallbackIndexRoute
+  "/server/auth/sign-in/": typeof ServerAuthSignInIndexRoute
   "/user/associations/$associationId/": typeof UserAssociationsAssociationIdIndexRoute
   "/user/associations/create/": typeof UserAssociationsCreateIndexRoute
   "/user/users/$userId/": typeof UserUsersUserIdIndexRoute
@@ -146,15 +139,14 @@ export interface FileRoutesByTo {
   "/auth": typeof AuthRouteRouteWithChildren
   "/api/$": typeof ApiSplatRoute
   "/user": typeof UserIndexRoute
+  "/auth/refused": typeof AuthRefusedIndexRoute
   "/auth/sign-in": typeof AuthSignInIndexRoute
-  "/server/email": typeof ServerEmailIndexRoute
   "/server/health": typeof ServerHealthIndexRoute
   "/user/associations": typeof UserAssociationsIndexRoute
   "/user/history": typeof UserHistoryIndexRoute
   "/user/users": typeof UserUsersIndexRoute
-  "/auth/password/forgot": typeof AuthPasswordForgotIndexRoute
-  "/auth/password/reset": typeof AuthPasswordResetIndexRoute
   "/server/auth/callback": typeof ServerAuthCallbackIndexRoute
+  "/server/auth/sign-in": typeof ServerAuthSignInIndexRoute
   "/user/associations/$associationId": typeof UserAssociationsAssociationIdIndexRoute
   "/user/associations/create": typeof UserAssociationsCreateIndexRoute
   "/user/users/$userId": typeof UserUsersUserIdIndexRoute
@@ -167,15 +159,14 @@ export interface FileRoutesById {
   "/user": typeof UserRouteRouteWithChildren
   "/api/$": typeof ApiSplatRoute
   "/user/": typeof UserIndexRoute
+  "/auth/refused/": typeof AuthRefusedIndexRoute
   "/auth/sign-in/": typeof AuthSignInIndexRoute
-  "/server/email/": typeof ServerEmailIndexRoute
   "/server/health/": typeof ServerHealthIndexRoute
   "/user/associations/": typeof UserAssociationsIndexRoute
   "/user/history/": typeof UserHistoryIndexRoute
   "/user/users/": typeof UserUsersIndexRoute
-  "/auth/password/forgot/": typeof AuthPasswordForgotIndexRoute
-  "/auth/password/reset/": typeof AuthPasswordResetIndexRoute
   "/server/auth/callback/": typeof ServerAuthCallbackIndexRoute
+  "/server/auth/sign-in/": typeof ServerAuthSignInIndexRoute
   "/user/associations/$associationId/": typeof UserAssociationsAssociationIdIndexRoute
   "/user/associations/create/": typeof UserAssociationsCreateIndexRoute
   "/user/users/$userId/": typeof UserUsersUserIdIndexRoute
@@ -189,15 +180,14 @@ export interface FileRouteTypes {
     | "/user"
     | "/api/$"
     | "/user/"
+    | "/auth/refused/"
     | "/auth/sign-in/"
-    | "/server/email/"
     | "/server/health/"
     | "/user/associations/"
     | "/user/history/"
     | "/user/users/"
-    | "/auth/password/forgot/"
-    | "/auth/password/reset/"
     | "/server/auth/callback/"
+    | "/server/auth/sign-in/"
     | "/user/associations/$associationId/"
     | "/user/associations/create/"
     | "/user/users/$userId/"
@@ -208,15 +198,14 @@ export interface FileRouteTypes {
     | "/auth"
     | "/api/$"
     | "/user"
+    | "/auth/refused"
     | "/auth/sign-in"
-    | "/server/email"
     | "/server/health"
     | "/user/associations"
     | "/user/history"
     | "/user/users"
-    | "/auth/password/forgot"
-    | "/auth/password/reset"
     | "/server/auth/callback"
+    | "/server/auth/sign-in"
     | "/user/associations/$associationId"
     | "/user/associations/create"
     | "/user/users/$userId"
@@ -228,15 +217,14 @@ export interface FileRouteTypes {
     | "/user"
     | "/api/$"
     | "/user/"
+    | "/auth/refused/"
     | "/auth/sign-in/"
-    | "/server/email/"
     | "/server/health/"
     | "/user/associations/"
     | "/user/history/"
     | "/user/users/"
-    | "/auth/password/forgot/"
-    | "/auth/password/reset/"
     | "/server/auth/callback/"
+    | "/server/auth/sign-in/"
     | "/user/associations/$associationId/"
     | "/user/associations/create/"
     | "/user/users/$userId/"
@@ -248,9 +236,9 @@ export interface RootRouteChildren {
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
   UserRouteRoute: typeof UserRouteRouteWithChildren
   ApiSplatRoute: typeof ApiSplatRoute
-  ServerEmailIndexRoute: typeof ServerEmailIndexRoute
   ServerHealthIndexRoute: typeof ServerHealthIndexRoute
   ServerAuthCallbackIndexRoute: typeof ServerAuthCallbackIndexRoute
+  ServerAuthSignInIndexRoute: typeof ServerAuthSignInIndexRoute
 }
 
 declare module "@tanstack/react-router" {
@@ -290,19 +278,19 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof UserIndexRouteImport
       parentRoute: typeof UserRouteRoute
     }
+    "/auth/refused/": {
+      id: "/auth/refused/"
+      path: "/refused"
+      fullPath: "/auth/refused/"
+      preLoaderRoute: typeof AuthRefusedIndexRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
     "/auth/sign-in/": {
       id: "/auth/sign-in/"
       path: "/sign-in"
       fullPath: "/auth/sign-in/"
       preLoaderRoute: typeof AuthSignInIndexRouteImport
       parentRoute: typeof AuthRouteRoute
-    }
-    "/server/email/": {
-      id: "/server/email/"
-      path: "/server/email"
-      fullPath: "/server/email/"
-      preLoaderRoute: typeof ServerEmailIndexRouteImport
-      parentRoute: typeof rootRouteImport
     }
     "/server/health/": {
       id: "/server/health/"
@@ -332,25 +320,18 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof UserUsersIndexRouteImport
       parentRoute: typeof UserRouteRoute
     }
-    "/auth/password/forgot/": {
-      id: "/auth/password/forgot/"
-      path: "/password/forgot"
-      fullPath: "/auth/password/forgot/"
-      preLoaderRoute: typeof AuthPasswordForgotIndexRouteImport
-      parentRoute: typeof AuthRouteRoute
-    }
-    "/auth/password/reset/": {
-      id: "/auth/password/reset/"
-      path: "/password/reset"
-      fullPath: "/auth/password/reset/"
-      preLoaderRoute: typeof AuthPasswordResetIndexRouteImport
-      parentRoute: typeof AuthRouteRoute
-    }
     "/server/auth/callback/": {
       id: "/server/auth/callback/"
       path: "/server/auth/callback"
       fullPath: "/server/auth/callback/"
       preLoaderRoute: typeof ServerAuthCallbackIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/server/auth/sign-in/": {
+      id: "/server/auth/sign-in/"
+      path: "/server/auth/sign-in"
+      fullPath: "/server/auth/sign-in/"
+      preLoaderRoute: typeof ServerAuthSignInIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/user/associations/$associationId/": {
@@ -385,15 +366,13 @@ declare module "@tanstack/react-router" {
 }
 
 interface AuthRouteRouteChildren {
+  AuthRefusedIndexRoute: typeof AuthRefusedIndexRoute
   AuthSignInIndexRoute: typeof AuthSignInIndexRoute
-  AuthPasswordForgotIndexRoute: typeof AuthPasswordForgotIndexRoute
-  AuthPasswordResetIndexRoute: typeof AuthPasswordResetIndexRoute
 }
 
 const AuthRouteRouteChildren: AuthRouteRouteChildren = {
+  AuthRefusedIndexRoute: AuthRefusedIndexRoute,
   AuthSignInIndexRoute: AuthSignInIndexRoute,
-  AuthPasswordForgotIndexRoute: AuthPasswordForgotIndexRoute,
-  AuthPasswordResetIndexRoute: AuthPasswordResetIndexRoute,
 }
 
 const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
@@ -432,9 +411,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRouteRoute: AuthRouteRouteWithChildren,
   UserRouteRoute: UserRouteRouteWithChildren,
   ApiSplatRoute: ApiSplatRoute,
-  ServerEmailIndexRoute: ServerEmailIndexRoute,
   ServerHealthIndexRoute: ServerHealthIndexRoute,
   ServerAuthCallbackIndexRoute: ServerAuthCallbackIndexRoute,
+  ServerAuthSignInIndexRoute: ServerAuthSignInIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

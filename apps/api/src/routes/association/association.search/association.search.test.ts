@@ -18,6 +18,7 @@ import {
   ASSOCIATION_SUBSCRIPTION_TEST,
   createAssociationTest,
   createAuthTest,
+  createAuthWithoutAssociationTest,
   getTestContext,
 } from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
@@ -455,7 +456,7 @@ describe("association.search", () => {
     it("should list no association when they hold none", async () => {
       // Arrange - Given
       await createAssociationTest("CNAMUS")
-      const alice = await createAuthTest()
+      const alice = await createAuthWithoutAssociationTest()
       const input: ApiInputs["association"]["search"] = {
         headers: { authorization: alice.authorization },
         query: {},

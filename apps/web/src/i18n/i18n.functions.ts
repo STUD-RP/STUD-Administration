@@ -8,13 +8,14 @@ import {
   TIMEZONE_AUTO_DETECTED_COOKIE_NAME,
   TIMEZONE_COOKIE_MAX_AGE_SECONDS,
   TIMEZONE_COOKIE_NAME,
+  TIMEZONE_DEFAULT,
   TimezoneZod,
   getTimezoneListed,
 } from "@repo/models/I18n"
 import type { UseMutationResult } from "@tanstack/react-query"
 import { useMutation } from "@tanstack/react-query"
 import { rootRouteId, useRouteContext, useRouter } from "@tanstack/react-router"
-import { createServerFn } from "@tanstack/react-start"
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start"
 import { getCookie, setCookie } from "@tanstack/react-start/server"
 import * as z from "zod"
 import { apiClientQuery } from "../configuration.ts"
@@ -43,6 +44,22 @@ const getI18nState = (input: {
       getTimezoneListed(i18nConfig.timeZone) === input.timezoneStored,
   }
 }
+
+/**
+ * The language and the time zone of the pages the user sees while signed out.
+ */
+export const getSignInPreferences = createServerOnlyFn(
+  (): Pick<User, "i18nLocale" | "timezone"> => {
+    const { locale, timeZone } = getI18nConfig(
+      getCookie(I18N_LOCALE_COOKIE_NAME),
+      getCookie(TIMEZONE_COOKIE_NAME),
+    )
+    return {
+      i18nLocale: I18nLocaleZod.parse(locale),
+      timezone: getTimezoneListed(timeZone) ?? TIMEZONE_DEFAULT,
+    }
+  },
+)
 
 const GetI18nServerInputZodObject = z.object({
   i18nLocale: I18nLocaleZod.nullish(),

@@ -15,12 +15,12 @@ export const UserLastConnection: React.FC<UserLastConnectionProps> = (props) => 
   if (lastConnection == null) {
     return <></>
   }
-  const { lastUsed, operatingSystemName, browserName } = lastConnection
+  const { at, operatingSystemName, browserName } = lastConnection
 
   return (
     <span>
       {t.rich("User.lastConnection.value", {
-        date: lastUsed,
+        date: at,
         hasOperatingSystem: String(operatingSystemName != null),
         hasBrowser: String(browserName != null),
         operatingSystem: () => {

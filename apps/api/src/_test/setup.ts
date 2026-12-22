@@ -94,19 +94,19 @@ const emptyWorkerDatabase = async (): Promise<void> => {
 
 const { QueueManager } = await import("@boringnode/queue")
 const { queueInit } = await import("../tools/queue.ts")
-const { EmailFakeClient } = await import("../tools/emailClient/EmailFakeClient.ts")
 const { GatewayFakeClient } = await import("../tools/gatewayClient/GatewayFakeClient.ts")
+const { KeycloakFakeClient } = await import("../tools/keycloakClient/KeycloakFakeClient.ts")
 await queueInit()
 
 beforeEach(async () => {
   await emptyWorkerDatabase()
-  EmailFakeClient.fake()
   GatewayFakeClient.fake()
+  KeycloakFakeClient.fake()
 })
 
 afterEach(() => {
   mock.restore()
   QueueManager.restore()
-  EmailFakeClient.restore()
   GatewayFakeClient.restore()
+  KeycloakFakeClient.restore()
 })

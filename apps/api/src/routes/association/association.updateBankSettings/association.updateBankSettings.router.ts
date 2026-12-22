@@ -1,11 +1,11 @@
 import { updateAssociationBankSettings } from "../../../domain/Association/updateAssociationBankSettings.ts"
 import { authenticatedProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
-import { assertSuperAdministrator } from "../assertSuperAdministrator.ts"
+import { assertSuperAdministrator } from "../../../domain/AuthUser/assertSuperAdministrator.ts"
 
 export const associationUpdateBankSettingsRouter =
   authenticatedProcedure.association.updateBankSettings.handler(async ({ input, context }) => {
-    const authenticatedUserId = context.auth.authJWT.userId
+    const authenticatedUserId = context.auth.userId
 
     await database.transaction().execute(async (transaction) => {
       await assertSuperAdministrator({

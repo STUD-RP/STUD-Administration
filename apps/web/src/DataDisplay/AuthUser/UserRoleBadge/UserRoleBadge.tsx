@@ -10,17 +10,6 @@ const USER_ROLE_BADGES = {
   associationAdministrator: { variant: "info", Icon: Building2 },
 } as const satisfies Record<UserRole, { variant: BadgeVariant; Icon: LucideIcon }>
 
-export interface UserRoleIconProps {
-  role: UserRole
-}
-export const UserRoleIcon: React.FC<UserRoleIconProps> = (props) => {
-  const { role } = props
-
-  const { Icon } = USER_ROLE_BADGES[role]
-
-  return <Icon size={13} />
-}
-
 export interface UserRoleBadgeProps {
   role: UserRole
 }
@@ -28,8 +17,10 @@ export const UserRoleBadge: React.FC<UserRoleBadgeProps> = (props) => {
   const { role } = props
   const t = useTranslations()
 
+  const { variant, Icon } = USER_ROLE_BADGES[role]
+
   return (
-    <Badge variant={USER_ROLE_BADGES[role].variant} leftIcon={<UserRoleIcon role={role} />}>
+    <Badge variant={variant} leftIcon={<Icon size={13} />}>
       {t(`User.role.values.${role}`)}
     </Badge>
   )

@@ -7,17 +7,15 @@ import { useTranslations } from "use-intl"
 import { FormActions } from "../../../../Design/Form/FormActions.tsx"
 import { FormField, FormFieldLabel } from "../../../../Design/Form/FormField.tsx"
 import { FormInput } from "../../../../Design/Form/FormInput.tsx"
-import { FormInputField } from "../../../../Design/Form/FormInputField.tsx"
 import { FormSectionCard, FormSectionRow } from "../../../../Design/Form/FormSectionCard.tsx"
 import { useFormZodI18n } from "../../../../Hook/useFormZodI18n.ts"
 import type { UseInfiniteSearchOutput } from "../../../../Hook/useInfiniteSearch.ts"
 import { UserAccessFormSection } from "./UserAccessFormSection.tsx"
-import { USER_FIELD_LABEL_KEYS } from "./userFieldLabelKeys.ts"
 
 export interface UserUpdateFormUIProps {
   user: UserGetOutput
   associationSearch: UseInfiniteSearchOutput<AssociationSummary>
-  authenticatedUser: Pick<UserInfo, "id" | "role">
+  authenticatedUser: Pick<UserInfo, "role">
   onUpdate: (userUpdate: UserUpdate) => Promise<boolean>
 }
 
@@ -25,17 +23,15 @@ export const UserUpdateFormUI: React.FC<UserUpdateFormUIProps> = (props) => {
   const { user, associationSearch, authenticatedUser, onUpdate } = props
   const t = useTranslations()
 
-  const isReadOnly = authenticatedUser.role !== "superAdministrator"
-  const isOwnAccount = authenticatedUser.id === user.id
+  const canUpdateUsers = authenticatedUser.role === "superAdministrator"
+  const isReadOnly = !canUpdateUsers || user.role === "superAdministrator"
 
   const form = useFormZodI18n({
     schema: UserUpdateZodObject,
-    getFieldNameLabel: (fieldName) => {
-      return t(USER_FIELD_LABEL_KEYS[fieldName as keyof UserUpdate])
+    getFieldNameLabel: () => {
+      return t("User.associations.label")
     },
     defaultValues: {
-      displayName: user.displayName,
-      role: user.role,
       associationIds: user.associations.map((association) => {
         return association.id
       }),
@@ -65,52 +61,38 @@ export const UserUpdateFormUI: React.FC<UserUpdateFormUIProps> = (props) => {
       }}
       className="flex flex-col gap-5"
     >
-      {isReadOnly ? (
-        <p className="text-sm text-content-secondary">{t("User.update.readOnly")}</p>
-      ) : (
+      {canUpdateUsers ? (
         <></>
+      ) : (
+        <p className="text-sm text-content-secondary">{t("User.update.readOnly")}</p>
       )}
 
       <FormSectionCard title={t("User.sections.identity")} icon={<Info size={18} />}>
         <FormSectionRow className="lg:grid-cols-2">
-          <form.Field name="displayName">
-            {(field) => {
-              return (
-                <FormInputField
-                  field={field}
-                  label={t("User.displayName.label")}
-                  isMandatory
-                  type="text"
-                  readOnly={isReadOnly}
-                />
-              )
-            }}
-          </form.Field>
+          <FormField>
+            <FormFieldLabel htmlFor="displayName">{t("User.displayName.label")}</FormFieldLabel>
+            <FormInput id="displayName" value={user.displayName} readOnly />
+          </FormField>
 
           <FormField>
             <FormFieldLabel htmlFor="email">{t("User.email.label")}</FormFieldLabel>
             <FormInput id="email" type="email" value={user.email ?? ""} readOnly />
           </FormField>
         </FormSectionRow>
+        <p className="text-sm text-content-secondary">{t("User.update.identity")}</p>
       </FormSectionCard>
 
-      <form.Field name="role">
-        {(roleField) => {
+      <form.Field name="associationIds">
+        {(associationIdsField) => {
           return (
-            <form.Field name="associationIds">
-              {(associationIdsField) => {
-                return (
-                  <UserAccessFormSection
-                    roleField={roleField}
-                    associationIdsField={associationIdsField}
-                    associationsAssigned={user.associations}
-                    associationSearch={associationSearch}
-                    isReadOnly={isReadOnly}
-                    isOwnAccount={isOwnAccount}
-                  />
-                )
-              }}
-            </form.Field>
+            <UserAccessFormSection
+              role={user.role}
+              associationIdsField={associationIdsField}
+              associationsAssigned={user.associations}
+              associationSearch={associationSearch}
+              isAssociationMandatory={false}
+              isReadOnly={isReadOnly}
+            />
           )
         }}
       </form.Field>

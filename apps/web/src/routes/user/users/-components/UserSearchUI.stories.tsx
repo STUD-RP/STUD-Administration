@@ -1,10 +1,9 @@
-import type { UserSearchItem, UserUpdateRole } from "@repo/models/AuthUser"
+import type { UserSearchItem } from "@repo/models/AuthUser"
 import type { PaginationInformation } from "@repo/models/Entity"
 import { PAGINATION_PER_PAGE_DEFAULT, SORT_DIRECTION_DEFAULT } from "@repo/models/Entity"
 import {
   USER_SEARCH_ITEM_CAMILLE_MOCK,
   USER_SEARCH_ITEM_LUCAS_MOCK,
-  USER_SEARCH_ITEM_MINA_MOCK,
   USER_SEARCH_ITEM_THEO_MOCK,
   USER_SEARCH_ITEMS_MOCK,
 } from "@repo/models/mock/AuthUser"
@@ -17,12 +16,6 @@ const PREFERENCES_KEY = "user.search.preferences"
 
 const CREATE_LABEL = "Créer un utilisateur"
 const COLUMNS_LABEL = "Colonnes"
-const ROW_SELECT_LABEL = "Sélectionner la ligne"
-const SELECTION_ACTIONS_LABEL = "Actions"
-const PROMOTE_LABEL = "Définir comme super administrateur"
-const DEMOTE_LABEL = "Définir comme administrateur d'association"
-const CONFIRM_LABEL = "Confirmer"
-const CANCEL_LABEL = "Annuler"
 const SUPER_ADMINISTRATOR_LABEL = "Super administrateur"
 const ASSOCIATION_ADMINISTRATOR_LABEL = "Administrateur d'association"
 const ASSOCIATIONS_ALL_LABEL = "Toutes les associations"
@@ -62,10 +55,6 @@ const defaultProps: UserSearchUIProps = {
   groupBy: null,
   onGroupByChange: fn(),
   goToPage: fn(),
-  isRoleUpdating: false,
-  onRoleUpdate: fn(async () => {
-    return true
-  }),
 }
 
 const findUserRow = async (
@@ -73,26 +62,6 @@ const findUserRow = async (
   user: UserSearchItem,
 ): Promise<HTMLElement> => {
   return await within(canvasElement).findByRole("row", { name: new RegExp(user.displayName, "u") })
-}
-
-const chooseRoleUpdate = async (input: {
-  canvasElement: HTMLElement
-  userEvent: { click: (element: Element) => Promise<void> }
-  users: UserSearchItem[]
-  roleUpdateLabel: string
-}): Promise<HTMLElement> => {
-  const { canvasElement, userEvent, users, roleUpdateLabel } = input
-  const body = within(canvasElement.ownerDocument.body)
-
-  for (const user of users) {
-    const userRow = await findUserRow(canvasElement, user)
-    await userEvent.click(await within(userRow).findByRole("checkbox", { name: ROW_SELECT_LABEL }))
-  }
-  await userEvent.click(
-    await within(canvasElement).findByRole("button", { name: SELECTION_ACTIONS_LABEL }),
-  )
-  await userEvent.click(await body.findByRole("menuitem", { name: roleUpdateLabel }))
-  return await body.findByRole("dialog", { name: roleUpdateLabel })
 }
 
 const getColumnHeaderLabels = (canvasElement: HTMLElement): string[] => {
@@ -279,138 +248,6 @@ SuperAdministrator.test(
   },
 )
 
-SuperAdministrator.test(
-  "should set the selected users as super administrators once confirmed",
-  async ({ canvasElement, userEvent, args }) => {
-    // Arrange - Given
-    const dialog = await chooseRoleUpdate({
-      canvasElement,
-      userEvent,
-      users: [USER_SEARCH_ITEM_CAMILLE_MOCK, USER_SEARCH_ITEM_LUCAS_MOCK],
-      roleUpdateLabel: PROMOTE_LABEL,
-    })
-
-    // Act - When
-    await userEvent.click(await within(dialog).findByRole("button", { name: CONFIRM_LABEL }))
-
-    // Assert - Then
-    const expected: UserUpdateRole = {
-      userIds: [USER_SEARCH_ITEM_CAMILLE_MOCK.id, USER_SEARCH_ITEM_LUCAS_MOCK.id],
-      role: "superAdministrator",
-    }
-    await expect(args.onRoleUpdate).toHaveBeenCalledWith(expected)
-  },
-)
-
-SuperAdministrator.test(
-  "should set the selected users as association administrators once confirmed",
-  async ({ canvasElement, userEvent, args }) => {
-    // Arrange - Given
-    const dialog = await chooseRoleUpdate({
-      canvasElement,
-      userEvent,
-      users: [USER_SEARCH_ITEM_MINA_MOCK, USER_SEARCH_ITEM_CAMILLE_MOCK],
-      roleUpdateLabel: DEMOTE_LABEL,
-    })
-
-    // Act - When
-    await userEvent.click(await within(dialog).findByRole("button", { name: CONFIRM_LABEL }))
-
-    // Assert - Then
-    const expected: UserUpdateRole = {
-      userIds: [USER_SEARCH_ITEM_MINA_MOCK.id, USER_SEARCH_ITEM_CAMILLE_MOCK.id],
-      role: "associationAdministrator",
-    }
-    await expect(args.onRoleUpdate).toHaveBeenCalledWith(expected)
-  },
-)
-
-SuperAdministrator.test(
-  "should tell how many users change role, and that those who already hold it do not change",
-  async ({ canvasElement, userEvent }) => {
-    // Arrange - Given
-    const users = [USER_SEARCH_ITEM_CAMILLE_MOCK, USER_SEARCH_ITEM_LUCAS_MOCK]
-
-    // Act - When
-    const output = await chooseRoleUpdate({
-      canvasElement,
-      userEvent,
-      users,
-      roleUpdateLabel: PROMOTE_LABEL,
-    })
-
-    // Assert - Then
-    const expected =
-      "Les 2 utilisateurs sélectionnés deviennent super administrateurs et perdent leurs associations."
-    await expect(output).toHaveTextContent(expected)
-    await expect(output).toHaveTextContent("Les utilisateurs qui ont déjà ce rôle ne changent pas.")
-  },
-)
-
-SuperAdministrator.test(
-  "should leave the roles untouched when the confirmation is cancelled",
-  async ({ canvasElement, userEvent, args }) => {
-    // Arrange - Given
-    const dialog = await chooseRoleUpdate({
-      canvasElement,
-      userEvent,
-      users: [USER_SEARCH_ITEM_CAMILLE_MOCK, USER_SEARCH_ITEM_LUCAS_MOCK],
-      roleUpdateLabel: PROMOTE_LABEL,
-    })
-
-    // Act - When
-    await userEvent.click(await within(dialog).findByRole("button", { name: CANCEL_LABEL }))
-
-    // Assert - Then
-    await waitFor(async () => {
-      await expect(dialog).not.toBeInTheDocument()
-    })
-    await expect(args.onRoleUpdate).not.toHaveBeenCalled()
-  },
-)
-
-SuperAdministrator.test(
-  "should close the confirmation and clear the selection once the roles are updated",
-  async ({ canvas, canvasElement, userEvent }) => {
-    // Arrange - Given
-    const dialog = await chooseRoleUpdate({
-      canvasElement,
-      userEvent,
-      users: [USER_SEARCH_ITEM_CAMILLE_MOCK, USER_SEARCH_ITEM_LUCAS_MOCK],
-      roleUpdateLabel: DEMOTE_LABEL,
-    })
-    await expect(await canvas.findByText("2 / 5 résultats")).toBeVisible()
-
-    // Act - When
-    await userEvent.click(await within(dialog).findByRole("button", { name: CONFIRM_LABEL }))
-
-    // Assert - Then
-    const expected = "5 résultats"
-    await waitFor(async () => {
-      await expect(dialog).not.toBeInTheDocument()
-    })
-    await expect(await canvas.findByText(expected)).toBeVisible()
-  },
-)
-
-SuperAdministrator.test(
-  "should not let the authenticated user select their own row",
-  async ({ canvasElement, userEvent }) => {
-    // Arrange - Given
-    const body = within(canvasElement.ownerDocument.body)
-    const userRow = await findUserRow(canvasElement, USER_SEARCH_ITEM_THEO_MOCK)
-
-    // Act - When
-    const output = await within(userRow).findByRole("checkbox", { name: ROW_SELECT_LABEL })
-
-    // Assert - Then
-    const expected = "Vous ne pouvez pas modifier votre propre rôle."
-    await expect(output).toBeDisabled()
-    await userEvent.hover(output)
-    await expect(await body.findByRole("tooltip", { name: expected })).toBeInTheDocument()
-  },
-)
-
 export const AssociationAdministrator = meta.story({
   args: {
     items: USERS_OF_AN_ASSOCIATION,
@@ -418,22 +255,6 @@ export const AssociationAdministrator = meta.story({
     paginationInformation: getPaginationInformation(USERS_OF_AN_ASSOCIATION),
   },
 })
-
-AssociationAdministrator.test(
-  "should offer no selection and no role update to an association administrator",
-  async ({ canvas, canvasElement }) => {
-    // Arrange - Given
-    await findUserRow(canvasElement, USER_SEARCH_ITEM_LUCAS_MOCK)
-
-    // Act - When
-    const output = canvas.queryAllByRole("checkbox")
-
-    // Assert - Then
-    const expected: HTMLElement[] = []
-    await expect(output).toEqual(expected)
-    await expect(canvas.queryByRole("button", { name: SELECTION_ACTIONS_LABEL })).toBeNull()
-  },
-)
 
 AssociationAdministrator.test(
   "should offer no creation of a user to an association administrator",
@@ -465,10 +286,9 @@ export const Mobile = meta.story({
 })
 
 Mobile.test(
-  "should keep the selection actions, the pagination and the creation side by side on a small screen",
+  "should keep the pagination and the creation side by side on a small screen",
   async ({ canvas }) => {
     // Arrange - Given
-    const selectionActions = await canvas.findByRole("button", { name: SELECTION_ACTIONS_LABEL })
     const previousPage = await canvas.findByRole("button", { name: "Page précédente" })
     const nextPage = await canvas.findByRole("button", { name: "Page suivante" })
     const create = await canvas.findByRole("link", { name: CREATE_LABEL })
@@ -478,7 +298,7 @@ Mobile.test(
     })
 
     // Act - When
-    const output = [selectionActions, previousPage, nextPage, create].flatMap((element) => {
+    const output = [previousPage, nextPage, create].flatMap((element) => {
       const { left, right } = element.getBoundingClientRect()
       return [left, right]
     })
@@ -511,10 +331,7 @@ GroupedByRole.test(
     )
 
     // Assert - Then
-    const expected = [
-      `${SUPER_ADMINISTRATOR_LABEL}0 / 2`,
-      `${ASSOCIATION_ADMINISTRATOR_LABEL}0 / 3`,
-    ]
+    const expected = [`${SUPER_ADMINISTRATOR_LABEL}2`, `${ASSOCIATION_ADMINISTRATOR_LABEL}3`]
     await expect(output).toEqual(expected)
   },
 )
@@ -527,7 +344,7 @@ GroupedByAssociations.test(
   "should head each set of associations with its names and its number of users",
   async ({ canvas }) => {
     // Arrange - Given
-    const groupRowName = /\d+ \/ \d+$/u
+    const groupRowName = / \d$/u
 
     // Act - When
     const groupRows = await canvas.findAllByRole("row", { name: groupRowName })
@@ -537,10 +354,10 @@ GroupedByAssociations.test(
 
     // Assert - Then
     const expected = [
-      `${ASSOCIATIONS_ALL_LABEL}0 / 2`,
-      "ADECAWEB, CNAMUS0 / 1",
-      "CNAMUS0 / 1",
-      `${GROUP_EMPTY_LABEL}0 / 1`,
+      `${ASSOCIATIONS_ALL_LABEL}2`,
+      "ADECAWEB, CNAMUS1",
+      "CNAMUS1",
+      `${GROUP_EMPTY_LABEL}1`,
     ]
     await expect(output).toEqual(expected)
   },

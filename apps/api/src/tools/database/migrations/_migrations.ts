@@ -9,6 +9,7 @@ import * as m1797937296322_queue_tables from "./1797937296322_queue_tables.ts"
 import * as m1797937507882_association_contract_settings from "./1797937507882_association_contract_settings.ts"
 import * as m1797939305449_association_created_at from "./1797939305449_association_created_at.ts"
 import * as m1797939949009_event_received from "./1797939949009_event_received.ts"
+import * as m1797940135862_keycloak_user_session from "./1797940135862_keycloak_user_session.ts"
 
 export const MIGRATIONS: Record<string, Migration> = {
   "1794304800000_init": m1794304800000_init,
@@ -21,4 +22,5 @@ export const MIGRATIONS: Record<string, Migration> = {
   "1797937507882_association_contract_settings": m1797937507882_association_contract_settings,
   "1797939305449_association_created_at": m1797939305449_association_created_at,
   "1797939949009_event_received": m1797939949009_event_received,
+  "1797940135862_keycloak_user_session": m1797940135862_keycloak_user_session,
 }

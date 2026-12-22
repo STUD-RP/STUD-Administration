@@ -15,6 +15,7 @@ import {
   createAssociationTest,
   createAuthTest,
   getHistoryTest,
+  getKeycloakTest,
   getTestContext,
   runQueuedJobsTest,
 } from "../../../_test/utils.ts"
@@ -344,6 +345,44 @@ describe("association.create", () => {
       const expectedNames = ["CNAMUS"]
       assert.deepEqual(await getAssociationNames(alice), expectedNames)
     })
+  })
+
+  it("should create the groups of the association in Keycloak", async () => {
+    // Arrange - Given
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const input: ApiInputs["association"]["create"] = {
+      body: ASSOCIATION_CREATE_TEST,
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    await call(apiRouter.association.create, input, { context })
+    await runQueuedJobsTest()
+
+    // Assert - Then
+    const output = [...getKeycloakTest().associationSlugs]
+    const expected = [ASSOCIATION_CREATE_TEST.slug]
+    assert.deepEqual(output, expected)
+  })
+
+  it("should create an association while Keycloak is unreachable", async () => {
+    // Arrange - Given
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    getKeycloakTest().isReachable = false
+    const input: ApiInputs["association"]["create"] = {
+      body: ASSOCIATION_CREATE_TEST,
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    await call(apiRouter.association.create, input, { context })
+
+    // Assert - Then
+    const output = await getAssociationNames(alice)
+    const expected = [ASSOCIATION_CREATE_TEST.name]
+    assert.deepEqual(output, expected)
   })
 
   it("should record the creation in the history of the association", async () => {

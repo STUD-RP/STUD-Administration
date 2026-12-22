@@ -100,7 +100,7 @@ export const logDataSearchRouter = authenticatedProcedure.logData.search.handler
         getFilterCondition({ expression, column: "LogData.field", values: field }),
         getFilterCondition({ expression, column: "LogData.modifiedBy", values: modifiedBy }),
         await getUserDayRangeCondition({
-          userId: context.auth.authJWT.userId,
+          userId: context.auth.userId,
           expression,
           column: "LogData.modifiedAt",
           from: modifiedAtFrom,

@@ -3,6 +3,7 @@ import type { Association } from "@repo/models/Association"
 import { ROUTE_AUTH_WEB_CALLBACK, UserZod } from "@repo/models/AuthUser"
 import type { Email } from "@repo/models/Entity"
 import { BooleanZod, EmailZod, EntityZod, EntityZodObject } from "@repo/models/Entity"
+import { KEYCLOAK_WEB_CLIENT_ID } from "@repo/utils/configuration"
 import {
   calculateDate,
   calculateMillisecondsFromDuration,
@@ -25,7 +26,6 @@ import type {
 } from "./KeycloakClient.ts"
 
 const REALM = "studrp"
-const WEB_CLIENT_ID = "admin-web"
 const SERVICE_CLIENT_ID = "admin-service"
 const GATEWAY_AUDIENCE = "gateway"
 const STAFF_ROLE = "STUDRP_ADMIN"
@@ -77,7 +77,7 @@ const throwWithoutRequest: BeforeErrorHook = ({ error }) => {
 
 const AccessTokenZodObject = z.object({
   typ: z.literal("Bearer"),
-  azp: z.literal(WEB_CLIENT_ID),
+  azp: z.literal(KEYCLOAK_WEB_CLIENT_ID),
   sub: EntityZod.id,
   exp: z.number(),
   name: z.string().trim().min(1).optional(),
@@ -134,7 +134,7 @@ export class KeycloakHttpClient implements KeycloakClient {
   private readonly issuer: string
   private readonly redirectURL: string
   private readonly homeURL: string
-  private readonly serviceAuthorization: string
+  private readonly serviceSecret: string
   private readonly getSigningKey: JWTVerifyGetKey
   private readonly openId: KyInstance
   private readonly administration: KyInstance
@@ -145,7 +145,7 @@ export class KeycloakHttpClient implements KeycloakClient {
     this.issuer = options.issuer
     this.redirectURL = `${options.webURL}${ROUTE_AUTH_WEB_CALLBACK}`
     this.homeURL = `${options.webURL}/`
-    this.serviceAuthorization = `Basic ${Buffer.from(`${SERVICE_CLIENT_ID}:${options.serviceSecret}`).toString("base64")}`
+    this.serviceSecret = options.serviceSecret
     this.getSigningKey = createRemoteJWKSet(new URL(`${openIdURL}/certs`), {
       timeoutDuration: REQUEST_TIMEOUT_MILLISECONDS,
     })
@@ -173,7 +173,7 @@ export class KeycloakHttpClient implements KeycloakClient {
   public getAuthorizationURL(input: GetAuthorizationURLInput): string {
     const url = new URL(`${this.issuer}/protocol/openid-connect/auth`)
     url.search = new URLSearchParams({
-      client_id: WEB_CLIENT_ID,
+      client_id: KEYCLOAK_WEB_CLIENT_ID,
       response_type: "code",
       scope: "openid",
       redirect_uri: this.redirectURL,
@@ -183,6 +183,31 @@ export class KeycloakHttpClient implements KeycloakClient {
       code_challenge_method: "S256",
     }).toString()
     return url.toString()
+  }
+
+  public async getServiceToken(): Promise<string> {
+    if (this.serviceToken != null && new Date() < this.serviceToken.expiresAt) {
+      return this.serviceToken.value
+    }
+    const response = await this.openId.post("token", {
+      body: new URLSearchParams({
+        grant_type: "client_credentials",
+        client_id: SERVICE_CLIENT_ID,
+        client_secret: this.serviceSecret,
+      }),
+    })
+    const serviceToken = ServiceTokenZodObject.parse(await response.json())
+    this.serviceToken = {
+      value: serviceToken.access_token,
+      expiresAt: calculateDate({
+        date: new Date(),
+        duration: {
+          amount: serviceToken.expires_in - SERVICE_TOKEN_EXPIRATION_MARGIN_SECONDS,
+          unit: "second",
+        },
+      }),
+    }
+    return this.serviceToken.value
   }
 
   public async openSession(input: OpenSessionInput): Promise<KeycloakSession | null> {
@@ -197,7 +222,7 @@ export class KeycloakHttpClient implements KeycloakClient {
     }
     const [session, idTokenPayload] = await Promise.all([
       this.readSession(tokens),
-      this.verifyToken(tokens.id_token, WEB_CLIENT_ID),
+      this.verifyToken(tokens.id_token, KEYCLOAK_WEB_CLIENT_ID),
     ])
     const idToken = IdTokenZodObject.parse(idTokenPayload)
     if (idToken.nonce !== input.nonce || idToken.sub !== session.identity.userId) {
@@ -218,7 +243,7 @@ export class KeycloakHttpClient implements KeycloakClient {
 
   public async endSession(refreshToken: KeycloakSession["refreshToken"]): Promise<void> {
     await this.openId.post("logout", {
-      body: new URLSearchParams({ client_id: WEB_CLIENT_ID, refresh_token: refreshToken }),
+      body: new URLSearchParams({ client_id: KEYCLOAK_WEB_CLIENT_ID, refresh_token: refreshToken }),
     })
   }
 
@@ -278,7 +303,7 @@ export class KeycloakHttpClient implements KeycloakClient {
     await this.administration.put(`users/${accountId}/execute-actions-email`, {
       timeout: INVITATION_TIMEOUT_MILLISECONDS,
       searchParams: {
-        client_id: WEB_CLIENT_ID,
+        client_id: KEYCLOAK_WEB_CLIENT_ID,
         redirect_uri: this.homeURL,
         lifespan: INVITATION_LIFESPAN_SECONDS,
       },
@@ -288,7 +313,7 @@ export class KeycloakHttpClient implements KeycloakClient {
 
   private async requestTokens(grant: Record<string, string>): Promise<Tokens | null> {
     const response = await this.openId.post("token", {
-      body: new URLSearchParams({ client_id: WEB_CLIENT_ID, ...grant }),
+      body: new URLSearchParams({ client_id: KEYCLOAK_WEB_CLIENT_ID, ...grant }),
       throwHttpErrors: throwUnless(HTTP_STATUS_BAD_REQUEST),
     })
     const body = await response.json()
@@ -322,28 +347,6 @@ export class KeycloakHttpClient implements KeycloakClient {
         }),
       ),
     }
-  }
-
-  private async getServiceToken(): Promise<string> {
-    if (this.serviceToken != null && new Date() < this.serviceToken.expiresAt) {
-      return this.serviceToken.value
-    }
-    const response = await this.openId.post("token", {
-      headers: { authorization: this.serviceAuthorization },
-      body: new URLSearchParams({ grant_type: "client_credentials" }),
-    })
-    const serviceToken = ServiceTokenZodObject.parse(await response.json())
-    this.serviceToken = {
-      value: serviceToken.access_token,
-      expiresAt: calculateDate({
-        date: new Date(),
-        duration: {
-          amount: serviceToken.expires_in - SERVICE_TOKEN_EXPIRATION_MARGIN_SECONDS,
-          unit: "second",
-        },
-      }),
-    }
-    return this.serviceToken.value
   }
 
   private async getGroupId(path: string[]): Promise<string | null> {

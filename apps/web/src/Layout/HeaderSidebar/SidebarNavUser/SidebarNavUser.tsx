@@ -1,5 +1,6 @@
 import { ROUTE_AUTH_WEB_SIGN_IN } from "@repo/models/AuthUser"
 import { getTimezoneLabel, TIMEZONES } from "@repo/models/I18n"
+import { KEYCLOAK_ISSUER } from "@repo/utils/configuration"
 import { getTimeZone } from "@repo/utils/date"
 import { useMutation } from "@tanstack/react-query"
 import { useLocale, useTimeZone, useTranslations } from "use-intl"
@@ -52,6 +53,7 @@ export const SidebarNavUser: React.FC<SidebarNavUserProps> = (props) => {
       }}
       theme={theme}
       onThemeChange={onThemeChange}
+      accountURL={`${KEYCLOAK_ISSUER}/account`}
       onSignOut={async () => {
         await handleAsync({
           handle: async () => {

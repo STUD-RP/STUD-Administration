@@ -7,14 +7,13 @@ import type {
   UserSortableField,
 } from "@repo/models/AuthUser"
 import type { CalendarDayRange } from "@repo/models/Entity"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { useCallback, useMemo } from "react"
 import { useTranslations } from "use-intl"
 import { apiClientQuery } from "../../../../configuration.ts"
 import { useDataWithPagination } from "../../../../DataDisplay/Search/useDataWithPagination.ts"
 import { useSearchNavigate } from "../../../../DataDisplay/Search/useSearchNavigate.ts"
 import { useSearchableCombobox } from "../../../../Design/Combobox/useSearchableCombobox.ts"
-import { useAsyncHandler } from "../../../../Hook/useAsyncHandler.ts"
 import { Header } from "../../../../Layout/HeaderSidebar/Header.tsx"
 import { UserSearchHeader } from "./UserSearchHeader.tsx"
 import { UserSearchUI } from "./UserSearchUI.tsx"
@@ -36,8 +35,6 @@ export interface UserSearchProps {
 export const UserSearch: React.FC<UserSearchProps> = (props) => {
   const { search, auth } = props
   const t = useTranslations()
-  const queryClient = useQueryClient()
-  const { handleAsync } = useAsyncHandler()
 
   const { goToPage, onQueryChange, onSortChange, onGroupByChange, setSearch } = useSearchNavigate<
     UserSortableField,
@@ -96,8 +93,6 @@ export const UserSearch: React.FC<UserSearchProps> = (props) => {
     isEnabled: true,
   })
 
-  const userUpdateRoleMutation = useMutation(apiClientQuery.user.updateRole.mutationOptions())
-
   return (
     <>
       <Header
@@ -131,16 +126,6 @@ export const UserSearch: React.FC<UserSearchProps> = (props) => {
         groupBy={search.groupBy}
         onGroupByChange={onGroupByChange}
         goToPage={goToPage}
-        isRoleUpdating={userUpdateRoleMutation.isPending}
-        onRoleUpdate={async (userUpdateRole) => {
-          return await handleAsync({
-            success: t("User.updateRole.success"),
-            handle: async () => {
-              await userUpdateRoleMutation.mutateAsync({ headers, body: userUpdateRole })
-              await queryClient.invalidateQueries({ queryKey: apiClientQuery.user.search.key() })
-            },
-          })
-        }}
       />
     </>
   )

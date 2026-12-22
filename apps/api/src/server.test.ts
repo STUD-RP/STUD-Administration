@@ -193,7 +193,12 @@ describe("server", () => {
     assert.deepEqual(output, expected)
   })
 
-  for (const name of ["ENCRYPTION_KEY", "GATEWAY_SECRET", "ADMIN_WEBHOOK_SECRET"]) {
+  for (const name of [
+    "ENCRYPTION_KEY",
+    "GATEWAY_SECRET",
+    "ADMIN_WEBHOOK_SECRET",
+    "ADMIN_SERVICE_SECRET",
+  ]) {
     it(`should exit 1 in production without "${name}"`, async () => {
       // Arrange - Given
       const environment = { NODE_ENV: "production", [name]: "" }

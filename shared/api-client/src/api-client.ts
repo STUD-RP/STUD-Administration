@@ -6,12 +6,21 @@ import { OpenAPILink } from "@orpc/openapi-client/fetch"
 import { apiContract } from "@repo/api"
 import { API_INTERNAL_URL, API_URL } from "@repo/utils/configuration"
 
-export const apiClient: ContractRouterClient<typeof apiContract> = createORPCClient(
-  new OpenAPILink(apiContract, {
-    url: import.meta.env.SSR ? API_INTERNAL_URL : API_URL,
-    plugins: [new ResponseValidationPlugin(apiContract)],
-  }),
-)
+export interface ApiClientContext {
+  /** Sent on top of the ones the contract describes. */
+  headers?: Headers
+}
+
+export const apiClient: ContractRouterClient<typeof apiContract, ApiClientContext> =
+  createORPCClient(
+    new OpenAPILink<ApiClientContext>(apiContract, {
+      url: import.meta.env.SSR ? API_INTERNAL_URL : API_URL,
+      headers: ({ context }) => {
+        return context.headers ?? {}
+      },
+      plugins: [new ResponseValidationPlugin(apiContract)],
+    }),
+  )
 
 export const getIsORPCError = (error: unknown): error is ORPCError<ORPCErrorCode, any> => {
   return error instanceof ORPCError
