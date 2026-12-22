@@ -142,6 +142,8 @@ export const getSearchColumnSizeStyle = (
   return { width: columnSize, minWidth: columnSize, maxWidth: columnSize }
 }
 
+export const SEARCH_COLUMN_RESIZE_KEYBOARD_STEP_PIXELS = 10
+
 export const getSearchColumnAutoWidth = (input: {
   headerWidth: number
   cellWidths: number[]

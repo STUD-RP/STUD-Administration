@@ -83,7 +83,8 @@
         "truncate": "Tronquer avec des points de suspension",
         "wrap": "Renvoyer à la ligne"
       },
-      "reset": "Réinitialiser"
+      "reset": "Réinitialiser",
+      "resizeColumn": "Redimensionner {column}"
     },
     "empty": "Aucune donnée disponible.",
     "selectEmpty": "Aucun",

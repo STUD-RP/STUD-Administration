@@ -1,6 +1,7 @@
+import { clamp } from "@repo/utils/math"
 import type { ColumnSizingState, Header, Row, RowData } from "@tanstack/react-table"
 import { ChevronRight } from "lucide-react"
-import { Fragment, useRef } from "react"
+import { Fragment, useId, useLayoutEffect, useRef, useState } from "react"
 import { useFormatter, useTranslations } from "use-intl"
 import { classNames } from "../../configuration.ts"
 import { BadgeHeadingContext } from "../../Design/Badge/Badge.tsx"
@@ -20,8 +21,10 @@ import {
 import { TooltipHelper } from "../../Design/Tooltip/Tooltip.tsx"
 import {
   getSearchColumnCanAutoWidth,
+  getSearchColumnLabel,
   getSearchColumnSizeStyle,
   SEARCH_CELL_OVERFLOW_WRAP,
+  SEARCH_COLUMN_RESIZE_KEYBOARD_STEP_PIXELS,
 } from "./Search.ts"
 import type { SearchCellOverflow, SearchColumn, SearchGroupBy, SearchRowId } from "./Search.ts"
 import { SearchButtonGroupsCollapse } from "./SearchButtonGroupsCollapse.tsx"
@@ -47,13 +50,72 @@ const SearchTableHead = <Item extends RowData>(
   props: SearchTableHeadProps<Item>,
 ): React.ReactNode => {
   const { header, columnWidth } = props
+  const t = useTranslations()
   const { sort, preferences, setColumnSizing } = useSearch()
   const tableHeadReference = useRef<HTMLTableCellElement>(null)
+  const columnLabelId = useId()
+  const [measuredWidth, setMeasuredWidth] = useState<number | null>(null)
 
   const columnId = header.column.id
   const columnSize = preferences.columnSizing[columnId]
   const isSorted = sort.sortBy === columnId
   const isWrapping = preferences.cellOverflow === SEARCH_CELL_OVERFLOW_WRAP
+
+  const columnLabel = getSearchColumnLabel({
+    headerLabel: (header.column.columnDef as { headerLabel?: unknown }).headerLabel,
+    header: header.column.columnDef.header,
+    columnId,
+  })
+  const columnSizeMinimum = header.column.columnDef.minSize ?? 0
+  const columnSizeMaximum = header.column.columnDef.maxSize ?? Number.MAX_SAFE_INTEGER
+
+  const measureWidth = (): void => {
+    if (columnWidth == null && tableHeadReference.current != null) {
+      setMeasuredWidth(tableHeadReference.current.getBoundingClientRect().width)
+    }
+  }
+
+  useLayoutEffect(measureWidth, [columnWidth])
+
+  const resetColumnSize = (): void => {
+    setColumnSizing((previousColumnSizing) => {
+      return Object.fromEntries(
+        Object.entries(previousColumnSizing).filter(([sizedColumnId]) => {
+          return sizedColumnId !== columnId
+        }),
+      )
+    })
+  }
+
+  const resizeColumnBy = (deltaPixels: number): void => {
+    const startWidth = columnWidth ?? tableHeadReference.current?.getBoundingClientRect().width
+    if (startWidth == null) {
+      return
+    }
+    const nextColumnSize = clamp({
+      value: startWidth + deltaPixels,
+      minimum: columnSizeMinimum,
+      maximum: columnSizeMaximum,
+    })
+    setColumnSizing((previousColumnSizing) => {
+      return { ...previousColumnSizing, [columnId]: nextColumnSize }
+    })
+  }
+
+  const handleResizeKeyDown = (event: React.KeyboardEvent): void => {
+    if (event.key === "ArrowLeft") {
+      resizeColumnBy(-SEARCH_COLUMN_RESIZE_KEYBOARD_STEP_PIXELS)
+    } else if (event.key === "ArrowRight") {
+      resizeColumnBy(SEARCH_COLUMN_RESIZE_KEYBOARD_STEP_PIXELS)
+    } else if (event.key === "Enter") {
+      resetColumnSize()
+    } else {
+      return
+    }
+    event.preventDefault()
+  }
+
+  const currentWidth = columnWidth ?? measuredWidth
 
   const handleResizeStart = (event: React.MouseEvent | React.TouchEvent): void => {
     const resizeHandler = header.getResizeHandler()
@@ -75,32 +137,33 @@ const SearchTableHead = <Item extends RowData>(
       ref={tableHeadReference}
       style={getSearchColumnSizeStyle(columnWidth)}
       aria-sort={isSorted ? (sort.sortDirection === "asc" ? "ascending" : "descending") : undefined}
+      aria-labelledby={columnLabelId}
       className={classNames("group", {
         "wrap-break-word whitespace-normal": isWrapping,
         "whitespace-nowrap": !isWrapping && columnWidth == null,
         truncate: !isWrapping && columnWidth != null,
       })}
     >
-      <div data-search-column-id={columnId}>
+      <div id={columnLabelId} data-search-column-id={columnId}>
         <SearchButtonHeaderSort columnId={columnId} label={<SearchFlexRender header={header} />} />
       </div>
 
       {header.column.getCanResize() ? (
         <div
-          aria-hidden="true"
+          role="separator"
+          tabIndex={0}
+          aria-orientation="vertical"
+          aria-label={t("data.columns.resizeColumn", { column: columnLabel })}
+          aria-valuenow={currentWidth == null ? undefined : Math.round(currentWidth)}
+          aria-valuemin={columnSizeMinimum}
+          aria-valuemax={columnSizeMaximum}
           onMouseDown={handleResizeStart}
           onTouchStart={handleResizeStart}
-          onDoubleClick={() => {
-            setColumnSizing((previousColumnSizing) => {
-              return Object.fromEntries(
-                Object.entries(previousColumnSizing).filter(([sizedColumnId]) => {
-                  return sizedColumnId !== columnId
-                }),
-              )
-            })
-          }}
+          onDoubleClick={resetColumnSize}
+          onFocus={measureWidth}
+          onKeyDown={handleResizeKeyDown}
           className={classNames(
-            "absolute top-0 right-0 h-full w-1 cursor-col-resize touch-none bg-border-default opacity-0 transition-opacity select-none group-hover:opacity-100 hover:bg-primary",
+            "absolute top-0 right-0 h-full w-1 cursor-col-resize touch-none bg-border-default opacity-0 transition-opacity select-none group-hover:opacity-100 hover:bg-primary focus-visible:bg-primary focus-visible:opacity-100 focus-visible:outline-hidden",
             { "opacity-100": header.column.getIsResizing() },
           )}
         />

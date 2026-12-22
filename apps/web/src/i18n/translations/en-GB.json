@@ -83,7 +83,8 @@
         "truncate": "Truncate with an ellipsis",
         "wrap": "Wrap text"
       },
-      "reset": "Reset"
+      "reset": "Reset",
+      "resizeColumn": "Resize {column}"
     },
     "empty": "No data available.",
     "selectEmpty": "None",

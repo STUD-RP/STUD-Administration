@@ -5,6 +5,7 @@ import { expect, fn, waitFor, within } from "storybook/test"
 import { preview } from "../../../.storybook/preview.tsx"
 import { Button } from "../../Design/Button/Button.tsx"
 import type { SearchColumn } from "./Search.ts"
+import { SEARCH_COLUMN_RESIZE_KEYBOARD_STEP_PIXELS } from "./Search.ts"
 import { SearchProvider } from "./SearchContext.tsx"
 import { SearchTable } from "./SearchTable.tsx"
 import { useSearchGrouping } from "./useSearchGrouping.ts"
@@ -154,6 +155,10 @@ const findColumnItem = async (popover: HTMLElement, columnLabel: string): Promis
     throw new Error(`The column "${columnLabel}" is not listed.`)
   }
   return columnItem
+}
+
+const getColumnWidth = (resizeHandle: HTMLElement): number => {
+  return Number(resizeHandle.getAttribute("aria-valuenow"))
 }
 
 const getColumnHeaderLabels = (canvasElement: HTMLElement): string[] => {
@@ -371,6 +376,55 @@ Default.test(
     // Assert - Then
     const expected = null
     await expect(output).toBe(expected)
+  },
+)
+
+Default.test(
+  "should name a column header after the column only, not after its resize handle",
+  async ({ canvas }) => {
+    // Arrange - Given
+    const resizeHandle = await canvas.findByRole("separator", { name: "Redimensionner Ville" })
+
+    // Act - When
+    const output = await canvas.findByRole("columnheader", { name: /^Ville$/u })
+
+    // Assert - Then
+    await expect(output).toContainElement(resizeHandle)
+  },
+)
+
+Default.test(
+  "should widen and shrink a column by the keyboard resize step",
+  async ({ canvas, userEvent }) => {
+    // Arrange - Given
+    const resizeHandle = await canvas.findByRole("separator", { name: "Redimensionner Nom" })
+    const input = getColumnWidth(resizeHandle)
+    resizeHandle.focus()
+
+    // Act - When
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowLeft}")
+
+    // Assert - Then
+    const expected = String(input + SEARCH_COLUMN_RESIZE_KEYBOARD_STEP_PIXELS)
+    await expect(resizeHandle).toHaveAttribute("aria-valuenow", expected)
+  },
+)
+
+Default.test(
+  "should restore the default width of a resized column with the keyboard",
+  async ({ canvas, userEvent }) => {
+    // Arrange - Given
+    const resizeHandle = await canvas.findByRole("separator", { name: "Redimensionner Nom" })
+    const input = getColumnWidth(resizeHandle)
+    resizeHandle.focus()
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}")
+
+    // Act - When
+    await userEvent.keyboard("{Enter}")
+
+    // Assert - Then
+    const expected = String(input)
+    await expect(resizeHandle).toHaveAttribute("aria-valuenow", expected)
   },
 )
 
