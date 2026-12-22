@@ -5,12 +5,14 @@ import { authPasswordForgotRouter } from "./auth.password.forgot/auth.password.f
 import { authPasswordResetRouter } from "./auth.password.reset/auth.password.reset.router.ts"
 import { authSignOutRouter } from "./auth.signOut/auth.signOut.router.ts"
 import { authUpdateI18nLocaleRouter } from "./auth.updateI18nLocale/auth.updateI18nLocale.router.ts"
+import { authUpdateThemeRouter } from "./auth.updateTheme/auth.updateTheme.router.ts"
 import { authUpdateTimezoneRouter } from "./auth.updateTimezone/auth.updateTimezone.router.ts"
 
 export const authRouter = {
   get: authGetRouter,
   updateI18nLocale: authUpdateI18nLocaleRouter,
   updateTimezone: authUpdateTimezoneRouter,
+  updateTheme: authUpdateThemeRouter,
   email: authEmailRouter,
   signOut: authSignOutRouter,
   classic: {

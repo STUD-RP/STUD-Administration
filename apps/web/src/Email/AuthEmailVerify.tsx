@@ -1,7 +1,7 @@
 import type { Emails } from "@repo/models/Email"
 import { I18N_LOCALE_DEFAULT, TIMEZONE_DEFAULT } from "@repo/models/I18n"
 import { API_URL, WEB_URL } from "@repo/utils/configuration"
-import { Link, Section, Text } from "react-email"
+import { Section, Text } from "react-email"
 import { createTranslator } from "use-intl"
 import type * as z from "zod"
 import { getIntlConfig } from "../i18n/i18n.ts"
@@ -10,6 +10,7 @@ import { EmailCtaButton } from "./-components/EmailCtaButton.tsx"
 import { EmailFooter } from "./-components/EmailFooter.tsx"
 import { EmailHeading } from "./-components/EmailHeading.tsx"
 import { EmailInfoSection } from "./-components/EmailInfoSection.tsx"
+import { EmailLinkFallback } from "./-components/EmailLinkFallback.tsx"
 import { EmailShell } from "./-components/EmailShell.tsx"
 
 type AuthEmailVerifyProps = z.infer<Emails["AuthEmailVerify"]>
@@ -49,13 +50,9 @@ const Component: ReactEmail<AuthEmailVerifyProps> = async (props) => {
       </EmailCtaButton>
 
       <Section className="mb-4 px-0 py-2">
-        <Text className="m-0 text-[14px] text-[#374151]">{t("emails.shared.buttonFallback")}</Text>
-        <Link
-          href={verificationURL.toString()}
-          className="text-[12px] break-all text-[#c1002a] underline"
-        >
-          {verificationURL.toString()}
-        </Link>
+        <EmailLinkFallback href={verificationURL.toString()}>
+          {t("emails.shared.buttonFallback")}
+        </EmailLinkFallback>
         <Text className="m-0 mt-3 text-[13px] text-[#6b7280]">
           {t("emails.AuthEmailVerify.expiration", {
             date: emailPendingTokenExpirationDate,

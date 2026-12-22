@@ -5,12 +5,14 @@ import { authPasswordForgotContract } from "./auth.password.forgot/auth.password
 import { authPasswordResetContract } from "./auth.password.reset/auth.password.reset.contract.ts"
 import { authSignOutContract } from "./auth.signOut/auth.signOut.contract.ts"
 import { authUpdateI18nLocaleContract } from "./auth.updateI18nLocale/auth.updateI18nLocale.contract.ts"
+import { authUpdateThemeContract } from "./auth.updateTheme/auth.updateTheme.contract.ts"
 import { authUpdateTimezoneContract } from "./auth.updateTimezone/auth.updateTimezone.contract.ts"
 
 export const authContract = {
   get: authGetContract,
   updateI18nLocale: authUpdateI18nLocaleContract,
   updateTimezone: authUpdateTimezoneContract,
+  updateTheme: authUpdateThemeContract,
   email: authEmailContract,
   signOut: authSignOutContract,
   classic: {

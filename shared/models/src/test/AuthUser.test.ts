@@ -8,6 +8,7 @@ import {
   USER_DISPLAY_NAME_MAX_LENGTH,
   USER_DISPLAY_NAME_MIN_LENGTH,
   UserAccountZodObject,
+  UserCreateZodObject,
   UserSearchQueryZodObject,
   UserUpdateZodObject,
   UserZod,
@@ -387,6 +388,42 @@ describe("AuthUser", () => {
 
       // Assert - Then
       const expected = true
+      assert.strictEqual(output, expected)
+    })
+  })
+
+  describe("UserCreateZodObject", () => {
+    it("should reject a super administrator with associations", () => {
+      // Arrange - Given
+      const input = {
+        displayName: "Camille MARTIN",
+        email: "camille.martin@example.com",
+        role: "superAdministrator",
+        associationIds: [ASSOCIATION_CNAMUS_MOCK.id],
+      }
+
+      // Act - When
+      const output = UserCreateZodObject.safeParse(input).success
+
+      // Assert - Then
+      const expected = false
+      assert.strictEqual(output, expected)
+    })
+
+    it("should reject a user without an email", () => {
+      // Arrange - Given
+      const input = {
+        displayName: "Camille MARTIN",
+        email: "",
+        role: "associationAdministrator",
+        associationIds: [ASSOCIATION_CNAMUS_MOCK.id],
+      }
+
+      // Act - When
+      const output = UserCreateZodObject.safeParse(input).success
+
+      // Assert - Then
+      const expected = false
       assert.strictEqual(output, expected)
     })
   })

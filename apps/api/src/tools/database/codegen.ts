@@ -281,6 +281,8 @@ export type Currency = "EUR"
 
 export type I18nLocale = "en-GB" | "fr-FR"
 
+export type Theme = "dark" | "light" | "system"
+
 export type UserAccountProvider = "classic"
 
 export type UserRole = "associationAdministrator" | "superAdministrator"
@@ -310,6 +312,7 @@ export interface User {
   passwordResetToken: string | null
   passwordResetTokenExpirationDate: Timestamp | null
   role: UserRole
+  theme: Generated<Theme>
   timezone: Generated<string>
   timezoneAutoDetected: Generated<boolean>
 }

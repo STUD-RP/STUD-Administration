@@ -20,7 +20,8 @@
     "delete": "Delete",
     "moreInformation": "More information",
     "reset": "Reset",
-    "save": "Save"
+    "save": "Save",
+    "create": "Create"
   },
   "date": {
     "select": "Date",
@@ -219,6 +220,14 @@
       "label": "Automatic time zone",
       "description": "The platform follows the time zone of your browser."
     },
+    "theme": {
+      "label": "Theme",
+      "values": {
+        "system": "System",
+        "light": "Light",
+        "dark": "Dark"
+      }
+    },
     "createdAt": {
       "label": "Created on"
     },
@@ -252,10 +261,11 @@
       "backToSignIn": "Back to sign in"
     },
     "passwordReset": {
-      "title": "Reset your password",
-      "subtitle": "Choose a new password.",
-      "submit": "Reset password",
-      "success": "Password reset. You can now sign in."
+      "title": "Choose your password",
+      "subtitle": "You will use it to sign in.",
+      "submit": "Save the password",
+      "success": "Password saved. You can now sign in.",
+      "errorInvalidToken": "This link is no longer valid. Request a new one."
     },
     "tabs": {
       "general": "General"
@@ -263,6 +273,12 @@
     "sections": {
       "identity": "Identity",
       "access": "Access"
+    },
+    "create": {
+      "title": "Create a user",
+      "success": "User created. An invitation is on its way to {email}.",
+      "error": "The user was not created.",
+      "errorEmailAlreadyUsed": "Another user already has this email."
     },
     "update": {
       "success": "User updated.",
@@ -283,6 +299,14 @@
       "button": "Reset my password",
       "expiration": "This reset link is valid for {duration}.",
       "footer": "If you received this message by mistake, please delete it. Your password will not be reset if you do not click on the link above."
+    },
+    "AuthInvitation": {
+      "subject": "Your {platformName} account",
+      "title": "Welcome to {platformName}",
+      "description": "Hello <name></name>, an administrator created a {platformName} account for you. Click the button below to choose your password.",
+      "button": "Choose my password",
+      "expiration": "This link is valid for {duration}. After that, request a new one with \"Forgot password?\" on the sign-in page.",
+      "footer": "If you did not expect this message, you can ignore it."
     },
     "AuthEmailUpdateWarning": {
       "title": "Security Alert: Email Change",

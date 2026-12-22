@@ -25,6 +25,7 @@ import { Route as ServerAuthCallbackIndexRouteImport } from "./routes/server/aut
 import { Route as UserAssociationsAssociationIdIndexRouteImport } from "./routes/user/associations/$associationId/index"
 import { Route as UserAssociationsCreateIndexRouteImport } from "./routes/user/associations/create/index"
 import { Route as UserUsersUserIdIndexRouteImport } from "./routes/user/users/$userId/index"
+import { Route as UserUsersCreateIndexRouteImport } from "./routes/user/users/create/index"
 
 const IndexRoute = IndexRouteImport.update({
   id: "/",
@@ -108,6 +109,11 @@ const UserUsersUserIdIndexRoute = UserUsersUserIdIndexRouteImport.update({
   path: "/users/$userId/",
   getParentRoute: () => UserRouteRoute,
 } as any)
+const UserUsersCreateIndexRoute = UserUsersCreateIndexRouteImport.update({
+  id: "/users/create/",
+  path: "/users/create/",
+  getParentRoute: () => UserRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   "/user/associations/$associationId/": typeof UserAssociationsAssociationIdIndexRoute
   "/user/associations/create/": typeof UserAssociationsCreateIndexRoute
   "/user/users/$userId/": typeof UserUsersUserIdIndexRoute
+  "/user/users/create/": typeof UserUsersCreateIndexRoute
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   "/user/associations/$associationId": typeof UserAssociationsAssociationIdIndexRoute
   "/user/associations/create": typeof UserAssociationsCreateIndexRoute
   "/user/users/$userId": typeof UserUsersUserIdIndexRoute
+  "/user/users/create": typeof UserUsersCreateIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   "/user/associations/$associationId/": typeof UserAssociationsAssociationIdIndexRoute
   "/user/associations/create/": typeof UserAssociationsCreateIndexRoute
   "/user/users/$userId/": typeof UserUsersUserIdIndexRoute
+  "/user/users/create/": typeof UserUsersCreateIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -182,6 +191,7 @@ export interface FileRouteTypes {
     | "/user/associations/$associationId/"
     | "/user/associations/create/"
     | "/user/users/$userId/"
+    | "/user/users/create/"
   fileRoutesByTo: FileRoutesByTo
   to:
     | "/"
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | "/user/associations/$associationId"
     | "/user/associations/create"
     | "/user/users/$userId"
+    | "/user/users/create"
   id:
     | "__root__"
     | "/"
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | "/user/associations/$associationId/"
     | "/user/associations/create/"
     | "/user/users/$userId/"
+    | "/user/users/create/"
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -343,6 +355,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof UserUsersUserIdIndexRouteImport
       parentRoute: typeof UserRouteRoute
     }
+    "/user/users/create/": {
+      id: "/user/users/create/"
+      path: "/users/create"
+      fullPath: "/user/users/create/"
+      preLoaderRoute: typeof UserUsersCreateIndexRouteImport
+      parentRoute: typeof UserRouteRoute
+    }
   }
 }
 
@@ -369,6 +388,7 @@ interface UserRouteRouteChildren {
   UserAssociationsAssociationIdIndexRoute: typeof UserAssociationsAssociationIdIndexRoute
   UserAssociationsCreateIndexRoute: typeof UserAssociationsCreateIndexRoute
   UserUsersUserIdIndexRoute: typeof UserUsersUserIdIndexRoute
+  UserUsersCreateIndexRoute: typeof UserUsersCreateIndexRoute
 }
 
 const UserRouteRouteChildren: UserRouteRouteChildren = {
@@ -379,6 +399,7 @@ const UserRouteRouteChildren: UserRouteRouteChildren = {
     UserAssociationsAssociationIdIndexRoute,
   UserAssociationsCreateIndexRoute: UserAssociationsCreateIndexRoute,
   UserUsersUserIdIndexRoute: UserUsersUserIdIndexRoute,
+  UserUsersCreateIndexRoute: UserUsersCreateIndexRoute,
 }
 
 const UserRouteRouteWithChildren = UserRouteRoute._addFileChildren(

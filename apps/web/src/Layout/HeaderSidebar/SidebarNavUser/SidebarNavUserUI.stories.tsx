@@ -1,3 +1,5 @@
+import type { Theme } from "@repo/models/AuthUser"
+import { THEME_DEFAULT } from "@repo/models/AuthUser"
 import type { Timezone } from "@repo/models/I18n"
 import { getTimezoneLabel, TIMEZONE_DEFAULT, TIMEZONES } from "@repo/models/I18n"
 import { USER_THEO_MOCK } from "@repo/models/mock/AuthUser"
@@ -14,6 +16,8 @@ const defaultProps: SidebarNavUserUIProps = {
   timezoneCurrent: TIMEZONE_DEFAULT,
   timezones: TIMEZONES,
   onTimezoneChange: fn(),
+  theme: THEME_DEFAULT,
+  onThemeChange: fn(),
   onSignOut: fn(),
 }
 
@@ -99,6 +103,26 @@ SidebarNavUser.test(
 
     // Assert - Then
     await expect(args.onI18nLocaleChange).not.toHaveBeenCalled()
+  },
+)
+
+SidebarNavUser.test(
+  "should change the theme from the theme submenu",
+  async ({ canvas, canvasElement, userEvent, args }) => {
+    // Arrange - Given
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await canvas.findByRole("button"))
+    await userEvent.click(await body.findByRole("menuitem", { name: "Thème" }))
+
+    // Act - When
+    await clickDropdownMenuSubItem({
+      userEvent,
+      item: await body.findByRole("menuitemradio", { name: "Sombre" }),
+    })
+
+    // Assert - Then
+    const expected: Theme = "dark"
+    await expect(args.onThemeChange).toHaveBeenCalledWith(expected)
   },
 )
 

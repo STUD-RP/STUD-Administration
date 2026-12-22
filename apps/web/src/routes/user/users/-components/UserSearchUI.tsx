@@ -12,6 +12,7 @@ import type { PaginationInformation, SortDirection } from "@repo/models/Entity"
 import { getCanonicalSet } from "@repo/models/Entity"
 import { getTimezoneLabel, I18N_LOCALE_LABELS } from "@repo/models/I18n"
 import { Link } from "@tanstack/react-router"
+import { Plus } from "lucide-react"
 import { useMemo, useState } from "react"
 import { useTranslations } from "use-intl"
 import { DateDisplay } from "../../../../DataDisplay/DateDisplay/DateDisplay.tsx"
@@ -179,7 +180,7 @@ export const UserSearchUI: React.FC<UserSearchUIProps> = (props) => {
   } = props
   const t = useTranslations()
 
-  const canUpdateRoles = authenticatedUser.role === "superAdministrator"
+  const canManageUsers = authenticatedUser.role === "superAdministrator"
 
   const columns = useMemo((): Array<SearchColumn<UserSearchItem>> => {
     return [
@@ -279,7 +280,7 @@ export const UserSearchUI: React.FC<UserSearchUIProps> = (props) => {
         <SearchTable
           items={items}
           columns={columns}
-          getRowId={canUpdateRoles ? getUserRowId : undefined}
+          getRowId={canManageUsers ? getUserRowId : undefined}
           getRowCanSelect={(user) => {
             return user.id !== authenticatedUser.id
           }}
@@ -297,7 +298,7 @@ export const UserSearchUI: React.FC<UserSearchUIProps> = (props) => {
 
         <SearchActionsContainer>
           <SearchActionGroup>
-            {canUpdateRoles ? (
+            {canManageUsers ? (
               <UserSearchRoleActions isRoleUpdating={isRoleUpdating} onRoleUpdate={onRoleUpdate} />
             ) : (
               <></>
@@ -310,7 +311,20 @@ export const UserSearchUI: React.FC<UserSearchUIProps> = (props) => {
             goToPage={goToPage}
           />
 
-          <SearchActionGroup />
+          <SearchActionGroup>
+            {canManageUsers ? (
+              <Button className="shrink-0 gap-0 px-1.5 sm:gap-2 sm:px-4" asChild>
+                <Link to="/user/users/create">
+                  <Plus size={18} />
+                  <span className="sr-only whitespace-nowrap sm:not-sr-only">
+                    {t("User.create.title")}
+                  </span>
+                </Link>
+              </Button>
+            ) : (
+              <></>
+            )}
+          </SearchActionGroup>
         </SearchActionsContainer>
       </SearchProvider>
     </SearchMainLayout>

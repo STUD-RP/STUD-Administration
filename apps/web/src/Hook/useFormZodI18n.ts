@@ -190,8 +190,18 @@ export const getIsFieldErrorVisible = (field: {
   return getIsFieldMetaErrorVisible(field.state.meta)
 }
 
+export interface FormFieldApi<Value> {
+  name: string
+  state: {
+    value: Value
+    meta: FieldErrorVisibilityMeta & { errors: Array<string | undefined> }
+  }
+  handleChange: (value: Value) => void
+  handleBlur: () => void
+}
+
 export const handleFieldChangeAndLeave = <Value>(
-  field: { handleChange: (value: Value) => void; handleBlur: () => void },
+  field: Pick<FormFieldApi<Value>, "handleChange" | "handleBlur">,
   value: Value,
 ): void => {
   field.handleChange(value)

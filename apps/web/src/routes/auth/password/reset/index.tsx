@@ -1,3 +1,4 @@
+import { getHasErrorCode } from "@repo/api-client"
 import { EntityZod, getDefaultCatchZod } from "@repo/models/Entity"
 import { NAME } from "@repo/utils/configuration"
 import { useMutation } from "@tanstack/react-query"
@@ -15,7 +16,15 @@ const RouteComponent: React.FC<RouteComponentProps> = () => {
   const t = useTranslations()
   const navigate = useNavigate()
 
-  const passwordResetMutation = useMutation(apiClientQuery.auth.password.reset.mutationOptions())
+  const passwordResetMutation = useMutation(
+    apiClientQuery.auth.password.reset.mutationOptions({
+      onError: async (error) => {
+        if (getHasErrorCode(error, "BAD_REQUEST")) {
+          await navigate({ to: "/auth/password/forgot" })
+        }
+      },
+    }),
+  )
   const { handleAsync } = useAsyncHandler()
 
   return (
@@ -24,6 +33,12 @@ const RouteComponent: React.FC<RouteComponentProps> = () => {
       onSubmit={async (values) => {
         await handleAsync({
           success: t("User.passwordReset.success"),
+          error: (error) => {
+            if (getHasErrorCode(error, "BAD_REQUEST")) {
+              return t("User.passwordReset.errorInvalidToken")
+            }
+            return undefined
+          },
           handle: async () => {
             const { email } = await passwordResetMutation.mutateAsync({ body: values })
             await navigate({ to: "/auth/sign-in", search: { callback: null, email } })

@@ -149,7 +149,7 @@ A component moves up when a second feature area uses it, moves down when one is 
 
 `classNames(...)` for every conditional or merged class list.
 
-Colors come from design tokens only, declared in `apps/web/src/styles.css`.
+Colors come from design tokens only, declared in `apps/web/src/styles.css`. A token that has a different value in the dark theme overrides it in the dark block of the same file, so components never choose a color per theme.
 
 ### i18n
 
@@ -163,7 +163,7 @@ A price is integer cents next to its currency (`Price` of `@repo/models/I18n`), 
 
 ### Data Fetching
 
-`apiClientQuery` for oRPC + React Query. `createServerFn` for server-only logic (auth/i18n preferences cookies).
+`apiClientQuery` for oRPC + React Query. `createServerFn` for server-only logic (auth/i18n/theme preferences cookies).
 
 The web app forwards every `/api/**` request to `apps/api`. Its own server endpoints live under `/server/`.
 
@@ -312,7 +312,7 @@ it('should return "UNAUTHORIZED" when no authorization header', async () => {
 
 ## Accounts
 
-Nobody signs up on their own. An administrator creates the accounts (not built yet), and the seed (`bun run database:seed`) creates the accounts of the team.
+Nobody signs up on their own. A super administrator creates the users, who choose their first password from the link of their invitation email. The seed (`bun run database:seed`) creates the accounts of the team.
 
 ## Not yet in place
 

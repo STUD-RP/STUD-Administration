@@ -26,6 +26,11 @@ import {
 } from "../i18n/i18n.ts"
 import { getI18nMessagesURL, importI18nMessages } from "../i18n/i18nMessagesImport.ts"
 import { TimezoneAutoDetect } from "../i18n/TimezoneAutoDetect.tsx"
+import {
+  getThemeServer,
+  THEME_QUERY_KEY,
+  useThemeCurrent,
+} from "../Layout/Theme/theme.functions.ts"
 import type { NavigationItemKey } from "../Layout/HeaderSidebar/useNavigation.tsx"
 import stylesCss from "../styles.css?url"
 
@@ -35,9 +40,10 @@ const RootDocument = (props: RootDocumentProps): React.ReactNode => {
 
   const context = Route.useRouteContext()
   const i18n = context.i18n ?? I18N_STATE_FALLBACK
+  const theme = useThemeCurrent()
 
   return (
-    <html lang={i18n.locale} spellCheck={false}>
+    <html lang={i18n.locale} data-theme={theme} spellCheck={false}>
       <head>
         <HeadContent />
       </head>
@@ -93,21 +99,32 @@ const LAYOUT_ROUTE_IDS = [rootRouteId, "/auth", "/user"] as const
 export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context }) => {
     const auth = await context.queryClient.query({ ...getAuthQueryOptions, staleTime: "static" })
-    const i18n = await context.queryClient.query(
-      queryOptions({
-        staleTime: "static",
-        queryKey: I18N_QUERY_KEY,
-        queryFn: async () => {
-          return await getI18nServer({
-            data: {
-              i18nLocale: auth?.user.i18nLocale,
-              timezone: auth?.user.timezone,
-              timezoneAutoDetected: auth?.user.timezoneAutoDetected,
-            },
-          })
-        },
-      }),
-    )
+    const [i18n] = await Promise.all([
+      context.queryClient.query(
+        queryOptions({
+          staleTime: "static",
+          queryKey: I18N_QUERY_KEY,
+          queryFn: async () => {
+            return await getI18nServer({
+              data: {
+                i18nLocale: auth?.user.i18nLocale,
+                timezone: auth?.user.timezone,
+                timezoneAutoDetected: auth?.user.timezoneAutoDetected,
+              },
+            })
+          },
+        }),
+      ),
+      context.queryClient.query(
+        queryOptions({
+          staleTime: "static",
+          queryKey: THEME_QUERY_KEY,
+          queryFn: async () => {
+            return await getThemeServer({ data: { theme: auth?.user.theme } })
+          },
+        }),
+      ),
+    ])
     await loadI18nMessages(i18n.locale, importI18nMessages)
     return { auth, i18n }
   },
