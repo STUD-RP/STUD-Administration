@@ -93,6 +93,16 @@ The accounts live in Keycloak, which asks each administrator to set up a one-tim
 
 `bun run database:seed` creates 12 Associations, 253 Users and 120 Tickets, to fill the lists, with the Payments and the Accounting Entries of 9 Associations since September 2025. CNAMUS and ADECAWEB are the Associations of the demo accounts. The seeded Users have no account in Keycloak, so nobody signs in as one of them, and saving their Associations fails.
 
+#### Try the application by hand
+
+Once Keycloak and the application run, and the database is seeded:
+
+1. **Super Administrator**: open <http://localhost:5176> and sign in as `admin-studrp@studrp.example`. Keycloak shows a QR code. Scan it with an authenticator app (e.g: FreeOTP), then enter the code it gives. The Associations, Users, Commissions, Tickets and history of every Association are there.
+2. **Invitation**: from the list of Users, create a User with an email of your choice, as an administrator of CNAMUS. The invitation arrives at <http://localhost:8025>. Open its link in a private window to choose a password, then sign in.
+3. **Association Administrator**: in another private window, sign in as `bureau-cnamus@studrp.example`, with its own QR code. Only CNAMUS is there. Open a Ticket, then answer it as the Super Administrator.
+4. **Refused account**: in another private window, sign in as `etudiant-cnamus@studrp.example`. The application refuses the account, and no QR code is asked.
+5. **Gateway**: run the commands of the next section.
+
 #### Call the API as the gateway
 
 `bun run dev` does not start the gateway. These commands call the `/v1` routes in its place, with the secrets of `apps/api/.env.example`:
