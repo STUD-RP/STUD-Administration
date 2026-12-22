@@ -10,6 +10,8 @@ const BROWSERS_WITH_ICON = [
   "Mobile Chrome",
   "Edge",
   "Opera",
+  "Brave",
+  "Samsung Internet",
 ]
 
 const meta = preview.meta({
@@ -17,6 +19,12 @@ const meta = preview.meta({
   component: WebBrowserDisplay,
 })
 export default meta
+
+export const Brave = meta.story({
+  args: {
+    browser: "Brave",
+  },
+})
 
 export const Chrome = meta.story({
   args: {
@@ -56,6 +64,12 @@ export const Opera = meta.story({
 export const Safari = meta.story({
   args: {
     browser: "Safari",
+  },
+})
+
+export const SamsungInternet = meta.story({
+  args: {
+    browser: "Samsung Internet",
   },
 })
 

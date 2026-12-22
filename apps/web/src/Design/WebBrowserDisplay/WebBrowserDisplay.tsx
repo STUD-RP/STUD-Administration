@@ -1,12 +1,21 @@
 import { classNames } from "../../configuration.ts"
 import { TooltipHelper } from "../Tooltip/Tooltip.tsx"
+import { BraveIcon } from "./BraveIcon.tsx"
 import { ChromeIcon } from "./ChromeIcon.tsx"
 import { EdgeIcon } from "./EdgeIcon.tsx"
 import { FirefoxIcon } from "./FirefoxIcon.tsx"
 import { OperaIcon } from "./OperaIcon.tsx"
 import { SafariIcon } from "./SafariIcon.tsx"
+import { SamsungInternetIcon } from "./SamsungInternetIcon.tsx"
 
-type WebBrowserKnown = "Chrome" | "Firefox" | "Safari" | "Edge" | "Opera"
+type WebBrowserKnown =
+  | "Brave"
+  | "Chrome"
+  | "Edge"
+  | "Firefox"
+  | "Opera"
+  | "Safari"
+  | "Samsung Internet"
 
 export interface WebBrowserDisplayProps {
   browser?: string
@@ -30,6 +39,10 @@ export const WebBrowserDisplay: React.FC<WebBrowserDisplayProps> = (props) => {
       icon: React.ReactNode
     }
   > = {
+    Brave: {
+      matchers: ["brave"],
+      icon: <BraveIcon width={size} height={size} />,
+    },
     Chrome: {
       matchers: ["chrome", "chromium", "chrome headless", "chrome webview", "mobile chrome"],
       icon: <ChromeIcon width={size} height={size} />,
@@ -57,6 +70,10 @@ export const WebBrowserDisplay: React.FC<WebBrowserDisplayProps> = (props) => {
     Safari: {
       matchers: ["safari", "mobile safari"],
       icon: <SafariIcon width={size} height={size} />,
+    },
+    "Samsung Internet": {
+      matchers: ["samsung internet"],
+      icon: <SamsungInternetIcon width={size} height={size} />,
     },
   }
 

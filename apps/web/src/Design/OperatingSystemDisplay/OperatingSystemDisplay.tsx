@@ -1,11 +1,12 @@
 import { classNames } from "../../configuration.ts"
 import { TooltipHelper } from "../Tooltip/Tooltip.tsx"
 import { AndroidIcon } from "./AndroidIcon.tsx"
-import { AppleIcon } from "./AppleIcon.tsx"
+import { IOSIcon } from "./IOSIcon.tsx"
 import { LinuxIcon } from "./LinuxIcon.tsx"
+import { MacOSIcon } from "./MacOSIcon.tsx"
 import { MicrosoftIcon } from "./MicrosoftIcon.tsx"
 
-type OperatingSystemNameKnown = "Apple" | "Linux" | "Microsoft" | "Android"
+type OperatingSystemNameKnown = "Android" | "iOS" | "Linux" | "macOS" | "Microsoft"
 
 export interface OperatingSystemDisplayProps {
   os?: string
@@ -35,9 +36,9 @@ export const OperatingSystemDisplay: React.FC<OperatingSystemDisplayProps> = (
       matchers: ["android"],
       icon: <AndroidIcon width={size} height={size} />,
     },
-    Apple: {
-      matchers: ["macos", "ios"],
-      icon: <AppleIcon width={size} height={size} />,
+    iOS: {
+      matchers: ["ios"],
+      icon: <IOSIcon width={size} height={size} />,
     },
     Linux: {
       matchers: [
@@ -54,6 +55,10 @@ export const OperatingSystemDisplay: React.FC<OperatingSystemDisplayProps> = (
         "arch",
       ],
       icon: <LinuxIcon width={size} height={size} />,
+    },
+    macOS: {
+      matchers: ["macos"],
+      icon: <MacOSIcon width={size} height={size} />,
     },
     Microsoft: {
       matchers: ["windows", "windows phone", "windows mobile"],

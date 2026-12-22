@@ -27,15 +27,21 @@ Android.test("should write the name of the operating system", async ({ canvas })
   await expect(output).toBeVisible()
 })
 
-export const Apple = meta.story({
+export const IOS = meta.story({
   args: {
-    os: "macOS",
+    os: "iOS",
   },
 })
 
 export const Linux = meta.story({
   args: {
     os: "Linux",
+  },
+})
+
+export const MacOS = meta.story({
+  args: {
+    os: "macOS",
   },
 })
 
