@@ -6,7 +6,6 @@
 
 - [Bun](https://bun.com/) v1.5.0
 - [Docker](https://www.docker.com/)
-- The [`keycloak-auth`](https://github.com/STUD-RP/keycloak-auth) repository, started as its README explains: every sign-in goes through its Keycloak
 
 ### Installation
 
@@ -27,6 +26,24 @@ bun install --frozen-lockfile
 
 # Install the Chromium browser (and its system dependencies) of Playwright, used by the `apps/web` tests
 bunx playwright install --with-deps chromium
+```
+
+### Start Keycloak
+
+Every sign-in goes through the Keycloak of the [`keycloak-auth`](https://github.com/STUD-RP/keycloak-auth) repository. It needs no configuration in development, and creates the [demo accounts](#demo-accounts).
+
+```sh
+# Clone the repository, next to this one (it is private, so this needs an SSH key on your GitHub account)
+git clone git@github.com:STUD-RP/keycloak-auth.git ../keycloak-auth
+
+# Start Keycloak, and wait until it is ready
+docker compose --file ../keycloak-auth/compose.yaml up --detach --build --wait
+```
+
+To start again from the original demo accounts (e.g: to set up a one-time password again), delete its database, then start it again:
+
+```sh
+docker compose --file ../keycloak-auth/compose.yaml down --volumes
 ```
 
 ### Start the application
@@ -56,7 +73,10 @@ docker compose --file compose.dev.yaml down --volumes
 - [PostgreSQL](https://www.postgresql.org/) database (and job queue), port: `5434`
 - [AdminNeo](https://www.adminneo.org/): <http://localhost:4081>
 
-Keycloak runs from its own repository: <http://localhost:8081/auth>. It sends the invitations to its own Mailpit: <http://localhost:8025>.
+From the `keycloak-auth` repository:
+
+- Keycloak: <http://localhost:8081/auth> (administration console at <http://localhost:8081/auth/admin>, account `admin` / `admin`)
+- Mailpit, which receives the invitations: <http://localhost:8025>
 
 Keycloak only accepts the web app at <http://localhost:5176>, so changing `PORT` in `apps/web/.env` breaks the sign-in.
 
