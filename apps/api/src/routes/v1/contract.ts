@@ -8,6 +8,7 @@ import { getBankSettingsContract } from "./getBankSettings/getBankSettings.contr
 import { putBankSettingsContract } from "./putBankSettings/putBankSettings.contract.ts"
 import { getBankSettingsForMoneyContract } from "./getBankSettingsForMoney/getBankSettingsForMoney.contract.ts"
 import { getCommissionSummaryContract } from "./getCommissionSummary/getCommissionSummary.contract.ts"
+import { getAccountingSummaryContract } from "./getAccountingSummary/getAccountingSummary.contract.ts"
 import { receiveAdminEventContract } from "./receiveAdminEvent/receiveAdminEvent.contract.ts"
 
 /**
@@ -26,5 +27,6 @@ export const v1Contract = {
   putBankSettings: putBankSettingsContract,
   getBankSettingsForMoney: getBankSettingsForMoneyContract,
   getCommissionSummary: getCommissionSummaryContract,
+  getAccountingSummary: getAccountingSummaryContract,
   receiveAdminEvent: receiveAdminEventContract,
 }

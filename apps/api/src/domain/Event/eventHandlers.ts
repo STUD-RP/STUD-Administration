@@ -1,6 +1,7 @@
 import type { EventReceivedOfType, EventReceivedType } from "@repo/models/Event"
 import type { Transaction } from "kysely"
 import type { Database } from "../../tools/database/types.ts"
+import { handleAccountingEntryCreated } from "../AccountingEntry/handleAccountingEntryCreated.ts"
 import { handlePaymentRefunded } from "../Payment/handlePaymentRefunded.ts"
 import { handlePaymentSucceeded } from "../Payment/handlePaymentSucceeded.ts"
 
@@ -17,6 +18,7 @@ export const EVENT_HANDLERS: {
 } = {
   "payment.succeeded": handlePaymentSucceeded,
   "payment.refunded": handlePaymentRefunded,
+  "accounting.entry.created": handleAccountingEntryCreated,
 }
 
 export const handleEvent = async <Type extends EventReceivedType>(

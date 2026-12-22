@@ -1,9 +1,10 @@
+import { AccountingJournalV1Zod } from "./AccountingEntryV1.ts"
 import type { Association } from "./Association.ts"
 import type { AssociationSettingsV1, AssociationStatusV1 } from "./AssociationV1.ts"
 import { CentsV1Zod, getAssociationSettingsV1, STATUS_V1_BY_STATUS } from "./AssociationV1.ts"
 import { AssociationZod } from "./Association.ts"
 import type { Entity } from "./Entity.ts"
-import { BooleanZod, EntityZod } from "./Entity.ts"
+import { BooleanZod, CalendarDayZod, EntityZod } from "./Entity.ts"
 import * as z from "zod"
 
 /**
@@ -54,6 +55,18 @@ export const PaymentEventDataZodObject = z.object({
 })
 export type PaymentEventData = z.infer<typeof PaymentEventDataZodObject>
 
+/**
+ * What this service reads of an accounting entry. The rest, such as the accounts that name a student, is dropped before the event is saved.
+ */
+export const AccountingEntryEventDataZodObject = z.object({
+  entryId: EntityZod.id,
+  journal: AccountingJournalV1Zod,
+  date: CalendarDayZod,
+  totalDebitCents: CentsV1Zod.optional(),
+  lines: z.array(z.object({ debitCents: CentsV1Zod })),
+})
+export type AccountingEntryEventData = z.infer<typeof AccountingEntryEventDataZodObject>
+
 const EventReceivedEnvelopeZod = {
   /** The same at each delivery, as the gateway may deliver an event several times. */
   id: EntityZod.id,
@@ -79,12 +92,12 @@ export const EventReceivedZodObject = z.discriminatedUnion("type", [
   }),
   z.object({
     ...EventReceivedEnvelopeZod,
-    type: z.literal([
-      "student.anonymized",
-      "sale.recorded",
-      "sale.cancelled",
-      "accounting.entry.created",
-    ]),
+    type: z.literal("accounting.entry.created"),
+    data: AccountingEntryEventDataZodObject,
+  }),
+  z.object({
+    ...EventReceivedEnvelopeZod,
+    type: z.literal(["student.anonymized", "sale.recorded", "sale.cancelled"]),
     data: z.record(z.string(), z.unknown()),
   }),
 ])

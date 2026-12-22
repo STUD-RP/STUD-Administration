@@ -8,6 +8,7 @@ import { getBankSettingsRouter } from "./getBankSettings/getBankSettings.router.
 import { putBankSettingsRouter } from "./putBankSettings/putBankSettings.router.ts"
 import { getBankSettingsForMoneyRouter } from "./getBankSettingsForMoney/getBankSettingsForMoney.router.ts"
 import { getCommissionSummaryRouter } from "./getCommissionSummary/getCommissionSummary.router.ts"
+import { getAccountingSummaryRouter } from "./getAccountingSummary/getAccountingSummary.router.ts"
 import { receiveAdminEventRouter } from "./receiveAdminEvent/receiveAdminEvent.router.ts"
 
 export const v1Router = {
@@ -21,5 +22,6 @@ export const v1Router = {
   putBankSettings: putBankSettingsRouter,
   getBankSettingsForMoney: getBankSettingsForMoneyRouter,
   getCommissionSummary: getCommissionSummaryRouter,
+  getAccountingSummary: getAccountingSummaryRouter,
   receiveAdminEvent: receiveAdminEventRouter,
 }

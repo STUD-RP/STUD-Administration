@@ -1,6 +1,7 @@
 import { associationCreateRouter } from "./association.create/association.create.router.ts"
 import { associationGetRouter } from "./association.get/association.get.router.ts"
 import { associationGetBankSettingsRouter } from "./association.getBankSettings/association.getBankSettings.router.ts"
+import { associationGetAccountingSummaryRouter } from "./association.getAccountingSummary/association.getAccountingSummary.router.ts"
 import { associationGetCommissionSummaryRouter } from "./association.getCommissionSummary/association.getCommissionSummary.router.ts"
 import { associationSearchRouter } from "./association.search/association.search.router.ts"
 import { associationUpdateRouter } from "./association.update/association.update.router.ts"
@@ -16,4 +17,5 @@ export const associationRouter = {
   getBankSettings: associationGetBankSettingsRouter,
   updateBankSettings: associationUpdateBankSettingsRouter,
   getCommissionSummary: associationGetCommissionSummaryRouter,
+  getAccountingSummary: associationGetAccountingSummaryRouter,
 }

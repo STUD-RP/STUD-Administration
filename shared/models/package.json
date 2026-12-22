@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./AccountingEntry": "./src/AccountingEntry.ts",
+    "./AccountingEntryV1": "./src/AccountingEntryV1.ts",
     "./Association": "./src/Association.ts",
     "./AssociationV1": "./src/AssociationV1.ts",
     "./AuthUser": "./src/AuthUser.ts",

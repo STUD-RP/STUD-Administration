@@ -36,13 +36,24 @@ const PAYMENT_DATA = {
   split: { commissionRate: 0.045, associationAmountCents: 1051, platformAmountCents: 49 },
   studentId: "3f1c2a8e-7b6d-4e15-9c4a-1d2e3f4a5b6c",
 } as const
+const ACCOUNTING_ENTRY_DATA = {
+  entryId: "4e5f6a7b-8c9d-4e0f-9a1b-2c3d4e5f6a7b",
+  journal: "VENTE",
+  date: "2026-11-10",
+  sourceEventId: null,
+  totalDebitCents: 50,
+  lines: [
+    { account: "411-CNAMUS-0042", debitCents: 50, creditCents: 0 },
+    { account: "706", debitCents: 0, creditCents: 50 },
+  ],
+} as const
 const DATA_BY_TYPE: Record<EventReceivedType, Record<string, unknown>> = {
   "student.anonymized": { studentId: PAYMENT_DATA.studentId },
   "sale.recorded": EVENT_SALE_RECORDED.data,
   "sale.cancelled": EVENT_SALE_RECORDED.data,
   "payment.succeeded": PAYMENT_DATA,
   "payment.refunded": { ...PAYMENT_DATA, status: "REFUNDED" },
-  "accounting.entry.created": EVENT_SALE_RECORDED.data,
+  "accounting.entry.created": ACCOUNTING_ENTRY_DATA,
 }
 
 describe("receiveAdminEvent", () => {
@@ -84,6 +95,7 @@ describe("receiveAdminEvent", () => {
   for (const [type, personalData] of [
     ["payment.succeeded", PAYMENT_DATA.studentId],
     ["payment.refunded", PAYMENT_DATA.studentId],
+    ["accounting.entry.created", ACCOUNTING_ENTRY_DATA.lines[0].account],
   ] as const) {
     it(`should never save which student an event "${type}" is about`, async () => {
       // Arrange - Given
@@ -253,6 +265,14 @@ describe("receiveAdminEvent", () => {
         ...EVENT_SALE_RECORDED,
         type: "payment.refunded",
         data: { ...PAYMENT_DATA, amountCents: -1 },
+      },
+    ],
+    [
+      "an accounting entry of an unknown journal",
+      {
+        ...EVENT_SALE_RECORDED,
+        type: "accounting.entry.created",
+        data: { ...ACCOUNTING_ENTRY_DATA, journal: "BANQUE" },
       },
     ],
   ] as const) {
