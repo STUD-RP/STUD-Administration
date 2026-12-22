@@ -169,6 +169,76 @@ describe("auth.email.verify", () => {
     assert.deepEqual(output, expected)
   })
 
+  it("should refuse to verify bob's pending email once alice owns it, keeping the emails of both", async () => {
+    // Arrange - Given
+    const pendingEmail = "taken-in-the-meantime@example.com"
+    const bob = await createAuthTest()
+    await call(
+      apiRouter.auth.email.update,
+      { body: { email: pendingEmail }, headers: { authorization: bob.authorization } },
+      { context: getTestContext({ authorization: bob.authorization }) },
+    )
+    const input: ApiInputs["auth"]["email"]["verify"] = {
+      query: { token: await getUserEmailPendingToken(bob.userId) },
+    }
+    const alice = await createAuthTest({ email: pendingEmail })
+
+    // Act - When
+    const output = call(apiRouter.auth.email.verify, input, { context: getTestContext() })
+
+    // Assert - Then
+    const expected = new ORPCError("BAD_REQUEST", {
+      message: "The email verification token is invalid.",
+    })
+    await assert.rejects(output, expected)
+    const [bobAuth, aliceAuth] = await Promise.all(
+      [bob, alice].map(async ({ authorization }) => {
+        return await call(
+          apiRouter.auth.get,
+          { headers: { authorization } },
+          { context: getTestContext({ authorization }) },
+        )
+      }),
+    )
+    const emailsOutput = {
+      bobEmail: bobAuth?.user.email,
+      bobEmailPending: bobAuth?.user.emailPending,
+      aliceEmail: aliceAuth?.user.email,
+    }
+    const emailsExpected = {
+      bobEmail: bob.email,
+      bobEmailPending: pendingEmail,
+      aliceEmail: pendingEmail,
+    }
+    assert.deepEqual(emailsOutput, emailsExpected)
+  })
+
+  it("should verify a pending email equal to the current email", async () => {
+    // Arrange - Given
+    const alice = await createAuthTest()
+    await call(
+      apiRouter.auth.email.update,
+      { body: { email: alice.email }, headers: { authorization: alice.authorization } },
+      { context: getTestContext({ authorization: alice.authorization }) },
+    )
+    const input: ApiInputs["auth"]["email"]["verify"] = {
+      query: { token: await getUserEmailPendingToken(alice.userId) },
+    }
+
+    // Act - When
+    await call(apiRouter.auth.email.verify, input, { context: getTestContext() })
+
+    // Assert - Then
+    const auth = await call(
+      apiRouter.auth.get,
+      { headers: { authorization: alice.authorization } },
+      { context: getTestContext({ authorization: alice.authorization }) },
+    )
+    const output = { email: auth.user.email, emailPending: auth.user.emailPending }
+    const expected = { email: alice.email, emailPending: null }
+    assert.deepEqual(output, expected)
+  })
+
   it('should return "BAD_REQUEST" when the token is expired', async () => {
     // Arrange - Given
     const alice = await createAuthTest()

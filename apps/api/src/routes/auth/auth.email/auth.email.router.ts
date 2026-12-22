@@ -150,6 +150,17 @@ export const authEmailRouter = {
       .where("User.emailPendingToken", "=", token)
       .where("User.emailPending", "=", email)
       .where("User.emailPendingTokenExpirationDate", ">", now)
+      .where((expression) => {
+        return expression.not(
+          expression.exists(
+            expression
+              .selectFrom("User as EmailHolder")
+              .select("EmailHolder.id")
+              .where("EmailHolder.email", "=", email)
+              .where("EmailHolder.id", "!=", user.id),
+          ),
+        )
+      })
       .returning("User.id")
       .executeTakeFirst()
     if (verifiedUser == null) {
