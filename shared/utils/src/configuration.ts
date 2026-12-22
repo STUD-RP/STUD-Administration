@@ -23,7 +23,7 @@ export const WEB_URL: string =
   runtimeConfiguration.WEB_URL ??
   process.env["VITE_WEB_URL"] ??
   import.meta.env.VITE_WEB_URL ??
-  "http://localhost:4000"
+  "http://localhost:5176"
 export const API_PATH_PREFIX = "/api"
 export const API_URL = `${WEB_URL}${API_PATH_PREFIX}`
 

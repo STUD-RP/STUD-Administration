@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react"
 import { nitro } from "nitro/vite"
 import { defineConfig } from "vite"
 
-const PORT = Math.trunc(Number(process.env.PORT ?? "4000"))
+const PORT = Math.trunc(Number(process.env.PORT ?? "5176"))
 const HOST = process.env.HOST ?? "0.0.0.0"
 
 export default defineConfig({

@@ -3,7 +3,7 @@ import { IS_PRODUCTION } from "@repo/utils/configuration"
 export const PORT = Math.trunc(Number(process.env["PORT"] ?? "4500"))
 export const HOST = process.env["HOST"] ?? "0.0.0.0"
 
-export const WEB_INTERNAL_URL = process.env["WEB_INTERNAL_URL"] ?? "http://localhost:4000"
+export const WEB_INTERNAL_URL = process.env["WEB_INTERNAL_URL"] ?? "http://localhost:5176"
 
 export const AUTH_SECRET = process.env["AUTH_SECRET"] ?? "secret"
 
