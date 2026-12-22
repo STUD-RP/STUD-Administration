@@ -6,7 +6,7 @@ import { getIsApiKeyValid } from "@repo/utils/crypto"
 import { createFileRoute } from "@tanstack/react-router"
 import { EMAILS } from "../../../Email/_emails.ts"
 
-export const Route = createFileRoute("/api/email/")({
+export const Route = createFileRoute("/server/email/")({
   server: {
     handlers: {
       POST: async ({ request }) => {
