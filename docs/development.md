@@ -35,15 +35,18 @@ bunx playwright install --with-deps chromium
 # Start the development Docker services (e.g: Database)
 docker compose --file compose.dev.yaml up --detach
 
-# Delete the volumes (e.g: to reset the database)
-docker compose --file compose.dev.yaml down --volumes
-
 # Database migrations and seeding
 bun run database:migrate
 bun run database:seed
 
 # Development Web app and API server
 bun run dev
+```
+
+To start again from an empty database, delete it, then run the commands above again:
+
+```sh
+docker compose --file compose.dev.yaml down --volumes
 ```
 
 #### Services (with default `.env.example`)
@@ -69,6 +72,30 @@ The accounts live in Keycloak, which asks each administrator to set up a one-tim
 | `etudiant-cnamus@studrp.example` | A student, whom the application refuses  |
 
 `bun run database:seed` creates 12 Associations, 253 Users and 120 Tickets, to fill the lists, with the Payments and the Accounting Entries of 9 Associations since September 2025. CNAMUS and ADECAWEB are the Associations of the demo accounts. The seeded Users have no account in Keycloak, so nobody signs in as one of them, and saving their Associations fails.
+
+#### Call the API as the gateway
+
+`bun run dev` does not start the gateway. These commands call the `/v1` routes in its place, with the secrets of `apps/api/.env.example`:
+
+```sh
+curl "http://localhost:4500/v1/associations/cnamus/accounting-summary" \
+  --header "X-Gateway-Secret: secret" \
+  --header "X-User-Id: 00000000-0000-4000-8000-000000000001" \
+  --header "X-User-Roles: STUDRP_ADMIN"
+```
+
+An event is signed with `ADMIN_WEBHOOK_SECRET`. This payment of 11 € appears in the commissions of CNAMUS, and sending it again answers `"duplicate":true`:
+
+```sh
+EVENT='{"id":"01a29ddb-0000-7000-8000-000000000001","type":"payment.succeeded","version":1,"source":"money","association":"cnamus","occurredAt":"2026-12-22T12:00:00.000Z","data":{"paymentId":"01a29ddb-0000-7000-8000-000000000002","amountCents":1100,"split":{"platformAmountCents":50}}}'
+SIGNATURE=$(printf '%s' "$EVENT" | openssl dgst -sha256 -hmac "secret" -r | cut -d ' ' -f 1)
+curl "http://localhost:4500/v1/webhooks/events" \
+  --header "Content-Type: application/json" \
+  --header "X-StudRP-Signature: sha256=$SIGNATURE" \
+  --data "$EVENT"
+```
+
+Without a gateway, the API logs an error each time it publishes an event, then tries again later. The rest of the application works.
 
 ### Database
 
