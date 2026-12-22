@@ -8,6 +8,7 @@ import {
   PaginationInformationZod,
   PaginationInputZod,
   SearchQueryZod,
+  TextZod,
   WebURLZod,
   getDefaultCatchZod,
   getFilterArrayZod,
@@ -160,9 +161,9 @@ export const ASSOCIATION_ADDRESS_ZIP_CODE_MAX_LENGTH = 20
 export const ASSOCIATION_ADDRESS_CITY_MAX_LENGTH = 100
 
 export const AssociationAddressZod = {
-  street: z.string().trim().min(1).max(ASSOCIATION_ADDRESS_STREET_MAX_LENGTH),
-  zipCode: z.string().trim().min(1).max(ASSOCIATION_ADDRESS_ZIP_CODE_MAX_LENGTH),
-  city: z.string().trim().min(1).max(ASSOCIATION_ADDRESS_CITY_MAX_LENGTH),
+  street: TextZod.min(1).max(ASSOCIATION_ADDRESS_STREET_MAX_LENGTH),
+  zipCode: TextZod.min(1).max(ASSOCIATION_ADDRESS_ZIP_CODE_MAX_LENGTH),
+  city: TextZod.min(1).max(ASSOCIATION_ADDRESS_CITY_MAX_LENGTH),
   countryISO: CountryISOZod,
 }
 export const AssociationAddressZodObject = z.object(AssociationAddressZod)
@@ -186,7 +187,7 @@ export const AssociationZod = {
   /** Identifies the association in every other service, so it never changes once chosen. */
   slug: z.string().trim().min(1).max(ASSOCIATION_SLUG_MAX_LENGTH).refine(getIsSlug),
   status: AssociationStatusZod,
-  name: z.string().trim().min(ASSOCIATION_NAME_MIN_LENGTH).max(ASSOCIATION_NAME_MAX_LENGTH),
+  name: TextZod.min(ASSOCIATION_NAME_MIN_LENGTH).max(ASSOCIATION_NAME_MAX_LENGTH),
   siret: SIRETZod.nullable(),
   address: AssociationAddressZodObject.nullable(),
   logoUrl: WebURLZod.nullable(),
@@ -255,12 +256,7 @@ export const ASSOCIATION_BANK_ACCOUNT_HOLDER_NAME_MAX_LENGTH = 100
  * Where the STUD'RP MONEY team pays the share of each transaction that belongs to the association.
  */
 export const AssociationBankAccountZod = {
-  holderName: z
-    .string()
-    .trim()
-    .min(1)
-    .max(ASSOCIATION_BANK_ACCOUNT_HOLDER_NAME_MAX_LENGTH)
-    .nullable(),
+  holderName: TextZod.min(1).max(ASSOCIATION_BANK_ACCOUNT_HOLDER_NAME_MAX_LENGTH).nullable(),
   iban: IBANZod,
   bic: BICZod.nullable(),
 }
@@ -274,7 +270,7 @@ export const ASSOCIATION_SUMUP_ACCOUNT_API_KEY_MAX_LENGTH = 500
  * Where the card payments of the association are collected. An account always has an API key, which no route ever returns.
  */
 export const AssociationSumupAccountZod = {
-  merchantCode: z.string().trim().min(1).max(ASSOCIATION_SUMUP_ACCOUNT_MERCHANT_CODE_MAX_LENGTH),
+  merchantCode: TextZod.min(1).max(ASSOCIATION_SUMUP_ACCOUNT_MERCHANT_CODE_MAX_LENGTH),
 }
 export const AssociationSumupAccountZodObject = z.object(AssociationSumupAccountZod)
 export type AssociationSumupAccount = z.infer<typeof AssociationSumupAccountZodObject>

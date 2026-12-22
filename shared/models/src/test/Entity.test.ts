@@ -12,6 +12,7 @@ import {
   PaginationInformationZod,
   PaginationInputZod,
   SearchQueryZod,
+  TextZod,
   WEB_URL_MAX_LENGTH,
   WebURLZod,
   calculatePaginationOffset,
@@ -24,6 +25,25 @@ import {
 } from "../Entity.ts"
 
 describe("Entity", () => {
+  describe("TextZod", () => {
+    for (const [description, input, expected] of [
+      ["an ordinary text", "CNAMUS", true],
+      ["a text on several lines", "CNAMUS\nStrasbourg", true],
+      ["a text with a NUL character", "CNAMUS\0", false],
+    ] as const) {
+      it(`should ${expected ? "accept" : "refuse"} ${description}`, () => {
+        // Arrange - Given
+        const schema = TextZod
+
+        // Act - When
+        const output = schema.safeParse(input).success
+
+        // Assert - Then
+        assert.strictEqual(output, expected)
+      })
+    }
+  })
+
   describe("BooleanZod", () => {
     it.each([
       [true, true],

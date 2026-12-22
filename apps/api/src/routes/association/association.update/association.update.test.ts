@@ -631,4 +631,23 @@ describe("association.update", () => {
       assert.deepEqual(output, expected)
     })
   }
+
+  it('should return "BAD_REQUEST" for a name with a NUL character', async () => {
+    // Arrange - Given
+    const cnamus = await createAssociationTest("CNAMUS")
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const input: ApiInputs["association"]["update"] = {
+      params: { id: cnamus.id },
+      body: { ...ASSOCIATION_EDITABLE_TEST, name: "CNAMUS\0" },
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    const output = call(apiRouter.association.update, input, { context })
+
+    // Assert - Then
+    const expected = { code: "BAD_REQUEST" }
+    await assert.rejects(output, expected)
+  })
 })

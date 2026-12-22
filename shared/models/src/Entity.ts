@@ -31,10 +31,20 @@ export const StringEmptyToNullZod = z.codec(z.literal(""), z.null(), {
   },
 })
 
+/**
+ * A text without the NUL character, that the database refuses.
+ */
+export const TextZod = z
+  .string()
+  .trim()
+  .refine((value) => {
+    return !value.includes("\0")
+  }, "Must not contain a NUL character.")
+
 export const BooleanZod = z.union([z.boolean(), z.stringbool()])
 
 export const SearchQueryZod = z
-  .union([StringEmptyToNullZod, z.coerce.string<string>().trim().min(1)])
+  .union([StringEmptyToNullZod, z.coerce.string<string>().pipe(TextZod.min(1))])
   .nullish()
 export type SearchQuery = z.infer<typeof SearchQueryZod>
 

@@ -16,6 +16,7 @@ import {
   PaginationInformationZod,
   PaginationInputZod,
   SearchQueryZod,
+  TextZod,
   getCalendarDayFilterZod,
   getDefaultCatchZod,
   getFilterArrayZod,
@@ -144,7 +145,7 @@ const { sortBy: LogDataSortByZod, sortDirection: LogDataSortDirectionZod } = get
 export const LogDataSearchFiltersZod = {
   table: getFilterArrayZod(LogDataTableZod),
   action: getFilterArrayZod(LogActionZod),
-  field: getFilterArrayZod(z.string()),
+  field: getFilterArrayZod(TextZod),
   modifiedBy: getFilterArrayZod(UserZod.id),
 }
 export const LogDataSearchFiltersZodObject = z.object(LogDataSearchFiltersZod)

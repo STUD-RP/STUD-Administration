@@ -185,6 +185,7 @@ describe("createAssociation", () => {
     ["settings.membershipFeeCents", { settings: { membershipFeeCents: "1100" } }],
     ["settings.membershipFeeCents", { settings: { membershipFeeCents: null } }],
     ["settings.overdraftLimitCents", { settings: { overdraftLimitCents: -1 } }],
+    ["displayName", { slug: "cnamus", displayName: "CNAMUS\0" }],
   ] as const) {
     it(`should answer 422 and name "${field}" for ${JSON.stringify(body)}`, async () => {
       // Arrange - Given
