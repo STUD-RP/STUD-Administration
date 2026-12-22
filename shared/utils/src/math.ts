@@ -61,24 +61,33 @@ export const calculateMedian = (numbers: number[]): number => {
 /** The number of whole percents in a ratio of 1. */
 export const RATIO_PER_PERCENT = 100
 
-/**
- * Convert a ratio to its whole-percent value.
- * @param ratio
- * @returns
- * @example ratioToPercent(0.9) // 90
- */
-export const ratioToPercent = (ratio: number): number => {
-  return calculateRatio(ratio, 1 / RATIO_PER_PERCENT)
+/** The number of significant digits every decimal number keeps once stored as a floating-point number. */
+const DECIMAL_SIGNIFICANT_DIGITS = 15
+
+const roundToDecimal = (value: number): number => {
+  return Number(value.toPrecision(DECIMAL_SIGNIFICANT_DIGITS))
 }
 
 /**
- * Convert a whole-percent value to its ratio.
+ * Convert a ratio to its percent value, free of any floating-point noise.
+ * @param ratio
+ * @returns
+ * @example ratioToPercent(0.9) // 90
+ * @example ratioToPercent(0.07) // 7
+ */
+export const ratioToPercent = (ratio: number): number => {
+  return roundToDecimal(ratio * RATIO_PER_PERCENT)
+}
+
+/**
+ * Convert a percent value to its ratio, free of any floating-point noise.
  * @param percent
  * @returns
  * @example percentToRatio(90) // 0.9
+ * @example percentToRatio(4.5) // 0.045
  */
 export const percentToRatio = (percent: number): number => {
-  return calculateRatio(percent, RATIO_PER_PERCENT)
+  return roundToDecimal(percent / RATIO_PER_PERCENT)
 }
 
 export const sortCompare = <T extends Primitive>(a: T, b: T): number => {
@@ -110,15 +119,17 @@ export const clamp = (input: ClampInput): number => {
 }
 
 /**
- * Read a number from a text input value.
+ * Read a number from a text input value, with a point or a comma before the decimals.
  *
  * An empty value is "nothing typed", not 0.
  * @example parseNumberInput("") // null
  * @example parseNumberInput("12.5") // 12.5
+ * @example parseNumberInput("12,5") // 12.5
  */
 export const parseNumberInput = (value: string): number | null => {
-  const parsedValue = Number(value)
-  if (value === "" || Number.isNaN(parsedValue)) {
+  const trimmedValue = value.trim()
+  const parsedValue = Number(trimmedValue.replace(",", "."))
+  if (trimmedValue === "" || Number.isNaN(parsedValue)) {
     return null
   }
   return parsedValue

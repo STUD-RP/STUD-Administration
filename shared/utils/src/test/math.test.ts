@@ -118,6 +118,20 @@ describe("math", () => {
       assert.strictEqual(output, expected)
     })
 
+    it("should convert a ratio with decimals without any floating-point noise", () => {
+      // Arrange - Given
+      const ratios = [0.045, 0.055, 0.07, 0.57]
+
+      // Act - When
+      const output = ratios.map((ratio) => {
+        return ratioToPercent(ratio)
+      })
+
+      // Assert - Then
+      const expected = [4.5, 5.5, 7, 57]
+      assert.deepStrictEqual(output, expected)
+    })
+
     it("should convert a ratio of 0 to 0 percent", () => {
       // Arrange - Given
       const ratio = 0
@@ -142,6 +156,20 @@ describe("math", () => {
       // Assert - Then
       const expected = 0.9
       assert.strictEqual(output, expected)
+    })
+
+    it("should convert a percent with decimals without any floating-point noise", () => {
+      // Arrange - Given
+      const percents = [4.5, 5.5, 8.7, 0.7]
+
+      // Act - When
+      const output = percents.map((percent) => {
+        return percentToRatio(percent)
+      })
+
+      // Assert - Then
+      const expected = [0.045, 0.055, 0.087, 0.007]
+      assert.deepStrictEqual(output, expected)
     })
 
     it("should convert 100 percent to a ratio of 1", () => {
@@ -448,6 +476,30 @@ describe("math", () => {
 
       // Assert - Then
       const expected = null
+      assert.strictEqual(output, expected)
+    })
+
+    it("should return null for a value of only spaces", () => {
+      // Arrange - Given
+      const input = "  "
+
+      // Act - When
+      const output = parseNumberInput(input)
+
+      // Assert - Then
+      const expected = null
+      assert.strictEqual(output, expected)
+    })
+
+    it("should parse a decimal value written with a comma", () => {
+      // Arrange - Given
+      const input = "12,5"
+
+      // Act - When
+      const output = parseNumberInput(input)
+
+      // Assert - Then
+      const expected = 12.5
       assert.strictEqual(output, expected)
     })
 
