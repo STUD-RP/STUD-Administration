@@ -227,6 +227,7 @@
     "conflict": "Une autre association utilise déjà ces informations.",
     "tabs": {
       "general": "Général",
+      "summary": "Récapitulatif",
       "subscription": "Abonnement",
       "bankSettings": "Banque"
     },
@@ -250,6 +251,33 @@
     "bankSettings": {
       "updated": "Coordonnées bancaires mises à jour."
     }
+  },
+  "Payment": {
+    "paymentsCount": "Transactions",
+    "paymentsTotal": "Volume",
+    "commissions": "Commissions",
+    "hostingFeeDue": "Hébergement dû",
+    "month": "Mois",
+    "byMonth": "Commissions par mois",
+    "empty": "Aucune transaction cette année.",
+    "searchPlaceholder": "Nom de l'association..."
+  },
+  "AccountingEntry": {
+    "labelPlural": "Écritures comptables",
+    "journal": {
+      "label": "Journal",
+      "values": {
+        "purchase": "Achats",
+        "supplierPayment": "Règlements fournisseurs",
+        "sale": "Ventes",
+        "customerPayment": "Encaissements",
+        "miscellaneous": "Opérations diverses"
+      }
+    },
+    "entriesCount": "Écritures",
+    "totalDebit": "Total débit",
+    "byJournal": "Totaux par journal",
+    "empty": "Aucune écriture sur cette période."
   },
   "User": {
     "label": "Utilisateur",

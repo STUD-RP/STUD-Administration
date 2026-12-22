@@ -15,6 +15,8 @@ import type { AssociationFormUIProps } from "./AssociationFormUI.tsx"
 import { AssociationFormUI } from "./AssociationFormUI.tsx"
 import type { AssociationSubscriptionFormUIProps } from "./AssociationSubscriptionFormUI.tsx"
 import { AssociationSubscriptionFormUI } from "./AssociationSubscriptionFormUI.tsx"
+import type { AssociationSummaryUIProps } from "./AssociationSummaryUI.tsx"
+import { AssociationSummaryUI } from "./AssociationSummaryUI.tsx"
 import type { AssociationTab } from "./associationTabs.ts"
 import { ASSOCIATION_TAB_DEFAULT } from "./associationTabs.ts"
 
@@ -29,6 +31,7 @@ export interface AssociationByIdUIProps {
   isBankSettingsError: boolean
   onBankSettingsSave: AssociationBankSettingsFormUIProps["onSave"]
 
+  summary: AssociationSummaryUIProps
   history: LogDataSearchUIProps
   authenticatedUser: Pick<UserInfo, "role">
 
@@ -45,6 +48,7 @@ export const AssociationByIdUI: React.FC<AssociationByIdUIProps> = (props) => {
     bankSettings,
     isBankSettingsError,
     onBankSettingsSave,
+    summary,
     history,
     authenticatedUser,
     currentTab,
@@ -80,6 +84,11 @@ export const AssociationByIdUI: React.FC<AssociationByIdUIProps> = (props) => {
           onSave={onSave}
         />
       ),
+    },
+    {
+      id: "summary",
+      label: t("Association.tabs.summary"),
+      content: <AssociationSummaryUI {...summary} />,
     },
     {
       id: "subscription",

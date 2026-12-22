@@ -1,9 +1,11 @@
 import { getHasErrorCode } from "@repo/api-client"
+import { AccountingPeriodZod } from "@repo/models/AccountingEntry"
 import { LogDataSearchQueryZod } from "@repo/models/LogData"
 import { NAME } from "@repo/utils/configuration"
 import { createFileRoute, notFound, stripSearchParams } from "@tanstack/react-router"
 import * as z from "zod"
 import { apiClientQuery, seo } from "../../../../configuration.ts"
+import { PaymentYearFilterZod } from "../../../../DataDisplay/Payment/paymentYearFilter.ts"
 import { createI18nTranslator } from "../../../../i18n/i18n.ts"
 import { HeaderNotFound } from "../../../../Layout/HeaderSidebar/HeaderNotFound.tsx"
 import type { NavigationItemKey } from "../../../../Layout/HeaderSidebar/useNavigation.tsx"
@@ -12,6 +14,8 @@ import { AssociationTabZod } from "../-components/associationTabs.ts"
 
 const AssociationSearchParamsZodObject = z.object({
   tab: AssociationTabZod,
+  year: PaymentYearFilterZod,
+  ...AccountingPeriodZod,
   ...LogDataSearchQueryZod,
 })
 
@@ -19,12 +23,13 @@ interface RouteComponentProps {}
 const RouteComponent: React.FC<RouteComponentProps> = () => {
   const { auth } = Route.useRouteContext()
   const { associationId } = Route.useParams()
-  const { tab, ...historySearch } = Route.useSearch()
+  const { tab, year, accountingFrom, accountingTo, ...historySearch } = Route.useSearch()
 
   return (
     <AssociationById
       associationId={associationId}
       currentTab={tab}
+      summarySearch={{ year, accountingFrom, accountingTo }}
       historySearch={historySearch}
       auth={auth}
     />

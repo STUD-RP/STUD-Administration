@@ -18,6 +18,7 @@ import { Route as AuthRefusedIndexRouteImport } from "./routes/auth/refused/inde
 import { Route as AuthSignInIndexRouteImport } from "./routes/auth/sign-in/index"
 import { Route as ServerHealthIndexRouteImport } from "./routes/server/health/index"
 import { Route as UserAssociationsIndexRouteImport } from "./routes/user/associations/index"
+import { Route as UserCommissionsIndexRouteImport } from "./routes/user/commissions/index"
 import { Route as UserHistoryIndexRouteImport } from "./routes/user/history/index"
 import { Route as UserUsersIndexRouteImport } from "./routes/user/users/index"
 import { Route as ServerAuthCallbackIndexRouteImport } from "./routes/server/auth/callback/index"
@@ -70,6 +71,11 @@ const ServerHealthIndexRoute = ServerHealthIndexRouteImport.update({
 const UserAssociationsIndexRoute = UserAssociationsIndexRouteImport.update({
   id: "/associations/",
   path: "/associations/",
+  getParentRoute: () => UserRouteRoute,
+} as any)
+const UserCommissionsIndexRoute = UserCommissionsIndexRouteImport.update({
+  id: "/commissions/",
+  path: "/commissions/",
   getParentRoute: () => UserRouteRoute,
 } as any)
 const UserHistoryIndexRoute = UserHistoryIndexRouteImport.update({
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   "/auth/sign-in/": typeof AuthSignInIndexRoute
   "/server/health/": typeof ServerHealthIndexRoute
   "/user/associations/": typeof UserAssociationsIndexRoute
+  "/user/commissions/": typeof UserCommissionsIndexRoute
   "/user/history/": typeof UserHistoryIndexRoute
   "/user/users/": typeof UserUsersIndexRoute
   "/server/auth/callback/": typeof ServerAuthCallbackIndexRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   "/auth/sign-in": typeof AuthSignInIndexRoute
   "/server/health": typeof ServerHealthIndexRoute
   "/user/associations": typeof UserAssociationsIndexRoute
+  "/user/commissions": typeof UserCommissionsIndexRoute
   "/user/history": typeof UserHistoryIndexRoute
   "/user/users": typeof UserUsersIndexRoute
   "/server/auth/callback": typeof ServerAuthCallbackIndexRoute
@@ -163,6 +171,7 @@ export interface FileRoutesById {
   "/auth/sign-in/": typeof AuthSignInIndexRoute
   "/server/health/": typeof ServerHealthIndexRoute
   "/user/associations/": typeof UserAssociationsIndexRoute
+  "/user/commissions/": typeof UserCommissionsIndexRoute
   "/user/history/": typeof UserHistoryIndexRoute
   "/user/users/": typeof UserUsersIndexRoute
   "/server/auth/callback/": typeof ServerAuthCallbackIndexRoute
@@ -184,6 +193,7 @@ export interface FileRouteTypes {
     | "/auth/sign-in/"
     | "/server/health/"
     | "/user/associations/"
+    | "/user/commissions/"
     | "/user/history/"
     | "/user/users/"
     | "/server/auth/callback/"
@@ -202,6 +212,7 @@ export interface FileRouteTypes {
     | "/auth/sign-in"
     | "/server/health"
     | "/user/associations"
+    | "/user/commissions"
     | "/user/history"
     | "/user/users"
     | "/server/auth/callback"
@@ -221,6 +232,7 @@ export interface FileRouteTypes {
     | "/auth/sign-in/"
     | "/server/health/"
     | "/user/associations/"
+    | "/user/commissions/"
     | "/user/history/"
     | "/user/users/"
     | "/server/auth/callback/"
@@ -306,6 +318,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof UserAssociationsIndexRouteImport
       parentRoute: typeof UserRouteRoute
     }
+    "/user/commissions/": {
+      id: "/user/commissions/"
+      path: "/commissions"
+      fullPath: "/user/commissions/"
+      preLoaderRoute: typeof UserCommissionsIndexRouteImport
+      parentRoute: typeof UserRouteRoute
+    }
     "/user/history/": {
       id: "/user/history/"
       path: "/history"
@@ -382,6 +401,7 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
 interface UserRouteRouteChildren {
   UserIndexRoute: typeof UserIndexRoute
   UserAssociationsIndexRoute: typeof UserAssociationsIndexRoute
+  UserCommissionsIndexRoute: typeof UserCommissionsIndexRoute
   UserHistoryIndexRoute: typeof UserHistoryIndexRoute
   UserUsersIndexRoute: typeof UserUsersIndexRoute
   UserAssociationsAssociationIdIndexRoute: typeof UserAssociationsAssociationIdIndexRoute
@@ -393,6 +413,7 @@ interface UserRouteRouteChildren {
 const UserRouteRouteChildren: UserRouteRouteChildren = {
   UserIndexRoute: UserIndexRoute,
   UserAssociationsIndexRoute: UserAssociationsIndexRoute,
+  UserCommissionsIndexRoute: UserCommissionsIndexRoute,
   UserHistoryIndexRoute: UserHistoryIndexRoute,
   UserUsersIndexRoute: UserUsersIndexRoute,
   UserAssociationsAssociationIdIndexRoute:

@@ -227,6 +227,7 @@
     "conflict": "Another association already uses these details.",
     "tabs": {
       "general": "General",
+      "summary": "Summary",
       "subscription": "Subscription",
       "bankSettings": "Bank"
     },
@@ -250,6 +251,33 @@
     "bankSettings": {
       "updated": "Bank details updated."
     }
+  },
+  "Payment": {
+    "paymentsCount": "Transactions",
+    "paymentsTotal": "Volume",
+    "commissions": "Commissions",
+    "hostingFeeDue": "Hosting fee due",
+    "month": "Month",
+    "byMonth": "Commissions by month",
+    "empty": "No transaction this year.",
+    "searchPlaceholder": "Name of the association..."
+  },
+  "AccountingEntry": {
+    "labelPlural": "Accounting entries",
+    "journal": {
+      "label": "Journal",
+      "values": {
+        "purchase": "Purchases",
+        "supplierPayment": "Supplier payments",
+        "sale": "Sales",
+        "customerPayment": "Customer payments",
+        "miscellaneous": "Miscellaneous"
+      }
+    },
+    "entriesCount": "Entries",
+    "totalDebit": "Total debit",
+    "byJournal": "Totals by journal",
+    "empty": "No entry over this period."
   },
   "User": {
     "label": "User",

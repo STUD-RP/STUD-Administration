@@ -12,16 +12,19 @@ import { Header } from "../../../../Layout/HeaderSidebar/Header.tsx"
 import { AssociationByIdUI } from "./AssociationByIdUI.tsx"
 import type { AssociationTab } from "./associationTabs.ts"
 import { getAssociationConflict } from "./getAssociationConflict.ts"
+import type { AssociationSummarySearch } from "./useAssociationSummary.ts"
+import { useAssociationSummary } from "./useAssociationSummary.ts"
 
 export interface AssociationByIdProps {
   associationId: Association["id"]
   currentTab: AssociationTab
+  summarySearch: AssociationSummarySearch
   historySearch: LogDataSearchQuery
   auth: Pick<AuthState, "authorization" | "user">
 }
 
 export const AssociationById: React.FC<AssociationByIdProps> = (props) => {
-  const { associationId, currentTab, historySearch, auth } = props
+  const { associationId, currentTab, summarySearch, historySearch, auth } = props
   const t = useTranslations()
   const router = useRouter()
   const navigate = useNavigate()
@@ -41,6 +44,12 @@ export const AssociationById: React.FC<AssociationByIdProps> = (props) => {
       enabled: currentTab === "bankSettings" && auth.user.role === "superAdministrator",
     }),
   )
+  const summary = useAssociationSummary({
+    associationId,
+    search: summarySearch,
+    auth,
+    isEnabled: currentTab === "summary",
+  })
   const history = useLogDataSearch({
     scope: { entityTable: "Association", entityId: associationId },
     search: historySearch,
@@ -69,6 +78,7 @@ export const AssociationById: React.FC<AssociationByIdProps> = (props) => {
           error: associationUpdateMutation.error,
           association: associationUpdateMutation.variables?.body,
         })}
+        summary={summary}
         history={history}
         currentTab={currentTab}
         onTabChange={async (tab) => {

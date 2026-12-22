@@ -3,6 +3,8 @@ import {
   ASSOCIATION_CNAMUS_BANK_SETTINGS_MOCK,
   ASSOCIATION_CNAMUS_MOCK,
 } from "@repo/models/mock/Association"
+import { ACCOUNTING_SUMMARY_MOCK } from "@repo/models/mock/AccountingEntry"
+import { COMMISSION_SUMMARY_MOCK } from "@repo/models/mock/Payment"
 import { USER_SEARCH_ITEM_LUCAS_MOCK, USER_THEO_MOCK } from "@repo/models/mock/AuthUser"
 import { expect, fn } from "storybook/test"
 import { preview } from "../../../../../.storybook/preview.tsx"
@@ -28,6 +30,17 @@ const meta = preview.meta({
     authenticatedUser: USER_THEO_MOCK,
     currentTab: "bankSettings",
     onTabChange: fn(),
+    summary: {
+      year: 2025,
+      yearMaximum: 2025,
+      onYearChange: fn(),
+      commissionSummary: COMMISSION_SUMMARY_MOCK,
+      isCommissionSummaryError: false,
+      accountingRange: [null, null],
+      onAccountingRangeChange: fn(),
+      accountingSummary: ACCOUNTING_SUMMARY_MOCK,
+      isAccountingSummaryError: false,
+    },
     history: {
       entityTable: "Association",
       items: [],
@@ -141,5 +154,23 @@ SubscriptionForAssociationAdministrator.test(
     // Assert - Then
     await expect(output).toBeVisible()
     await expect(canvas.queryByRole("button", { name: "Enregistrer" })).toBeNull()
+  },
+)
+
+export const SummaryForAssociationAdministrator = meta.story({
+  args: { authenticatedUser: USER_SEARCH_ITEM_LUCAS_MOCK, currentTab: "summary" },
+})
+
+SummaryForAssociationAdministrator.test(
+  "should show the summary to an association administrator",
+  async ({ canvas }) => {
+    // Arrange - Given
+    const name = "Récapitulatif"
+
+    // Act - When
+    const output = await canvas.findByRole("tabpanel", { name })
+
+    // Assert - Then
+    await expect(output).toBeVisible()
   },
 )

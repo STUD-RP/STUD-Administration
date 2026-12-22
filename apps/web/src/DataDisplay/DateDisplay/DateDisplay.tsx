@@ -24,6 +24,7 @@ const DATE_DISPLAY_FORMAT_OPTIONS = {
     hourCycle: "h23",
   },
   monthYear: { month: "long", year: "numeric" },
+  month: { month: "long" },
 } as const satisfies Record<string, DateTimeFormatOptions>
 
 export type DateDisplayVariant = keyof typeof DATE_DISPLAY_FORMAT_OPTIONS
@@ -33,7 +34,7 @@ export interface DateDisplayProps {
   variant?: DateDisplayVariant
 
   /**
-   * The `time` and `monthYear` variants show no day, so they ignore it.
+   * The `time`, `monthYear` and `month` variants show no day, so they ignore it.
    */
   weekday?: DateTimeFormatOptions["weekday"]
 }
@@ -46,7 +47,7 @@ export const DateDisplay: React.FC<DateDisplayProps> = (props) => {
     return ""
   }
 
-  const hasDay = variant !== "time" && variant !== "monthYear"
+  const hasDay = variant !== "time" && variant !== "monthYear" && variant !== "month"
   return capitalize(
     format.dateTime(date, {
       ...DATE_DISPLAY_FORMAT_OPTIONS[variant],
