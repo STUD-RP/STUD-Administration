@@ -1,7 +1,6 @@
 export interface RuntimeConfiguration {
   VERSION: string
   WEB_URL: string
-  API_URL: string
 }
 declare global {
   var RUNTIME_CONFIGURATION: Partial<RuntimeConfiguration> | undefined
@@ -25,15 +24,12 @@ export const WEB_URL: string =
   process.env["VITE_WEB_URL"] ??
   import.meta.env.VITE_WEB_URL ??
   "http://localhost:4000"
-export const API_URL: string =
-  process.env["API_URL"] ??
-  runtimeConfiguration.API_URL ??
-  process.env["VITE_API_URL"] ??
-  import.meta.env.VITE_API_URL ??
-  "http://localhost:4500"
+export const API_PATH_PREFIX = "/api"
+export const API_URL = `${WEB_URL}${API_PATH_PREFIX}`
+export const API_INTERNAL_URL = process.env["API_INTERNAL_URL"] ?? "http://localhost:4500"
 
 export const getRuntimeConfigurationScript = (): string => {
-  const configuration: RuntimeConfiguration = { VERSION, WEB_URL, API_URL }
+  const configuration: RuntimeConfiguration = { VERSION, WEB_URL }
   return `globalThis.${RUNTIME_CONFIGURATION_GLOBAL_NAME}=${JSON.stringify(configuration)}`
 }
 

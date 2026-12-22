@@ -54,6 +54,16 @@ cnam-erp/
 
 Copy the `.env.example` files to `.env` and adapt them to the host. In `apps/api/.env`, set `DATABASE_HOST=cnam-erp-database` and `DATABASE_PORT=5432`. Replace every `secret` and `password` value (`bun run --cwd apps/api generate-secret` generates a secret). The `EMAIL_*` variables in `apps/api/.env` point to the SMTP server of the host.
 
+The host publishes one port (`WEB_PORT`) and one public URL. `apps/web` serves the application and forwards every `/api/**` request to `apps/api` over the internal network. `compose.yaml` sets the internal URLs (`API_INTERNAL_URL`, `WEB_INTERNAL_URL`).
+
+| File            | Value                                        |
+| --------------- | -------------------------------------------- |
+| `.env`          | `WEB_PORT=49162`                             |
+| `apps/web/.env` | `VITE_WEB_URL="https://stud-admin.tompr.fr"` |
+| `apps/api/.env` | `WEB_URL="https://stud-admin.tompr.fr"`      |
+
+The reverse proxy in front of `WEB_PORT` serves HTTPS. The authentication cookie is `secure`, so a browser drops it over plain HTTP.
+
 ```sh
 cd cnam-erp
 
@@ -64,8 +74,8 @@ VERSION=1.0.0 docker compose up --detach
 
 ### Services (default `.env.example`)
 
-- `apps/api`: <http://localhost:4500>
 - `apps/web`: <http://localhost:4000>
+- `apps/api`: <http://localhost:4000/api>
 
 ```sh
 # To execute commands in a service (e.g: `cnam-erp-api`)

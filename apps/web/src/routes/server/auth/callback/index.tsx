@@ -8,7 +8,7 @@ import { getDefaultCatchZod } from "@repo/models/Entity"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { setAuthCookie } from "../../../../auth.functions.ts"
 
-export const Route = createFileRoute("/api/auth/callback/")({
+export const Route = createFileRoute("/server/auth/callback/")({
   server: {
     handlers: {
       GET: ({ request }) => {
