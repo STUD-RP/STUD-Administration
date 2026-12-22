@@ -89,7 +89,10 @@ services:
             EMAIL_HOST: studrp-smtp
             EMAIL_PORT: "587"
             EMAIL_USER: noreply-admin@tompr.fr
+            GATEWAY_URL: http://gateway-api:8080
 ```
+
+`GATEWAY_URL` is the container of the gateway on the internal network, `<application>-<service>`. Its name and its port come from the declaration of the gateway in STUD-INFRA, which does not exist yet. Confirm them with the Gateway team before the first deployment.
 
 ### Environment variables
 
@@ -100,13 +103,33 @@ services:
 | `WEB_URL`                                                                               | `web`, `api` | `apps/admin.yml`                                          |
 | `API_INTERNAL_URL`                                                                      | `web`        | `apps/admin.yml`                                          |
 | `WEB_INTERNAL_URL`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`                            | `api`        | `apps/admin.yml`                                          |
+| `GATEWAY_URL`                                                                           | `api`        | `apps/admin.yml`                                          |
 | `AUTH_SECRET`                                                                           | `api`        | The infrastructure team                                   |
 | `ENCRYPTION_KEY`                                                                        | `api`        | The infrastructure team                                   |
+| `GATEWAY_SECRET`, `ADMIN_WEBHOOK_SECRET`                                                | `api`        | The infrastructure team, the same values as the gateway   |
 | `API_KEY`                                                                               | `web`, `api` | The infrastructure team, the same value for both services |
 
-`AUTH_SECRET`, `ENCRYPTION_KEY` and `API_KEY` are secrets. The infrastructure team generates them and keeps them in its vault. A pull request only lists their names. `ENCRYPTION_KEY` never changes once set: the stored bank details become unreadable without it. Never write a value in a repository.
+`AUTH_SECRET`, `ENCRYPTION_KEY`, `GATEWAY_SECRET`, `ADMIN_WEBHOOK_SECRET` and `API_KEY` are secrets. The infrastructure team generates them and keeps them in its vault. A pull request only lists their names. `ENCRYPTION_KEY` never changes once set: the stored bank details become unreadable without it. Never write a value in a repository.
+
+`GATEWAY_SECRET` proves to the API that a `/v1` request comes from the gateway. `ADMIN_WEBHOOK_SECRET` signs the events that the gateway delivers. In production, the API does not start without `ENCRYPTION_KEY`, `GATEWAY_SECRET` and `ADMIN_WEBHOOK_SECRET`.
 
 A new variable is added to the `.env.example` of its application with a fake value, then to `apps/admin.yml`, before the release that reads it.
+
+### Events that could not be published
+
+The API publishes each change of an association to the gateway. When the gateway does not answer, the API logs the failure and tries again, at most 1 hour later, for about 7 days. Then it logs that the event `is no longer retried` and keeps it in the database, with the last error:
+
+```sql
+SELECT "id", "error", "data" FROM "queue_jobs" WHERE "status" = 'failed';
+```
+
+Once the gateway works again, this publishes every one of them. The gateway ignores those it already received.
+
+```sql
+UPDATE "queue_jobs" SET "status" = 'pending', "score" = 0, "finished_at" = NULL WHERE "status" = 'failed';
+```
+
+An event of another service that cannot be handled is logged with its `id`, then forgotten. The gateway delivers it again on request (`POST /api/events/{eventId}/redeliver`).
 
 ### Try the images locally
 

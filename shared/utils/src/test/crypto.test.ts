@@ -5,6 +5,7 @@ import {
   decrypt,
   encrypt,
   getIsApiKeyValid,
+  getIsSecretEqual,
   passwordHash,
   passwordNeedsRehash,
   passwordVerify,
@@ -381,6 +382,26 @@ describe("crypto", () => {
         assert.strictEqual(output, expected, `expected true for ${JSON.stringify(hash)}`)
       }
     })
+  })
+
+  describe("getIsSecretEqual", () => {
+    for (const [description, input, expected] of [
+      ["the secret", TEST_SECRET, true],
+      ["another text of the same length", TEST_SECRET.toUpperCase(), false],
+      ["the start of the secret", TEST_SECRET.slice(0, -1), false],
+      ["an empty text", "", false],
+    ] as const) {
+      it(`should return ${expected} for ${description}`, () => {
+        // Arrange - Given
+        const secret = TEST_SECRET
+
+        // Act - When
+        const output = getIsSecretEqual(input, secret)
+
+        // Assert - Then
+        assert.strictEqual(output, expected)
+      })
+    }
   })
 
   describe("getIsApiKeyValid", () => {

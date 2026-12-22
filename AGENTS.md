@@ -216,6 +216,26 @@ Code lives where its consumers are.
 
 A helper moves up to `domain/` when a second route area uses it, and moves down when one is left. Lint enforces the directions: a route area never imports another route area, and code outside `routes/` imports only the API router and contracts.
 
+### Two surfaces: the administration app and the other services
+
+The API answers two kinds of callers, which share no authentication and no route:
+
+- The administration app calls the routes of `routes/router.ts`, with the session of a **User**.
+- The other services call the routes of `routes/v1/`, under `/v1`, through their gateway. `X-Gateway-Secret` proves that a request comes from the gateway, which has already verified the caller and describes them in `X-User-Id`, `X-User-Roles` and `X-Association`. The web app never forwards `/v1`.
+
+The [contract between the services](https://github.com/STUD-RP/api-gateway/blob/main/contracts/admin.openapi.yaml) belongs to another team, and is the only truth of `/v1`: paths, statuses, field names, and the errors as `application/problem+json`. A change of it starts with a pull request there.
+
+- A route is named after its operation in the contract, and declares who may call it first: `v1Procedure.use(requireAccess("BUREAU", "STUDRP_ADMIN"))`.
+- Its schemas and their mapping to the domain types live in the `*V1.ts` files of `@repo/models`. No V1 type reaches `domain/`.
+- A write used by both surfaces has one implementation, in `domain/<Entity>/`. `modifiedBy` is `null` when the caller is not a User.
+
+### Events
+
+The services tell each other what happened with events, that the gateway delivers at least once and in any order.
+
+- Published: the write in `domain/` calls `publishEvent` in its transaction. `PublishEventJob` sends it until the gateway accepts it, always with the same `id`.
+- Received: `POST /v1/webhooks/events` verifies the signature, records the `id` in `EventReceived` to recognise a duplicate, and dispatches `HandleEventJob`. To handle a type, add its handler to `EVENT_HANDLERS` (`domain/Event/eventHandlers.ts`). The handler writes in the transaction it receives, so an event is handled once. An event may identify a student, so never store or log its data as a whole.
+
 ### Database (Kysely)
 
 Types are generated (`bun run database:codegen`).

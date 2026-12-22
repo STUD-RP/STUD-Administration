@@ -72,6 +72,18 @@ _Avoid_: Admin, Admin of Association
 The email a new **User** receives when a **Super Administrator** creates them. Its link lets them choose their first password.
 _Avoid_: Sign up, registration, activation
 
+**Service**:
+Another application of STUD'RP, such as STUD, BACK, RMS or MONEY, that calls this one or listens to its **Events**.
+_Avoid_: Module, team, client
+
+**Gateway**:
+The only way between two **Services**. It verifies who calls, forwards their request, and delivers the **Events**.
+_Avoid_: Proxy, router
+
+**Event**:
+A business fact that a **Service** publishes once, such as the update of an **Association**, and that the **Gateway** delivers to the Services subscribed to it. An event organised by an Association is not an Event.
+_Avoid_: Message, notification
+
 **History**:
 Who changed which field of an **Association** or a **User**, when, and from what to what. Whoever manages an Association reads its History, and the global History shows them every Association they manage. Only a **Super Administrator** reads the History of a User, as it names every Association they had, and the changes to the **Bank Settings**. The History keeps a masked IBAN and never the SumUp API key.
 _Avoid_: Log, audit trail, activity
