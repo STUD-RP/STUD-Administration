@@ -21,8 +21,10 @@ import {
   createAuthTest,
   getHistoryTest,
   getTestContext,
+  runQueuedJobsTest,
   unassignAssociationsDuringTest,
 } from "../../../_test/utils.ts"
+import { GatewayFakeClient } from "../../../tools/gatewayClient/GatewayFakeClient.ts"
 import { apiRouter } from "../../router.ts"
 
 const getAssociation = async (
@@ -598,4 +600,35 @@ describe("association.update", () => {
     const expected: typeof history = []
     assert.deepEqual(history, expected)
   })
+
+  for (const [description, changes, expectedTypes] of [
+    ["the name", { name: "CNAMUS 2" }, ["association.updated"]],
+    ["the branding", { primaryColor: "#0B5FFF" }, ["association.updated"]],
+    ["only the SIRET, which the other services do not know", { siret: "77567227100001" }, []],
+    ["nothing", {}, []],
+  ] as const) {
+    it(`should publish ${expectedTypes.length} events to the other services when the update changes ${description}`, async () => {
+      // Arrange - Given
+      const gatewayFakeClient = GatewayFakeClient.fake()
+      const cnamus = await createAssociationTest("CNAMUS")
+      const alice = await createAuthTest({ associationIds: [cnamus.id] })
+      const input: ApiInputs["association"]["update"] = {
+        params: { id: cnamus.id },
+        body: { ...ASSOCIATION_EDITABLE_TEST, ...changes },
+        headers: { authorization: alice.authorization },
+      }
+      const context = getTestContext(input.headers)
+
+      // Act - When
+      await call(apiRouter.association.update, input, { context })
+      await runQueuedJobsTest()
+
+      // Assert - Then
+      const output = gatewayFakeClient.getPublishedEvents().map((event) => {
+        return event.type
+      })
+      const expected = expectedTypes
+      assert.deepEqual(output, expected)
+    })
+  }
 })

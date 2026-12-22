@@ -1,7 +1,13 @@
 import { ASSOCIATION_ADECAWEB_MOCK, ASSOCIATION_CNAMUS_MOCK } from "@repo/models/mock/Association"
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
-import { createAssociationTest, createAuthTest, getHistoryTest } from "../../../_test/utils.ts"
+import {
+  createAssociationTest,
+  createAuthTest,
+  getHistoryTest,
+  runQueuedJobsTest,
+} from "../../../_test/utils.ts"
+import { GatewayFakeClient } from "../../../tools/gatewayClient/GatewayFakeClient.ts"
 import type { Caller } from "../getCaller.ts"
 import type { RequestV1TestOutput } from "../_test/utils.ts"
 import {
@@ -201,6 +207,38 @@ describe("updateAssociation", () => {
         oldValue: overdraftLimit,
         newValue: ASSOCIATION_ADECAWEB_MOCK.overdraftLimit,
         modifiedBy: null,
+      },
+    ]
+    assert.deepEqual(output, expected)
+  })
+
+  it("should publish to the other services the state after each change they know of", async () => {
+    // Arrange - Given
+    const gatewayFakeClient = GatewayFakeClient.fake()
+    await createAssociationTest("CNAMUS", ASSOCIATION_CNAMUS_MOCK)
+
+    // Act - When
+    await updateCnamusTest(CALLER_STUDRP_ADMIN, { settings: { hostingFeeCents: 80_50 } })
+    await updateCnamusTest(CALLER_STUDRP_ADMIN, { displayName: ASSOCIATION_CNAMUS_MOCK.name })
+    await updateCnamusTest(CALLER_STUDRP_ADMIN, { status: "SUSPENDED" })
+    await runQueuedJobsTest()
+
+    // Assert - Then
+    const output = gatewayFakeClient.getPublishedEvents().map(({ type, data }) => {
+      return { type, data }
+    })
+    const expected: typeof output = [
+      {
+        type: "association.updated",
+        data: {
+          slug: "cnamus",
+          displayName: ASSOCIATION_CNAMUS_MOCK.name,
+          status: "SUSPENDED",
+          commissionRate: ASSOCIATION_CNAMUS_MOCK.commissionRate,
+          defaultVatRate: ASSOCIATION_CNAMUS_MOCK.defaultVatRate,
+          overdraftLimitCents: ASSOCIATION_CNAMUS_MOCK.overdraftLimit.cents,
+          membershipFeeCents: ASSOCIATION_CNAMUS_MOCK.membershipFee.cents,
+        },
       },
     ]
     assert.deepEqual(output, expected)

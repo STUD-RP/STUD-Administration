@@ -10,7 +10,9 @@ import {
   createAuthTest,
   getHistoryTest,
   getTestContext,
+  runQueuedJobsTest,
 } from "../../../_test/utils.ts"
+import { GatewayFakeClient } from "../../../tools/gatewayClient/GatewayFakeClient.ts"
 import { apiRouter } from "../../router.ts"
 
 const SUBSCRIPTION_UPDATED = {
@@ -149,5 +151,35 @@ describe("association.updateSubscription", () => {
       message: `Association "${associationId}" does not exist.`,
     })
     await assert.rejects(output, expected)
+  })
+
+  it("should publish the subscription to the other services", async () => {
+    // Arrange - Given
+    const gatewayFakeClient = GatewayFakeClient.fake()
+    const cnamus = await createAssociationTest("CNAMUS")
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const input: ApiInputs["association"]["updateSubscription"] = {
+      params: { id: cnamus.id },
+      body: SUBSCRIPTION_UPDATED,
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    await call(apiRouter.association.updateSubscription, input, { context })
+    await runQueuedJobsTest()
+
+    // Assert - Then
+    const output = gatewayFakeClient.getPublishedEvents().map(({ type, data }) => {
+      return { type, status: data.status, commissionRate: data.commissionRate }
+    })
+    const expected: typeof output = [
+      {
+        type: "association.updated",
+        status: "SUSPENDED",
+        commissionRate: SUBSCRIPTION_UPDATED.commissionRate,
+      },
+    ]
+    assert.deepEqual(output, expected)
   })
 })

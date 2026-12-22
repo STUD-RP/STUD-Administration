@@ -6,10 +6,13 @@ import type {
   AssociationSubscription,
 } from "@repo/models/Association"
 import type { User } from "@repo/models/AuthUser"
+import type { Entity } from "@repo/models/Entity"
+import { getAssociationEventData } from "@repo/models/Event"
 import type { LogDataFields } from "@repo/models/LogData"
 import { omitUndefined } from "@repo/utils/object"
 import type { Expression, SqlBool, Transaction } from "kysely"
 import type { Database } from "../../tools/database/types.ts"
+import { publishEvent } from "../Event/publishEvent.ts"
 import { insertLogDataUpdate } from "../LogData/insertLogDataUpdate.ts"
 import {
   getAssociationAddressColumns,
@@ -47,10 +50,36 @@ export interface UpdateAssociationInput {
   /** A field left out keeps its value. */
   changes: Partial<AssociationEditable & AssociationSubscription>
   modifiedBy: User["id"] | null
+
+  /** The request of another service, `null` for the administration app. */
+  requestId: Entity["id"] | null
+  now: Date
+}
+
+/**
+ * The event leaves the branding out, but the other services show it, so they read it again when it changes.
+ */
+const getIsPublishedChange = (
+  association: Association,
+  associationChanged: Association,
+): boolean => {
+  const [before, after] = [association, associationChanged].map((version) => {
+    const { logoUrl, primaryColor } = version
+    return JSON.stringify([getAssociationEventData(version), logoUrl, primaryColor])
+  })
+  return before !== after
 }
 
 export const updateAssociation = async (input: UpdateAssociationInput): Promise<void> => {
-  const { transaction, associationId, managedAssociationsCondition, changes, modifiedBy } = input
+  const {
+    transaction,
+    associationId,
+    managedAssociationsCondition,
+    changes,
+    modifiedBy,
+    requestId,
+    now,
+  } = input
 
   let associationQuery = getAssociationsQuery(transaction)
     .where("Association.id", "=", associationId)
@@ -65,7 +94,7 @@ export const updateAssociation = async (input: UpdateAssociationInput): Promise<
     })
   }
 
-  const associationChanged = { ...association, ...omitUndefined(changes) }
+  const associationChanged: Association = { ...association, ...omitUndefined(changes) }
   const associationUpdated = await transaction
     .updateTable("Association")
     .set({
@@ -116,4 +145,15 @@ export const updateAssociation = async (input: UpdateAssociationInput): Promise<
     ],
     modifiedBy,
   })
+
+  if (getIsPublishedChange(association, associationChanged)) {
+    await publishEvent({
+      transaction,
+      type: "association.updated",
+      association: association.slug,
+      data: getAssociationEventData(associationChanged),
+      requestId,
+      now,
+    })
+  }
 }

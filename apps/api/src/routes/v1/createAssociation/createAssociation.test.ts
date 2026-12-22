@@ -8,7 +8,9 @@ import {
   createAuthTest,
   getHistoryTest,
   getTestContext,
+  runQueuedJobsTest,
 } from "../../../_test/utils.ts"
+import { GatewayFakeClient } from "../../../tools/gatewayClient/GatewayFakeClient.ts"
 import { apiRouter } from "../../router.ts"
 import {
   CALLER_STUDRP_ADMIN,
@@ -206,4 +208,33 @@ describe("createAssociation", () => {
       assert.deepEqual({ status, field: errors[0]?.field }, expected)
     })
   }
+
+  it("should publish the creation to the other services, naming the request that caused it", async () => {
+    // Arrange - Given
+    const gatewayFakeClient = GatewayFakeClient.fake()
+    const requestId = "b2e4c6a8-1f0d-4c55-8a7e-3c9d2e1f0a77"
+
+    // Act - When
+    await sendV1RequestTest({
+      ...ROUTE,
+      headers: {
+        ...getGatewayHeaders(CALLER_STUDRP_ADMIN),
+        "content-type": "application/json",
+        "x-request-id": requestId,
+      },
+      body: JSON.stringify({ slug: "cnamus", displayName: "CNAMUS" }),
+    })
+    await runQueuedJobsTest()
+
+    // Assert - Then
+    const output = gatewayFakeClient
+      .getPublishedEvents()
+      .map(({ type, association, correlationId }) => {
+        return { type, association, correlationId }
+      })
+    const expected: typeof output = [
+      { type: "association.created", association: "cnamus", correlationId: requestId },
+    ]
+    assert.deepEqual(output, expected)
+  })
 })

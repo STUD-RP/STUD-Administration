@@ -8,6 +8,7 @@
     "./AuthUser": "./src/AuthUser.ts",
     "./Email": "./src/Email.ts",
     "./Entity": "./src/Entity.ts",
+    "./Event": "./src/Event.ts",
     "./Health": "./src/Health.ts",
     "./I18n": "./src/I18n.ts",
     "./LogData": "./src/LogData.ts",

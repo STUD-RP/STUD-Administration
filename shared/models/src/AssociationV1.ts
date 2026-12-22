@@ -62,7 +62,7 @@ const STATUS_BY_STATUS_V1 = {
 export const AssociationStatusV1Zod = z.enum(["ACTIVE", "SUSPENDED"])
 export type AssociationStatusV1 = z.infer<typeof AssociationStatusV1Zod>
 
-const STATUS_V1_BY_STATUS = {
+export const STATUS_V1_BY_STATUS = {
   active: "ACTIVE",
   suspended: "SUSPENDED",
 } as const satisfies Record<AssociationStatus, AssociationStatusV1>
@@ -78,6 +78,17 @@ export const AssociationSettingsV1ZodObject = z.object({
   hostingFeeCents: AssociationCentsV1Zod,
 })
 export type AssociationSettingsV1 = z.infer<typeof AssociationSettingsV1ZodObject>
+
+export const getAssociationSettingsV1 = (association: Association): AssociationSettingsV1 => {
+  const { commissionRate, defaultVatRate, overdraftLimit, membershipFee, hostingFee } = association
+  return {
+    commissionRate,
+    defaultVatRate,
+    overdraftLimitCents: overdraftLimit.cents,
+    membershipFeeCents: membershipFee.cents,
+    hostingFeeCents: hostingFee.cents,
+  }
+}
 
 export const AssociationBrandingV1ZodObject = z
   .object({
@@ -106,13 +117,7 @@ export const getAssociationV1 = (
     displayName: name,
     status: STATUS_V1_BY_STATUS[status],
     branding: { logoUrl: logoUrl ?? undefined, primaryColor: primaryColor ?? undefined },
-    settings: {
-      commissionRate: association.commissionRate,
-      defaultVatRate: association.defaultVatRate,
-      overdraftLimitCents: association.overdraftLimit.cents,
-      membershipFeeCents: association.membershipFee.cents,
-      hostingFeeCents: association.hostingFee.cents,
-    },
+    settings: getAssociationSettingsV1(association),
     createdAt,
   }
 }

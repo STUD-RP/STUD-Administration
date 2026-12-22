@@ -35,6 +35,8 @@ export const updateAssociationRouter = v1Procedure
         managedAssociationsCondition: null,
         changes: getAssociationChangesFromV1(input.body),
         modifiedBy: null,
+        requestId: context.requestId,
+        now: context.now,
       })
     })
     return getAssociationV1(await getAssociationBySlug(slug))

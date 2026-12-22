@@ -16,7 +16,9 @@ import {
   createAuthTest,
   getHistoryTest,
   getTestContext,
+  runQueuedJobsTest,
 } from "../../../_test/utils.ts"
+import { GatewayFakeClient } from "../../../tools/gatewayClient/GatewayFakeClient.ts"
 import { apiRouter } from "../../router.ts"
 
 const ASSOCIATION_CREATE_TEST = {
@@ -365,6 +367,67 @@ describe("association.create", () => {
     const expected = [
       { action: "create", field: null, oldValue: null, newValue: null, modifiedBy: alice.userId },
     ]
+    assert.deepEqual(output, expected)
+  })
+
+  it("should publish the creation to the other services", async () => {
+    // Arrange - Given
+    const gatewayFakeClient = GatewayFakeClient.fake()
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const input: ApiInputs["association"]["create"] = {
+      body: ASSOCIATION_CREATE_TEST,
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    await call(apiRouter.association.create, input, { context })
+    await runQueuedJobsTest()
+
+    // Assert - Then
+    const output = gatewayFakeClient.getPublishedEvents().map(({ id: _id, ...event }) => {
+      return event
+    })
+    const expected: typeof output = [
+      {
+        type: "association.created",
+        version: 1,
+        source: "admin",
+        association: "cnamus",
+        occurredAt: context.now.toISOString(),
+        data: {
+          slug: "cnamus",
+          displayName: "CNAMUS",
+          status: "ACTIVE",
+          commissionRate: ASSOCIATION_SUBSCRIPTION_TEST.commissionRate,
+          defaultVatRate: 0,
+          overdraftLimitCents: 0,
+          membershipFeeCents: 0,
+        },
+      },
+    ]
+    assert.deepEqual(output, expected)
+  })
+
+  it("should publish nothing when the creation is refused", async () => {
+    // Arrange - Given
+    const gatewayFakeClient = GatewayFakeClient.fake()
+    await createAssociationTest("CNAMUS")
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const input: ApiInputs["association"]["create"] = {
+      body: ASSOCIATION_CREATE_TEST,
+      headers: { authorization: alice.authorization },
+    }
+    const context = getTestContext(input.headers)
+
+    // Act - When
+    const creation = call(apiRouter.association.create, input, { context })
+
+    // Assert - Then
+    await assert.rejects(creation, getConflictError(["name", "slug"]))
+    await runQueuedJobsTest()
+    const output = gatewayFakeClient.getPublishedEvents()
+    const expected: typeof output = []
     assert.deepEqual(output, expected)
   })
 })

@@ -30,6 +30,8 @@ export const associationUpdateRouter = authenticatedProcedure.association.update
         }),
         changes: input.body,
         modifiedBy: authenticatedUserId,
+        requestId: null,
+        now: context.now,
       })
     })
   },

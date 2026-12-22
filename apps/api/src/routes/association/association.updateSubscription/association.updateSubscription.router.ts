@@ -19,6 +19,8 @@ export const associationUpdateSubscriptionRouter =
         managedAssociationsCondition: null,
         changes: input.body,
         modifiedBy: authenticatedUserId,
+        requestId: null,
+        now: context.now,
       })
     })
   })

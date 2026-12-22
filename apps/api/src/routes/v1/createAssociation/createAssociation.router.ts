@@ -6,7 +6,7 @@ import { requireAccess, v1Procedure } from "../procedures.ts"
 
 export const createAssociationRouter = v1Procedure
   .use(requireAccess("STUDRP_ADMIN"))
-  .createAssociation.handler(async ({ input }) => {
+  .createAssociation.handler(async ({ input, context }) => {
     const { slug } = input.body
 
     await database.transaction().execute(async (transaction) => {
@@ -14,6 +14,8 @@ export const createAssociationRouter = v1Procedure
         transaction,
         association: getAssociationCreateFromV1(input.body),
         modifiedBy: null,
+        requestId: context.requestId,
+        now: context.now,
       })
     })
 

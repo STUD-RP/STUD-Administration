@@ -17,6 +17,8 @@ export const associationCreateRouter = authenticatedProcedure.association.create
         transaction,
         association: input.body,
         modifiedBy: authenticatedUserId,
+        requestId: null,
+        now: context.now,
       })
     })
   },
