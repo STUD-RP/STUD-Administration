@@ -15,6 +15,7 @@ import { UserSearchUI } from "./UserSearchUI.tsx"
 
 const PREFERENCES_KEY = "user.search.preferences"
 
+const CREATE_LABEL = "Créer un utilisateur"
 const COLUMNS_LABEL = "Colonnes"
 const ROW_SELECT_LABEL = "Sélectionner la ligne"
 const SELECTION_ACTIONS_LABEL = "Actions"
@@ -28,6 +29,8 @@ const ASSOCIATIONS_ALL_LABEL = "Toutes les associations"
 const LAST_CONNECTION_LABEL = "Dernière connexion"
 const SORT_ASCENDING_LABEL = "Trier par ordre croissant"
 const GROUP_EMPTY_LABEL = "Aucun"
+
+const SMALL_SCREEN_MAX_WIDTH = 640
 
 const USERS: UserSearchItem[] = [...USER_SEARCH_ITEMS_MOCK]
 const USERS_OF_AN_ASSOCIATION: UserSearchItem[] = [
@@ -110,7 +113,7 @@ const meta = preview.meta({
   decorators: [
     (Story) => {
       return (
-        <div className="flex h-144 flex-col">
+        <div className="flex h-144 w-screen flex-col">
           <Story />
         </div>
       )
@@ -141,6 +144,17 @@ SuperAdministrator.test(
     await expect(output).toEqual(expected)
   },
 )
+
+SuperAdministrator.test("should link to the creation of a user", async ({ canvas }) => {
+  // Arrange - Given
+  const expected = "/user/users/create"
+
+  // Act - When
+  const output = await canvas.findByRole("link", { name: CREATE_LABEL })
+
+  // Assert - Then
+  await expect(output).toHaveAttribute("href", expected)
+})
 
 SuperAdministrator.test("should show the role of each user", async ({ canvasElement }) => {
   // Arrange - Given
@@ -418,6 +432,63 @@ AssociationAdministrator.test(
     const expected: HTMLElement[] = []
     await expect(output).toEqual(expected)
     await expect(canvas.queryByRole("button", { name: SELECTION_ACTIONS_LABEL })).toBeNull()
+  },
+)
+
+AssociationAdministrator.test(
+  "should offer no creation of a user to an association administrator",
+  async ({ canvas, canvasElement }) => {
+    // Arrange - Given
+    await findUserRow(canvasElement, USER_SEARCH_ITEM_LUCAS_MOCK)
+
+    // Act - When
+    const output = canvas.queryByRole("link", { name: CREATE_LABEL })
+
+    // Assert - Then
+    const expected = null
+    await expect(output).toBe(expected)
+  },
+)
+
+export const Mobile = meta.story({
+  args: {
+    paginationInformation: {
+      page: 2,
+      totalItems: PAGINATION_PER_PAGE_DEFAULT * 100,
+      itemsPerPage: PAGINATION_PER_PAGE_DEFAULT,
+      itemsLength: PAGINATION_PER_PAGE_DEFAULT,
+    },
+  },
+  globals: {
+    viewport: { value: "mobile1", isRotated: false },
+  },
+})
+
+Mobile.test(
+  "should keep the selection actions, the pagination and the creation side by side on a small screen",
+  async ({ canvas }) => {
+    // Arrange - Given
+    const selectionActions = await canvas.findByRole("button", { name: SELECTION_ACTIONS_LABEL })
+    const previousPage = await canvas.findByRole("button", { name: "Page précédente" })
+    const nextPage = await canvas.findByRole("button", { name: "Page suivante" })
+    const create = await canvas.findByRole("link", { name: CREATE_LABEL })
+
+    await waitFor(async () => {
+      await expect(window.innerWidth).toBeLessThan(SMALL_SCREEN_MAX_WIDTH)
+    })
+
+    // Act - When
+    const output = [selectionActions, previousPage, nextPage, create].flatMap((element) => {
+      const { left, right } = element.getBoundingClientRect()
+      return [left, right]
+    })
+
+    // Assert - Then
+    const expected = output.toSorted((a, b) => {
+      return a - b
+    })
+    await expect(output).toEqual(expected)
+    await expect(Math.max(...output)).toBeLessThanOrEqual(window.innerWidth)
   },
 )
 

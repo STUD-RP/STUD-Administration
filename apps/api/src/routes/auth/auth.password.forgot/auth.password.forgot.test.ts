@@ -6,9 +6,11 @@ import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import type { ApiInputs } from "../../../_test/utils.ts"
 import {
+  createAuthTest,
   createClassicUserTest,
   getTestContext,
   getUserPasswordResetToken,
+  signInClassicTest,
 } from "../../../_test/utils.ts"
 import { SendEmailJob } from "../../../jobs/SendEmailJob.ts"
 import { apiRouter } from "../../router.ts"
@@ -61,5 +63,36 @@ describe("auth.password.forgot", () => {
       },
     })
     fake.assertPushedCount(1)
+  })
+
+  it("should let an invited user who never chose a password choose one", async () => {
+    // Arrange - Given
+    QueueManager.fake()
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const email = "bob@example.com"
+    const { id: bobId } = await call(
+      apiRouter.user.create,
+      {
+        body: { displayName: "Bob", email, role: "associationAdministrator", associationIds: [] },
+        headers: { authorization: alice.authorization },
+      },
+      { context: getTestContext({ authorization: alice.authorization }) },
+    )
+    const invitationToken = await getUserPasswordResetToken(bobId)
+    const input = buildInput(email)
+
+    // Act - When
+    await call(apiRouter.auth.password.forgot, input, { context: getTestContext() })
+
+    // Assert - Then
+    const passwordResetToken = await getUserPasswordResetToken(bobId)
+    assert.notStrictEqual(passwordResetToken, invitationToken)
+    const password = "bob-password"
+    await call(
+      apiRouter.auth.password.reset,
+      { body: { token: passwordResetToken, password } },
+      { context: getTestContext() },
+    )
+    await signInClassicTest({ email, password })
   })
 })

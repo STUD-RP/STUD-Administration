@@ -31,3 +31,7 @@ _Avoid_: SuperAdmin, admin
 **Association Administrator**:
 A **User** who manages the **Associations** assigned to them, and the other Association Administrators of those Associations. One with no Association assigned manages nothing.
 _Avoid_: Admin, Admin of Association
+
+**Invitation**:
+The email a new **User** receives when a **Super Administrator** creates them. Its link lets them choose their first password.
+_Avoid_: Sign up, registration, activation

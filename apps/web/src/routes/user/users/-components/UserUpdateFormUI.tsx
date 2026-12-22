@@ -1,34 +1,18 @@
 import type { AssociationSummary } from "@repo/models/Association"
 import type { UserGetOutput, UserInfo, UserUpdate } from "@repo/models/AuthUser"
-import { USER_ROLES, UserUpdateZodObject } from "@repo/models/AuthUser"
-import { deduplicateBy } from "@repo/utils/array"
+import { UserUpdateZodObject } from "@repo/models/AuthUser"
 import { useSelector } from "@tanstack/react-form"
-import { Info, ShieldCheck } from "lucide-react"
-import { useState } from "react"
+import { Info } from "lucide-react"
 import { useTranslations } from "use-intl"
-import { Combobox } from "../../../../Design/Combobox/Combobox.tsx"
 import { FormActions } from "../../../../Design/Form/FormActions.tsx"
-import {
-  FormField,
-  FormFieldDescription,
-  FormFieldError,
-  FormFieldLabel,
-} from "../../../../Design/Form/FormField.tsx"
+import { FormField, FormFieldLabel } from "../../../../Design/Form/FormField.tsx"
 import { FormInput } from "../../../../Design/Form/FormInput.tsx"
+import { FormInputField } from "../../../../Design/Form/FormInputField.tsx"
 import { FormSectionCard, FormSectionRow } from "../../../../Design/Form/FormSectionCard.tsx"
-import {
-  getIsFieldErrorVisible,
-  handleFieldChangeAndLeave,
-  useFormZodI18n,
-} from "../../../../Hook/useFormZodI18n.ts"
+import { useFormZodI18n } from "../../../../Hook/useFormZodI18n.ts"
 import type { UseInfiniteSearchOutput } from "../../../../Hook/useInfiniteSearch.ts"
-import { UserRoleBadge } from "./UserRoleBadge.tsx"
-
-const USER_UPDATE_FIELD_LABEL_KEYS = {
-  displayName: "User.displayName.label",
-  role: "User.role.label",
-  associationIds: "User.associations.label",
-} as const satisfies Record<keyof UserUpdate, string>
+import { UserAccessFormSection } from "./UserAccessFormSection.tsx"
+import { USER_FIELD_LABEL_KEYS } from "./userFieldLabelKeys.ts"
 
 export interface UserUpdateFormUIProps {
   user: UserGetOutput
@@ -41,15 +25,13 @@ export const UserUpdateFormUI: React.FC<UserUpdateFormUIProps> = (props) => {
   const { user, associationSearch, authenticatedUser, onUpdate } = props
   const t = useTranslations()
 
-  const [associationsPicked, setAssociationsPicked] = useState<AssociationSummary[]>([])
-
   const isReadOnly = authenticatedUser.role !== "superAdministrator"
   const isOwnAccount = authenticatedUser.id === user.id
 
   const form = useFormZodI18n({
     schema: UserUpdateZodObject,
     getFieldNameLabel: (fieldName) => {
-      return t(USER_UPDATE_FIELD_LABEL_KEYS[fieldName as keyof UserUpdate])
+      return t(USER_FIELD_LABEL_KEYS[fieldName as keyof UserUpdate])
     },
     defaultValues: {
       displayName: user.displayName,
@@ -73,29 +55,6 @@ export const UserUpdateFormUI: React.FC<UserUpdateFormUIProps> = (props) => {
   const isSubmitting = useSelector(form.store, (state) => {
     return state.isSubmitting
   })
-  const isSuperAdministrator = useSelector(form.store, (state) => {
-    return state.values.role === "superAdministrator"
-  })
-
-  const roleItems = USER_ROLES.map((role) => {
-    return {
-      value: role,
-      label: t(`User.role.values.${role}`),
-      display: <UserRoleBadge role={role} />,
-    }
-  })
-  const getAssociationOptions = (
-    associationIds: Array<AssociationSummary["id"]>,
-  ): AssociationSummary[] => {
-    const associationsSelected = [...user.associations, ...associationsPicked].filter(
-      (association) => {
-        return associationIds.includes(association.id)
-      },
-    )
-    return deduplicateBy([...associationSearch.items, ...associationsSelected], (association) => {
-      return association.id
-    })
-  }
 
   return (
     <form
@@ -116,26 +75,14 @@ export const UserUpdateFormUI: React.FC<UserUpdateFormUIProps> = (props) => {
         <FormSectionRow className="lg:grid-cols-2">
           <form.Field name="displayName">
             {(field) => {
-              const isInvalid = getIsFieldErrorVisible(field)
               return (
-                <FormField data-invalid={isInvalid}>
-                  <FormFieldLabel htmlFor={field.name} isMandatory>
-                    {t("User.displayName.label")}
-                  </FormFieldLabel>
-                  <FormInput
-                    id={field.name}
-                    name={field.name}
-                    type="text"
-                    value={field.state.value}
-                    onChange={(event) => {
-                      field.handleChange(event.target.value)
-                    }}
-                    onBlur={field.handleBlur}
-                    readOnly={isReadOnly}
-                    aria-invalid={isInvalid}
-                  />
-                  {isInvalid ? <FormFieldError errors={field.state.meta.errors} /> : <></>}
-                </FormField>
+                <FormInputField
+                  field={field}
+                  label={t("User.displayName.label")}
+                  isMandatory
+                  type="text"
+                  readOnly={isReadOnly}
+                />
               )
             }}
           </form.Field>
@@ -147,83 +94,26 @@ export const UserUpdateFormUI: React.FC<UserUpdateFormUIProps> = (props) => {
         </FormSectionRow>
       </FormSectionCard>
 
-      <FormSectionCard title={t("User.sections.access")} icon={<ShieldCheck size={18} />}>
-        <FormSectionRow className="lg:grid-cols-2">
-          <form.Field name="role">
-            {(field) => {
-              return (
-                <FormField>
-                  <FormFieldLabel htmlFor={field.name} isMandatory>
-                    {t("User.role.label")}
-                  </FormFieldLabel>
-                  <Combobox
-                    id={field.name}
-                    data={roleItems}
-                    selectedValue={field.state.value}
-                    onSelect={(role) => {
-                      if (role == null) {
-                        return
-                      }
-                      handleFieldChangeAndLeave(field, role)
-                      if (role === "superAdministrator") {
-                        form.setFieldValue("associationIds", [])
-                      }
-                    }}
-                    disabled={isReadOnly || isOwnAccount}
+      <form.Field name="role">
+        {(roleField) => {
+          return (
+            <form.Field name="associationIds">
+              {(associationIdsField) => {
+                return (
+                  <UserAccessFormSection
+                    roleField={roleField}
+                    associationIdsField={associationIdsField}
+                    associationsAssigned={user.associations}
+                    associationSearch={associationSearch}
+                    isReadOnly={isReadOnly}
+                    isOwnAccount={isOwnAccount}
                   />
-                  {isOwnAccount && !isReadOnly ? (
-                    <FormFieldDescription>{t("User.updateRole.ownAccount")}</FormFieldDescription>
-                  ) : (
-                    <></>
-                  )}
-                </FormField>
-              )
-            }}
-          </form.Field>
-
-          <form.Field name="associationIds">
-            {(field) => {
-              const associationOptions = getAssociationOptions(field.state.value)
-              const isInvalid = getIsFieldErrorVisible(field)
-              return (
-                <FormField data-invalid={isInvalid}>
-                  <FormFieldLabel htmlFor={field.name}>
-                    {t("User.associations.label")}
-                  </FormFieldLabel>
-                  <Combobox
-                    id={field.name}
-                    variant="multiple"
-                    selectedItemsVariant="chips"
-                    data={associationOptions.map((association) => {
-                      return { value: association.id, label: association.name }
-                    })}
-                    selectedValues={field.state.value}
-                    onSelect={(associationIds) => {
-                      handleFieldChangeAndLeave(field, associationIds)
-                      setAssociationsPicked(
-                        associationOptions.filter((association) => {
-                          return associationIds.includes(association.id)
-                        }),
-                      )
-                    }}
-                    disabled={isReadOnly || isSuperAdministrator}
-                    aria-invalid={isInvalid}
-                    search={associationSearch.search}
-                  />
-                  {isSuperAdministrator ? (
-                    <FormFieldDescription>
-                      {t("User.associations.superAdministrator")}
-                    </FormFieldDescription>
-                  ) : (
-                    <></>
-                  )}
-                  {isInvalid ? <FormFieldError errors={field.state.meta.errors} /> : <></>}
-                </FormField>
-              )
-            }}
-          </form.Field>
-        </FormSectionRow>
-      </FormSectionCard>
+                )
+              }}
+            </form.Field>
+          )
+        }}
+      </form.Field>
 
       {isReadOnly ? (
         <></>

@@ -9,6 +9,7 @@ import { emailBase } from "@repo/models/Email"
 import { API_URL, WEB_URL } from "@repo/utils/configuration"
 import { calculateDate } from "@repo/utils/date"
 import { runIndependentTasks } from "@repo/utils/function"
+import { cancelEmailPendingChanges } from "../../../domain/AuthUser/cancelEmailPendingChanges.ts"
 import { SendEmailJob } from "../../../jobs/SendEmailJob.ts"
 import { authenticatedProcedure, publicProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
@@ -41,16 +42,7 @@ export const authEmailRouter = {
       duration: EMAIL_VERIFICATION_TOKEN_DURATION,
     })
     const user = await database.transaction().execute(async (transaction) => {
-      await transaction
-        .updateTable("User")
-        .set({
-          emailPending: null,
-          emailPendingToken: null,
-          emailPendingTokenExpirationDate: null,
-        })
-        .where("User.emailPending", "=", email)
-        .where("User.email", "is not", null)
-        .execute()
+      await cancelEmailPendingChanges({ transaction, email })
       return await transaction
         .updateTable("User")
         .set({

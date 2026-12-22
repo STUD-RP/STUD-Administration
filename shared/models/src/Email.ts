@@ -38,6 +38,12 @@ export const EMAILS_INPUTS = {
     durationAmount: z.coerce.number<number>().int().positive(),
     durationUnit: DurationUnitZod,
   }),
+  AuthInvitation: EmailInputBaseZodObject.extend({
+    userDisplayName: UserZod.displayName,
+    passwordResetToken: EntityZod.id,
+    durationAmount: z.coerce.number<number>().int().positive(),
+    durationUnit: DurationUnitZod,
+  }),
   AuthEmailUpdateWarning: EmailInputBaseZodObject.extend({
     emailOld: EmailZod,
     emailPending: EmailZod,
@@ -55,6 +61,10 @@ export const EmailSendZodObject = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("AuthPasswordReset"),
     input: EMAILS_INPUTS.AuthPasswordReset,
+  }),
+  z.object({
+    type: z.literal("AuthInvitation"),
+    input: EMAILS_INPUTS.AuthInvitation,
   }),
   z.object({
     type: z.literal("AuthEmailUpdateWarning"),
