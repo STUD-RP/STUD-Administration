@@ -67,15 +67,15 @@ export const STATUS_V1_BY_STATUS = {
   suspended: "SUSPENDED",
 } as const satisfies Record<AssociationStatus, AssociationStatusV1>
 
-/** Never negative and in euros, like the prices of an association. */
-const AssociationCentsV1Zod = z.int().min(0).max(INTEGER_SIGNED_32_BIT_MAXIMUM)
+/** An amount in euros, never negative. */
+export const CentsV1Zod = z.int().min(0).max(INTEGER_SIGNED_32_BIT_MAXIMUM)
 
 export const AssociationSettingsV1ZodObject = z.object({
   commissionRate: AssociationZod.commissionRate,
   defaultVatRate: AssociationZod.defaultVatRate,
-  overdraftLimitCents: AssociationCentsV1Zod,
-  membershipFeeCents: AssociationCentsV1Zod,
-  hostingFeeCents: AssociationCentsV1Zod,
+  overdraftLimitCents: CentsV1Zod,
+  membershipFeeCents: CentsV1Zod,
+  hostingFeeCents: CentsV1Zod,
 })
 export type AssociationSettingsV1 = z.infer<typeof AssociationSettingsV1ZodObject>
 

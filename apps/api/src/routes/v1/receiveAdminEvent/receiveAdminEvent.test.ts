@@ -1,9 +1,16 @@
-import { EventReceivedZod } from "@repo/models/Event"
+import type { EventReceivedType } from "@repo/models/Event"
+import { EventReceivedZodObject } from "@repo/models/Event"
 import assert from "node:assert/strict"
 import { afterEach, describe, it } from "bun:test"
-import { createJobTest, runQueuedJobsTest } from "../../../_test/utils.ts"
+import {
+  createAssociationTest,
+  createJobTest,
+  getQueuedJobsDataTest,
+  runInTransactionTest,
+  runQueuedJobsTest,
+} from "../../../_test/utils.ts"
 import type { HandleEventInput } from "../../../domain/Event/eventHandlers.ts"
-import { EVENT_HANDLERS } from "../../../domain/Event/eventHandlers.ts"
+import { EVENT_HANDLERS, handleEvent } from "../../../domain/Event/eventHandlers.ts"
 import { HandleEventJob } from "../../../jobs/HandleEventJob.ts"
 import {
   CALLER_STUDRP_ADMIN,
@@ -18,17 +25,36 @@ const ROUTE = { method: "POST", path: "/v1/webhooks/events" } as const
 const RECEIVED = { status: 200, body: { received: true, duplicate: false } } as const
 const DUPLICATE = { status: 200, body: { received: true, duplicate: true } } as const
 
-const { [EVENT_SALE_RECORDED.type]: SALE_RECORDED_HANDLER } = EVENT_HANDLERS
+const { "sale.recorded": SALE_RECORDED_HANDLER } = EVENT_HANDLERS
+
+const PAYMENT_DATA = {
+  paymentId: "6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c",
+  purpose: "MEMBERSHIP",
+  method: "ONLINE",
+  status: "SUCCEEDED",
+  amountCents: 1100,
+  split: { commissionRate: 0.045, associationAmountCents: 1051, platformAmountCents: 49 },
+  studentId: "3f1c2a8e-7b6d-4e15-9c4a-1d2e3f4a5b6c",
+} as const
+const DATA_BY_TYPE: Record<EventReceivedType, Record<string, unknown>> = {
+  "student.anonymized": { studentId: PAYMENT_DATA.studentId },
+  "sale.recorded": EVENT_SALE_RECORDED.data,
+  "sale.cancelled": EVENT_SALE_RECORDED.data,
+  "payment.succeeded": PAYMENT_DATA,
+  "payment.refunded": { ...PAYMENT_DATA, status: "REFUNDED" },
+  "accounting.entry.created": EVENT_SALE_RECORDED.data,
+}
 
 describe("receiveAdminEvent", () => {
   afterEach(() => {
-    EVENT_HANDLERS[EVENT_SALE_RECORDED.type] = SALE_RECORDED_HANDLER
+    EVENT_HANDLERS["sale.recorded"] = SALE_RECORDED_HANDLER
   })
 
-  for (const type of EventReceivedZod.type.options) {
+  for (const [type, data] of Object.entries(DATA_BY_TYPE)) {
     it(`should receive an event "${type}"`, async () => {
       // Arrange - Given
-      const input = { ...EVENT_SALE_RECORDED, type, source: "stud", correlationId: null }
+      await createAssociationTest("CNAMUS")
+      const input = { ...EVENT_SALE_RECORDED, type, data, source: "stud", correlationId: null }
 
       // Act - When
       const output = await deliverEventTest(input)
@@ -55,6 +81,44 @@ describe("receiveAdminEvent", () => {
     assert.deepEqual([outputBefore, outputAfter], expected)
   })
 
+  for (const [type, personalData] of [
+    ["payment.succeeded", PAYMENT_DATA.studentId],
+    ["payment.refunded", PAYMENT_DATA.studentId],
+  ] as const) {
+    it(`should never save which student an event "${type}" is about`, async () => {
+      // Arrange - Given
+      await deliverEventTest({ ...EVENT_SALE_RECORDED, type, data: DATA_BY_TYPE[type] })
+
+      // Act - When
+      const jobsData = await getQueuedJobsDataTest()
+
+      // Assert - Then
+      const output = jobsData.map((data) => {
+        return data.includes(personalData)
+      })
+      const expected = [false]
+      assert.deepEqual(output, expected)
+    })
+  }
+
+  it("should fail to handle the payment of an association that does not exist", async () => {
+    // Arrange - Given
+    const event = EventReceivedZodObject.parse({
+      ...EVENT_SALE_RECORDED,
+      type: "payment.succeeded",
+      data: PAYMENT_DATA,
+    })
+
+    // Act - When
+    const output = runInTransactionTest(async (transaction) => {
+      await handleEvent(event.type, { transaction, event })
+    })
+
+    // Assert - Then
+    const expected = new Error('Association "cnamus" does not exist.')
+    await assert.rejects(output, expected)
+  })
+
   it("should receive once an event delivered several times at the same instant", async () => {
     // Arrange - Given
     const deliveriesCount = 5
@@ -77,7 +141,7 @@ describe("receiveAdminEvent", () => {
   it("should handle an event once, even when its job runs again", async () => {
     // Arrange - Given
     const output: Array<HandleEventInput["event"]> = []
-    EVENT_HANDLERS[EVENT_SALE_RECORDED.type] = async ({ event }) => {
+    EVENT_HANDLERS["sale.recorded"] = async ({ event }) => {
       output.push(event)
     }
 
@@ -94,7 +158,7 @@ describe("receiveAdminEvent", () => {
   it("should receive again an event that could not be handled", async () => {
     // Arrange - Given
     const error = new Error("The sale is not valid.")
-    EVENT_HANDLERS[EVENT_SALE_RECORDED.type] = async () => {
+    EVENT_HANDLERS["sale.recorded"] = async () => {
       throw error
     }
     await deliverEventTest(EVENT_SALE_RECORDED)
@@ -175,6 +239,22 @@ describe("receiveAdminEvent", () => {
     ["an invalid id", { ...EVENT_SALE_RECORDED, id: "1" }],
     ["no data", { ...EVENT_SALE_RECORDED, data: null }],
     ["an invalid date", { ...EVENT_SALE_RECORDED, occurredAt: "2026-11-10" }],
+    [
+      "a payment without the commission",
+      {
+        ...EVENT_SALE_RECORDED,
+        type: "payment.succeeded",
+        data: { ...PAYMENT_DATA, split: undefined },
+      },
+    ],
+    [
+      "a payment of a negative amount",
+      {
+        ...EVENT_SALE_RECORDED,
+        type: "payment.refunded",
+        data: { ...PAYMENT_DATA, amountCents: -1 },
+      },
+    ],
   ] as const) {
     it(`should answer 422 to a signed event with ${description}`, async () => {
       // Arrange - Given

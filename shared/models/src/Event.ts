@@ -1,6 +1,6 @@
 import type { Association } from "./Association.ts"
 import type { AssociationSettingsV1, AssociationStatusV1 } from "./AssociationV1.ts"
-import { getAssociationSettingsV1, STATUS_V1_BY_STATUS } from "./AssociationV1.ts"
+import { CentsV1Zod, getAssociationSettingsV1, STATUS_V1_BY_STATUS } from "./AssociationV1.ts"
 import { AssociationZod } from "./Association.ts"
 import type { Entity } from "./Entity.ts"
 import { BooleanZod, EntityZod } from "./Entity.ts"
@@ -45,21 +45,18 @@ export interface EventPublished {
 }
 
 /**
- * A business fact another service published, for the types the gateway delivers to this one.
- *
- * @see https://github.com/STUD-RP/api-gateway/blob/main/subscriptions.yaml
+ * What this service reads of a payment. The rest, such as the student who paid, is dropped before the event is saved.
  */
-export const EventReceivedZod = {
+export const PaymentEventDataZodObject = z.object({
+  paymentId: EntityZod.id,
+  amountCents: CentsV1Zod,
+  split: z.object({ platformAmountCents: CentsV1Zod }),
+})
+export type PaymentEventData = z.infer<typeof PaymentEventDataZodObject>
+
+const EventReceivedEnvelopeZod = {
   /** The same at each delivery, as the gateway may deliver an event several times. */
   id: EntityZod.id,
-  type: z.enum([
-    "student.anonymized",
-    "sale.recorded",
-    "sale.cancelled",
-    "payment.succeeded",
-    "payment.refunded",
-    "accounting.entry.created",
-  ]),
 
   /** The version of the shape of `data`. */
   version: z.int().min(1),
@@ -67,10 +64,35 @@ export const EventReceivedZod = {
 
   /** An ISO 8601 date, as the event is saved as JSON. */
   occurredAt: z.iso.datetime({ offset: true }),
-  data: z.record(z.string(), z.unknown()),
 }
-export const EventReceivedZodObject = z.object(EventReceivedZod)
+
+/**
+ * A business fact another service published, for the types the gateway delivers to this one.
+ *
+ * @see https://github.com/STUD-RP/api-gateway/blob/main/subscriptions.yaml
+ */
+export const EventReceivedZodObject = z.discriminatedUnion("type", [
+  z.object({
+    ...EventReceivedEnvelopeZod,
+    type: z.literal(["payment.succeeded", "payment.refunded"]),
+    data: PaymentEventDataZodObject,
+  }),
+  z.object({
+    ...EventReceivedEnvelopeZod,
+    type: z.literal([
+      "student.anonymized",
+      "sale.recorded",
+      "sale.cancelled",
+      "accounting.entry.created",
+    ]),
+    data: z.record(z.string(), z.unknown()),
+  }),
+])
 export type EventReceived = z.infer<typeof EventReceivedZodObject>
+
+export type EventReceivedType = EventReceived["type"]
+type EventReceivedByType = { [Event in EventReceived as Event["type"]]: Event }
+export type EventReceivedOfType<Type extends EventReceivedType> = EventReceivedByType[Type]
 
 export const EventReceivedOutputZodObject = z.object({
   received: z.literal(true),

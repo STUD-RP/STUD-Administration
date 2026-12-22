@@ -15,6 +15,7 @@ import {
   getGroupByZod,
   getSortZod,
 } from "./Entity.ts"
+import type { Timezone } from "./I18n.ts"
 import { CountryISOZod, PriceZod } from "./I18n.ts"
 
 export const ASSOCIATION_NAME_MIN_LENGTH = 2
@@ -28,6 +29,9 @@ export const ASSOCIATION_SLUG_MAX_LENGTH = 40
 export const getAssociationSlugSuggestion = (name: string): string => {
   return slugify(name, "").slice(0, ASSOCIATION_SLUG_MAX_LENGTH).replace(/-$/u, "")
 }
+
+/** Decides the day, the month and the year each payment of an association counts in, whoever reads them. */
+export const ASSOCIATION_TIMEZONE = "Europe/Paris" satisfies Timezone
 
 export const ASSOCIATION_STATUSES = ["active", "suspended"] as const
 export type AssociationStatus = (typeof ASSOCIATION_STATUSES)[number]

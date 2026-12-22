@@ -24,6 +24,7 @@ import {
   getMonthYearKey,
   getMonthYearKeyFromDate,
   getNextCalendarDayStartDate,
+  getYearCalendarDayRange,
   parseISO8601DurationSeconds,
   parseMonthYearKey,
   prettyMilliseconds,
@@ -1365,6 +1366,20 @@ describe("date", () => {
       // Assert - Then
       const expected = "0050-12-01"
       assert.strictEqual(output, expected)
+    })
+  })
+
+  describe("getYearCalendarDayRange", () => {
+    it("should return the first and the last day of the year", () => {
+      // Arrange - Given
+      const input = 2026
+
+      // Act - When
+      const output = getYearCalendarDayRange(input)
+
+      // Assert - Then
+      const expected = ["2026-01-01", "2026-12-31"]
+      assert.deepEqual(output, expected)
     })
   })
 

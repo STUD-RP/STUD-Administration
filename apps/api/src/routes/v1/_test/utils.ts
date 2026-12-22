@@ -2,6 +2,7 @@ import type { AssociationV1 } from "@repo/models/AssociationV1"
 import type { EventReceived } from "@repo/models/Event"
 import crypto from "node:crypto"
 import { ADMIN_WEBHOOK_SECRET, GATEWAY_SECRET } from "../../../configuration.ts"
+import { runQueuedJobsTest } from "../../../_test/utils.ts"
 import type { Caller } from "../getCaller.ts"
 import { handleV1Request } from "../handleV1Request.ts"
 
@@ -94,4 +95,14 @@ export const deliverEventTest = async (event: unknown): Promise<RequestV1TestOut
     body,
   })
   return { status: response.status, body: await response.json() }
+}
+
+/**
+ * Receives each event once the previous one is handled, so they change things in this order.
+ */
+export const receiveEventsTest = async (events: readonly EventReceived[]): Promise<void> => {
+  for (const event of events) {
+    await deliverEventTest(event)
+    await runQueuedJobsTest()
+  }
 }

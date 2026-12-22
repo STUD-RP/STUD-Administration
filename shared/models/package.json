@@ -12,6 +12,8 @@
     "./Health": "./src/Health.ts",
     "./I18n": "./src/I18n.ts",
     "./LogData": "./src/LogData.ts",
+    "./Payment": "./src/Payment.ts",
+    "./PaymentV1": "./src/PaymentV1.ts",
     "./mock/*": "./src/mock/*.ts"
   },
   "scripts": {

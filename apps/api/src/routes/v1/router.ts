@@ -7,6 +7,7 @@ import { createAdminAccountRouter } from "./createAdminAccount/createAdminAccoun
 import { getBankSettingsRouter } from "./getBankSettings/getBankSettings.router.ts"
 import { putBankSettingsRouter } from "./putBankSettings/putBankSettings.router.ts"
 import { getBankSettingsForMoneyRouter } from "./getBankSettingsForMoney/getBankSettingsForMoney.router.ts"
+import { getCommissionSummaryRouter } from "./getCommissionSummary/getCommissionSummary.router.ts"
 import { receiveAdminEventRouter } from "./receiveAdminEvent/receiveAdminEvent.router.ts"
 
 export const v1Router = {
@@ -19,5 +20,6 @@ export const v1Router = {
   getBankSettings: getBankSettingsRouter,
   putBankSettings: putBankSettingsRouter,
   getBankSettingsForMoney: getBankSettingsForMoneyRouter,
+  getCommissionSummary: getCommissionSummaryRouter,
   receiveAdminEvent: receiveAdminEventRouter,
 }

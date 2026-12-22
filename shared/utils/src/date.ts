@@ -279,7 +279,7 @@ export const calculateDate = (input: CalculateDateInput): Date => {
 const CALENDAR_DAY_REGEX = /^\d{4}-\d{2}-\d{2}$/u
 const CALENDAR_DAY_LENGTH = "YYYY-MM-DD".length
 const CALENDAR_DAY_YEAR_LENGTH = "YYYY".length
-const COMMON_ERA_FIRST_YEAR = 1
+export const COMMON_ERA_FIRST_YEAR = 1
 
 /**
  * A day with no time and no timezone, formatted `YYYY-MM-DD`. Build one with {@link parseCalendarDay}, never with `new Date(calendarDay)`, which reads it as UTC midnight.
@@ -325,7 +325,7 @@ export interface CalculateCalendarDayInput {
   duration: CalendarDayDuration
 }
 
-const CALENDAR_DAY_LAST_YEAR = 10 ** CALENDAR_DAY_YEAR_LENGTH - 1
+export const CALENDAR_DAY_LAST_YEAR = 10 ** CALENDAR_DAY_YEAR_LENGTH - 1
 
 /**
  * Stops at the first and the last day a `YYYY-MM-DD` form can write (`0001-01-01` and `9999-12-31`), so string order stays day order.
@@ -382,6 +382,16 @@ export const getMonthYearFirstCalendarDay = (monthYear: MonthYear): CalendarDay 
   return createCalendarDayFromDate(
     createUTCDate({ year: monthYear.year, monthIndex: monthYear.month - 1, day: 1 }),
   )
+}
+
+/**
+ * Returns the first and the last day of the year.
+ */
+export const getYearCalendarDayRange = (year: MonthYear["year"]): [CalendarDay, CalendarDay] => {
+  return [
+    getMonthYearFirstCalendarDay({ year, month: 1 }),
+    createCalendarDayFromDate(createUTCDate({ year, monthIndex: MONTHS_PER_YEAR - 1, day: 31 })),
+  ]
 }
 
 export interface FormatCalendarDayInput {

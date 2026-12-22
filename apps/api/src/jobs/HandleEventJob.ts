@@ -1,7 +1,7 @@
 import { exponentialBackoff, Job } from "@boringnode/queue"
 import type { JobOptions } from "@boringnode/queue/types"
 import type { EventReceived } from "@repo/models/Event"
-import { EVENT_HANDLERS } from "../domain/Event/eventHandlers.ts"
+import { handleEvent } from "../domain/Event/eventHandlers.ts"
 import { database } from "../tools/database/database.ts"
 
 export class HandleEventJob extends Job<EventReceived> {
@@ -27,7 +27,7 @@ export class HandleEventJob extends Job<EventReceived> {
         .returning("EventReceived.id")
         .executeTakeFirst()
       if (eventToHandle != null) {
-        await EVENT_HANDLERS[event.type]?.({ transaction, event })
+        await handleEvent(event.type, { transaction, event })
       }
     })
   }

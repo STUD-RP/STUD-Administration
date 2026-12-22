@@ -285,6 +285,8 @@ export type I18nLocale = "en-GB" | "fr-FR"
 
 export type LogAction = "create" | "update"
 
+export type PaymentStatus = "refunded" | "succeeded"
+
 export type Theme = "dark" | "light" | "system"
 
 export type UserRole = "associationAdministrator" | "superAdministrator"
@@ -335,6 +337,16 @@ export interface LogData {
   newValue: Json | null
   oldValue: Json | null
   table: string
+}
+
+export interface Payment {
+  amountCents: number
+  associationId: string
+  commissionCents: number
+  currency: Currency
+  id: string
+  paidAt: Timestamp | null
+  status: PaymentStatus
 }
 
 export interface queue_jobs {
@@ -405,6 +417,7 @@ export interface DB {
   Association: Association
   EventReceived: EventReceived
   LogData: LogData
+  Payment: Payment
   queue_jobs: queue_jobs
   queue_schedules: queue_schedules
   User: User

@@ -1,6 +1,12 @@
 import { deduplicate } from "@repo/utils/array"
 import type { CalendarDay } from "@repo/utils/date"
-import { DURATION_UNITS, parseCalendarDay } from "@repo/utils/date"
+import {
+  CALENDAR_DAY_LAST_YEAR,
+  COMMON_ERA_FIRST_YEAR,
+  DURATION_UNITS,
+  MONTHS_PER_YEAR,
+  parseCalendarDay,
+} from "@repo/utils/date"
 import { sortCompare } from "@repo/utils/math"
 import type { Primitive } from "@repo/utils/type"
 import * as z from "zod"
@@ -15,6 +21,11 @@ export const CalendarDayZod = z.string().transform((value, context): CalendarDay
   }
   return calendarDay
 })
+
+export const MonthYearZod = {
+  year: z.coerce.number<number>().int().min(COMMON_ERA_FIRST_YEAR).max(CALENDAR_DAY_LAST_YEAR),
+  month: z.int().min(1).max(MONTHS_PER_YEAR),
+}
 
 export const EntityZod = {
   id: z.uuid().toLowerCase(),

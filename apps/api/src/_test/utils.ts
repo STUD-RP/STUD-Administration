@@ -362,3 +362,10 @@ export const runQueuedJobsTest = async (): Promise<void> => {
   await queueDestroy()
   await queueInit()
 }
+
+export const getQueuedJobsDataTest = async (): Promise<string[]> => {
+  const jobs = await database.selectFrom("queue_jobs").select("queue_jobs.data").execute()
+  return jobs.map(({ data }) => {
+    return data
+  })
+}
