@@ -111,6 +111,16 @@ const startServer = async (
   }
 }
 
+const getHealthOnceDraining = async (
+  getHealth: StartServerOutput["getHealth"],
+): Promise<HealthResponse> => {
+  let health = await getHealth()
+  while (health.body.status === "UP") {
+    health = await getHealth()
+  }
+  return health
+}
+
 const stopServer = async (server: Bun.Subprocess): Promise<number> => {
   server.kill("SIGTERM")
   return await server.exited
@@ -228,7 +238,10 @@ describe("server", () => {
     server.kill("SIGTERM")
 
     // Act - When
-    const output = { health: await getHealth(), exitCode: await server.exited }
+    const output = {
+      health: await getHealthOnceDraining(getHealth),
+      exitCode: await server.exited,
+    }
 
     // Assert - Then
     const expected = { health: HEALTH_DOWN, exitCode: 0 }
