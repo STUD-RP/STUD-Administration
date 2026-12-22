@@ -53,23 +53,23 @@ Where an **Association** collects its card payments: a merchant code and an API 
 _Avoid_: Terminal, merchant
 
 **User**:
-A person who can sign in to this administration app. Students and members of an **Association** are not Users.
+A person who can sign in to this administration app. Their account, with its name, email and password, lives in Keycloak, shared with the other services of STUD'RP. Students and members of an **Association** are not Users.
 _Avoid_: Account, member, person
 
 **Role**:
-What a **User** may manage. Every User has exactly one Role, **Super Administrator** or **Association Administrator**.
+What a **User** may manage. Every User has exactly one Role, **Super Administrator** or **Association Administrator**. It comes from their account at each sign-in, and is read again while they use the app.
 _Avoid_: Permission, access right
 
 **Super Administrator**:
-A **User** who manages every User and every **Association**, without being assigned to any.
+A **User** who manages every User and every **Association**, without being assigned to any. Only the operator of Keycloak names one, and they join the Users at their first sign-in.
 _Avoid_: SuperAdmin, admin
 
 **Association Administrator**:
-A **User** who manages the **Associations** assigned to them, and the other Association Administrators of those Associations. One with no Association assigned manages nothing.
+A **User** who manages the **Associations** assigned to them, and the other Association Administrators of those Associations. One with no Association assigned can no longer sign in.
 _Avoid_: Admin, Admin of Association
 
 **Invitation**:
-The email a new **User** receives when a **Super Administrator** creates them. Its link lets them choose their first password.
+The email a person without an account receives when a **Super Administrator** creates their **User**. Its link lets them choose their first password.
 _Avoid_: Sign up, registration, activation
 
 **Service**:

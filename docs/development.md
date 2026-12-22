@@ -6,6 +6,7 @@
 
 - [Bun](https://bun.com/) v1.5.0
 - [Docker](https://www.docker.com/)
+- The [`keycloak-auth`](https://github.com/STUD-RP/keycloak-auth) repository, started as its README explains: every sign-in goes through its Keycloak
 
 ### Installation
 
@@ -49,23 +50,25 @@ bun run dev
 
 - [`apps/api`](../apps/api): <http://localhost:5176/api> (directly at <http://localhost:4500>)
 - [`apps/web`](../apps/web): <http://localhost:5176> (main application)
-- [Mailpit](https://mailpit.axllent.org/): <http://localhost:8026>, SMTP port: `1026`
 - [PostgreSQL](https://www.postgresql.org/) database (and job queue), port: `5434`
 - [AdminNeo](https://www.adminneo.org/): <http://localhost:4081>
 
-#### Seeded accounts
+Keycloak runs from its own repository: <http://localhost:8081/auth>. It sends the invitations to its own Mailpit: <http://localhost:8025>.
 
-`bun run database:seed` creates 12 Associations and 253 Users. Every account signs in with the password `test`.
+Keycloak only accepts the web app at <http://localhost:5176>, so changing `PORT` in `apps/web/.env` breaks the sign-in.
 
-The 3 team accounts are Super Administrators:
+#### Demo accounts
 
-| Name        | Email                     |
-| ----------- | ------------------------- |
-| Théo LUDWIG | `contact@theoludwig.fr`   |
-| Mina TOUAMA | `mina.touama@example.com` |
-| Aude BRUANT | `aude.bruant@example.com` |
+The accounts live in Keycloak, which asks each administrator to set up a one-time password at their first sign-in. The password of every demo account is `dev-password-studrp`:
 
-The seed generates the 250 other Users, mostly Association Administrators, for example `adele.bernard@example.com`.
+| Email                            | What it shows                            |
+| -------------------------------- | ---------------------------------------- |
+| `admin-studrp@studrp.example`    | A Super Administrator                    |
+| `bureau-cnamus@studrp.example`   | An Association Administrator of CNAMUS   |
+| `bureau-adecaweb@studrp.example` | An Association Administrator of ADECAWEB |
+| `etudiant-cnamus@studrp.example` | A student, whom the application refuses  |
+
+`bun run database:seed` creates 12 Associations and 253 Users, to fill the lists. CNAMUS and ADECAWEB are the Associations of the demo accounts. The seeded Users have no account in Keycloak, so nobody signs in as one of them, and saving their Associations fails.
 
 ### Database
 
@@ -89,17 +92,11 @@ bun run database:seed
 ### Scripts
 
 ```sh
-# Hash a password
-bun run --cwd apps/api password-hash
-
-# Generate a secret (e.g: `AUTH_SECRET` or `ENCRYPTION_KEY` in `apps/api/.env`)
+# Generate a secret (e.g: `ENCRYPTION_KEY` in `apps/api/.env`)
 bun run --cwd apps/api generate-secret
 
 # Storybook (UI components): http://localhost:6006
 bun run --cwd apps/web dev:storybook
-
-# React Email preview (emails templates): http://localhost:3500
-bun run --cwd apps/web dev:email
 ```
 
 ## Conventions

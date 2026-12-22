@@ -77,18 +77,16 @@ services:
         env:
             WEB_URL: https://stud-admin.tompr.fr
             API_INTERNAL_URL: http://admin-api:4500
+            KEYCLOAK_URL: https://stud-api.tompr.fr/auth
     api:
         image: ghcr.io/stud-rp/admin-api
         port: 4500
         health: /health
         database: true
-        smtp: true
         env:
             WEB_URL: https://stud-admin.tompr.fr
-            WEB_INTERNAL_URL: http://admin-web:4000
-            EMAIL_HOST: studrp-smtp
-            EMAIL_PORT: "587"
-            EMAIL_USER: noreply-admin@tompr.fr
+            KEYCLOAK_URL: https://stud-api.tompr.fr/auth
+            KEYCLOAK_INTERNAL_URL: http://keycloak:8080/auth
             GATEWAY_URL: http://gateway-api:8080
 ```
 
@@ -96,22 +94,24 @@ services:
 
 ### Environment variables
 
-| Variable                                                                                | Service      | Set by                                                    |
-| --------------------------------------------------------------------------------------- | ------------ | --------------------------------------------------------- |
-| `PORT`, `TZ`                                                                            | `web`, `api` | The server                                                |
-| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD` | `api`        | The server                                                |
-| `WEB_URL`                                                                               | `web`, `api` | `apps/admin.yml`                                          |
-| `API_INTERNAL_URL`                                                                      | `web`        | `apps/admin.yml`                                          |
-| `WEB_INTERNAL_URL`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`                            | `api`        | `apps/admin.yml`                                          |
-| `GATEWAY_URL`                                                                           | `api`        | `apps/admin.yml`                                          |
-| `AUTH_SECRET`                                                                           | `api`        | The infrastructure team                                   |
-| `ENCRYPTION_KEY`                                                                        | `api`        | The infrastructure team                                   |
-| `GATEWAY_SECRET`, `ADMIN_WEBHOOK_SECRET`                                                | `api`        | The infrastructure team, the same values as the gateway   |
-| `API_KEY`                                                                               | `web`, `api` | The infrastructure team, the same value for both services |
+| Variable                                                                                | Service      | Set by                                                  |
+| --------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------- |
+| `PORT`, `TZ`                                                                            | `web`, `api` | The server                                              |
+| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD` | `api`        | The server                                              |
+| `WEB_URL`                                                                               | `web`, `api` | `apps/admin.yml`                                        |
+| `API_INTERNAL_URL`                                                                      | `web`        | `apps/admin.yml`                                        |
+| `KEYCLOAK_URL`                                                                          | `web`, `api` | `apps/admin.yml`                                        |
+| `KEYCLOAK_INTERNAL_URL`                                                                 | `api`        | `apps/admin.yml`                                        |
+| `GATEWAY_URL`                                                                           | `api`        | `apps/admin.yml`                                        |
+| `ENCRYPTION_KEY`                                                                        | `api`        | The infrastructure team                                 |
+| `ADMIN_SERVICE_SECRET`                                                                  | `api`        | The infrastructure team, the same value as in Keycloak  |
+| `GATEWAY_SECRET`, `ADMIN_WEBHOOK_SECRET`                                                | `api`        | The infrastructure team, the same values as the gateway |
 
-`AUTH_SECRET`, `ENCRYPTION_KEY`, `GATEWAY_SECRET`, `ADMIN_WEBHOOK_SECRET` and `API_KEY` are secrets. The infrastructure team generates them and keeps them in its vault. A pull request only lists their names. `ENCRYPTION_KEY` never changes once set: the stored bank details become unreadable without it. Never write a value in a repository.
+`KEYCLOAK_URL` is the address browsers reach Keycloak at, and the one it signs its tokens with. `KEYCLOAK_INTERNAL_URL` is the address the API calls it at, inside the network of the server.
 
-`GATEWAY_SECRET` proves to the API that a `/v1` request comes from the gateway. `ADMIN_WEBHOOK_SECRET` signs the events that the gateway delivers. In production, the API does not start without `ENCRYPTION_KEY`, `GATEWAY_SECRET` and `ADMIN_WEBHOOK_SECRET`.
+`ENCRYPTION_KEY`, `ADMIN_SERVICE_SECRET`, `GATEWAY_SECRET` and `ADMIN_WEBHOOK_SECRET` are secrets. The infrastructure team generates them and keeps them in its vault. A pull request only lists their names. `ENCRYPTION_KEY` never changes once set: the stored bank details become unreadable without it. `ADMIN_SERVICE_SECRET` is the secret of the Keycloak client `admin-service`. `GATEWAY_SECRET` proves to the API that a `/v1` request comes from the gateway. `ADMIN_WEBHOOK_SECRET` signs the events that the gateway delivers. Never write a value in a repository.
+
+Each service refuses to start in production when one of its variables is missing, except the ones the server sets, and names it.
 
 A new variable is added to the `.env.example` of its application with a fake value, then to `apps/admin.yml`, before the release that reads it.
 
