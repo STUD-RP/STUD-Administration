@@ -301,7 +301,7 @@ FilterValuesWithDisplay.test(
     const body = within(canvasElement.ownerDocument.body)
 
     // Act - When
-    await userEvent.click(await body.findByRole("combobox"))
+    await userEvent.click(await body.findByRole("combobox", { name: ROLES_FILTER.label }))
 
     // Assert - Then
     await expect(await body.findByRole("option", { name: /Président/iu })).toHaveTextContent(

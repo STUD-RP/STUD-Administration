@@ -359,7 +359,7 @@ AssociationForm.test(
     const countryCombobox = await canvas.findByLabelText(COUNTRY_LABEL)
     await userEvent.click(countryCombobox)
     await userEvent.click(await screen.findByRole("option", { name: COUNTRY_NAME }))
-    await expect(countryCombobox).toHaveAccessibleName(COUNTRY_EMPTY_NAME)
+    await expect(countryCombobox).toHaveTextContent(COUNTRY_EMPTY_NAME)
     await expect(await canvas.findByRole("alert")).toHaveTextContent(COUNTRY_REQUIRED_MESSAGE)
     await userEvent.clear(await canvas.findByLabelText(STREET_LABEL))
     await userEvent.clear(await canvas.findByLabelText(ZIP_CODE_LABEL))
@@ -391,7 +391,7 @@ WithoutAddress.test("should start with every address field empty", async ({ canv
 
   // Assert - Then
   const expected = COUNTRY_EMPTY_NAME
-  await expect(output).toHaveAccessibleName(expected)
+  await expect(output).toHaveTextContent(expected)
   await expect(await canvas.findByLabelText(STREET_LABEL)).toHaveValue("")
   await expect(await canvas.findByLabelText(ZIP_CODE_LABEL)).toHaveValue("")
   await expect(await canvas.findByLabelText(CITY_LABEL)).toHaveValue("")
@@ -497,7 +497,7 @@ Create.test("should start with only the amounts filled, at zero", async ({ canva
     ["defaultVatRate", "0"],
   ]
   await expect(output).toEqual(expected)
-  await expect(await canvas.findByLabelText(COUNTRY_LABEL)).toHaveAccessibleName(COUNTRY_EMPTY_NAME)
+  await expect(await canvas.findByLabelText(COUNTRY_LABEL)).toHaveTextContent(COUNTRY_EMPTY_NAME)
   await expect(await canvas.findByRole("button", { name: SAVE_LABEL })).toBeDisabled()
 })
 

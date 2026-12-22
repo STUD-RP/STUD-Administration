@@ -365,6 +365,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = (props) => {
               >
                 <Combobox
                   id={filter.id}
+                  aria-label={filter.label}
                   variant="multiple"
                   data={filter.data}
                   selectedValues={filter.selectedValues}

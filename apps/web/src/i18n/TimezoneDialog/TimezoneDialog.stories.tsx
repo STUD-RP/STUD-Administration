@@ -37,11 +37,11 @@ TimezoneDialog.test(
     )
 
     // Act - When
-    const output = await dialog.findByRole("combobox")
+    const output = await dialog.findByRole("combobox", { name: "Fuseau horaire" })
 
     // Assert - Then
     const expected = getTimezoneLabel(TIMEZONE_DEFAULT)
-    await expect(output).toHaveAccessibleName(expected)
+    await expect(output).toHaveTextContent(expected)
   },
 )
 
@@ -130,10 +130,11 @@ AutoDetected.test(
     const body = within(canvasElement.ownerDocument.body)
 
     // Act - When
-    const output = await body.findByRole("combobox", { name: getTimezoneLabel(TIMEZONE_DEFAULT) })
+    const output = await body.findByRole("combobox", { name: "Fuseau horaire" })
 
     // Assert - Then
     await expect(output).toBeDisabled()
+    await expect(output).toHaveTextContent(getTimezoneLabel(TIMEZONE_DEFAULT))
     await expect(
       await body.findByRole("checkbox", { name: "Fuseau horaire automatique" }),
     ).toBeChecked()
@@ -177,7 +178,7 @@ CurrentNamedDifferently.test(
 
     // Assert - Then
     const expected = getTimezoneLabel(TIMEZONE_NAMED_DIFFERENTLY)
-    await expect(combobox).toHaveAccessibleName(expected)
+    await expect(combobox).toHaveTextContent(expected)
     const option = await body.findByRole("option", { name: expected })
     await waitFor(async () => {
       await expect(option).toBeVisible()

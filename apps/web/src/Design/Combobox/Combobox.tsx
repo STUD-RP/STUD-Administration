@@ -86,6 +86,9 @@ interface SharedProps<T extends readonly ComboboxDataItem[]> {
   data: T
   className?: string
   disabled?: boolean
+
+  /** Names the field when no `<label>` points to its `id`. */
+  "aria-label"?: string
   "aria-invalid"?: boolean
 
   dataEmptyProps?: DataEmptyProps
@@ -127,6 +130,7 @@ export const Combobox = <T extends readonly ComboboxDataItem[]>(
     data: dataRaw,
     className,
     disabled = false,
+    "aria-label": label,
     "aria-invalid": isInvalid,
     dataEmptyProps,
     selectedItemsVariant = "text",
@@ -292,15 +296,7 @@ export const Combobox = <T extends readonly ComboboxDataItem[]>(
           ref={triggerRef}
           variant="ghost"
           disabled={disabled}
-          aria-label={
-            selectedItems.length > 0
-              ? selectedItems
-                  .map((item) => {
-                    return item.label
-                  })
-                  .join(", ")
-              : t("data.selectEmpty")
-          }
+          aria-label={label}
           role="combobox"
           aria-controls={listElement?.id}
           aria-expanded={isOpen}

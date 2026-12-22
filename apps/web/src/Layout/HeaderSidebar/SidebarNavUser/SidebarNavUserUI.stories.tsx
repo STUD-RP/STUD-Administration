@@ -158,7 +158,7 @@ SidebarNavUser.test(
     // Assert - Then
     const expected = getTimezoneLabel(TIMEZONE_DEFAULT)
     const dialog = within(await body.findByRole("dialog", { name: "Fuseau horaire" }))
-    await expect(await dialog.findByRole("combobox")).toHaveAccessibleName(expected)
+    await expect(await dialog.findByRole("combobox")).toHaveTextContent(expected)
   },
 )
 

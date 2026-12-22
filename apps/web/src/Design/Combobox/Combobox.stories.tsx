@@ -1,12 +1,14 @@
 import { useState } from "react"
 import type { ComboboxDataItem, ComboboxMultiProps } from "./Combobox.tsx"
 import { Combobox as ComboboxComponent } from "./Combobox.tsx"
+import { FormFieldLabel } from "../Form/FormField.tsx"
 import { preview } from "../../../.storybook/preview.tsx"
 import { expect, fn, waitFor, within } from "storybook/test"
 
 const meta = preview.meta({
   title: "Design/Combobox",
   component: ComboboxComponent,
+  args: { "aria-label": "Framework" },
 })
 export default meta
 
@@ -24,6 +26,42 @@ export const Combobox = meta.story({
     onSelect: fn(),
   },
 })
+
+const FIELD_ID = "framework"
+const FIELD_LABEL = "Framework"
+
+export const Labelled = meta.story({
+  args: {
+    id: FIELD_ID,
+    "aria-label": undefined,
+    data,
+    selectedValue: "remix",
+    onSelect: fn(),
+  },
+  render: (args) => {
+    return (
+      <>
+        <FormFieldLabel htmlFor={FIELD_ID}>{FIELD_LABEL}</FormFieldLabel>
+        <ComboboxComponent {...args} />
+      </>
+    )
+  },
+})
+
+Labelled.test(
+  "should be named after its label, and show the selected value",
+  async ({ canvas }) => {
+    // Arrange - Given
+    const input = { role: "combobox", name: FIELD_LABEL }
+
+    // Act - When
+    const output = await canvas.findByRole(input.role, { name: input.name })
+
+    // Assert - Then
+    const expected = "Remix"
+    await expect(output).toHaveTextContent(expected)
+  },
+)
 
 Combobox.test(
   "should focus the search input when opening",
@@ -114,7 +152,7 @@ Multiple.test(
   "should add the picked option to the selected values",
   async ({ canvas, canvasElement, userEvent, args }) => {
     // Arrange - Given
-    const trigger = await canvas.findByRole("combobox", { name: "Remix" })
+    const trigger = await canvas.findByRole("combobox")
     await userEvent.click(trigger)
     const body = within(canvasElement.ownerDocument.body)
 
@@ -131,7 +169,7 @@ Multiple.test(
   "should remove an already selected option from the selected values",
   async ({ canvas, canvasElement, userEvent, args }) => {
     // Arrange - Given
-    const trigger = await canvas.findByRole("combobox", { name: "Remix" })
+    const trigger = await canvas.findByRole("combobox")
     await userEvent.click(trigger)
     const body = within(canvasElement.ownerDocument.body)
 
@@ -287,7 +325,7 @@ AsyncWithSelectedValue.test(
 
     // Assert - Then
     const expected = "Framework 30"
-    await expect(trigger).toHaveAccessibleName(expected)
+    await expect(trigger).toHaveTextContent(expected)
     await expect(await body.findByRole("option", { name: expected })).toBeVisible()
   },
 )
