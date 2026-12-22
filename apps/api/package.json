@@ -6,16 +6,17 @@
     ".": "./src/routes/contract.ts"
   },
   "scripts": {
-    "start": "bun ./src/server.ts",
-    "dev": "bun --watch --no-clear-screen ./src/server.ts",
-    "test": "bun ./src/_test/global-setup.ts",
-    "generate-secret": "bun ./src/scripts/generate-secret.ts",
-    "password-hash": "bun ./src/scripts/password-hash.ts",
+    "start": "./cnam-erp-api serve",
+    "dev": "bun --watch --no-clear-screen ./src/main.ts serve",
+    "build": "bun compile --compile-autoload-dotenv ./src/main.ts --outfile cnam-erp-api",
+    "test": "bun ./src/_test/global-setup.ts --aot",
+    "generate-secret": "bun ./src/main.ts generate-secret",
+    "password-hash": "bun ./src/main.ts password-hash",
     "database:migrate:make": "bun ./src/tools/database/commands/migrateMake.ts",
-    "database:migrate": "bun ./src/tools/database/commands/migrateToLatest.ts",
-    "database:migrate:down": "bun ./src/tools/database/commands/migrateDown.ts",
+    "database:migrate": "bun ./src/main.ts migrate",
+    "database:migrate:down": "bun ./src/main.ts migrate --down",
     "database:codegen": "bun ./src/tools/database/commands/typegen.ts && bun fmt ./src/tools/database/codegen.ts && bun lint --fix ./src/tools/database/codegen.ts",
-    "database:seed": "bun ./src/tools/database/seed/_seed.ts"
+    "database:seed": "bun ./src/main.ts seed"
   },
   "dependencies": {
     "@adonisjs/health": "catalog:",

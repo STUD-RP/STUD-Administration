@@ -17,6 +17,7 @@ shared/utils/      - @repo/utils (pure utilities, agnostic of project and depend
 ```bash
 bun run fmt
 bun run lint
+bun run build
 ```
 
 `bun run lint` also type-checks the whole monorepo. Never run `tsc` or `bun check`, because `bun run lint` already covers them.
@@ -219,7 +220,7 @@ A helper moves up to `domain/` when a second route area uses it, and moves down 
 
 Types are generated (`bun run database:codegen`).
 
-Schema changes go through a migration (`bun run database:migrate:make -- migration_name`).
+Schema changes go through a migration (`bun run database:migrate:make -- migration_name`, which also lists it in `migrations/_migrations.ts`).
 
 - Avoid raw SQL. Use the expression builder, which stays type-checked against the schema:
 
@@ -262,11 +263,11 @@ Emails go through `SendEmailJob.dispatch(...)`. The job hands the email to `emai
 
 ### Queue
 
-Class-based jobs in `src/jobs/`, dispatched with `Job.dispatch(payload)`, backed by Redis. Anything slow, retryable, or third-party belongs in a job, not in a request handler.
+Class-based jobs in `src/jobs/`, listed in `_jobs.ts`, dispatched with `Job.dispatch(payload)`, backed by Redis. Anything slow, retryable, or third-party belongs in a job, not in a request handler.
 
 ```typescript
 export class SendEmailJob extends Job<EmailInput> {
-    static override options: JobOptions = { name: "SendEmailJob", maxRetries: 3 }
+    static override options = { name: "SendEmailJob", maxRetries: 3 } satisfies JobOptions
     async execute(): Promise<void> {}
 }
 ```
@@ -305,6 +306,10 @@ it('should return "UNAUTHORIZED" when no authorization header', async () => {
 - Multi-user tests for anything authorization-related (alice/bob pattern).
 - Assert on the calls a fake recorded, including that nothing was called when it shouldn't be.
 
+### Commands
+
+`src/main.ts` is the one entry point of the API, and lists every command. The production image holds only the compiled executable, so nothing is found on disk at runtime: import every module by a constant path, and list what a folder holds in a module (`_jobs.ts`, `_migrations.ts`).
+
 ## Accounts
 
 Nobody signs up on their own. An administrator creates the accounts (not built yet), and the seed (`bun run database:seed`) creates the accounts of the team.
@@ -313,4 +318,4 @@ Nobody signs up on their own. An administrator creates the accounts (not built y
 
 Cron, rate limiting and telemetry follow the structure of Fusey (`cron/`, `tools/rateLimiter/`, `tools/telemetry/`) when added. Rate limiting plugs into `publicProcedure` and `authenticatedProcedure` of `apps/api/src/oRPC.ts`.
 
-Lint already covers cron: every job that `cron/_cron.ts` imports needs a script of the same name in `scripts/`, runnable from `apps/api/package.json` (`"session-clean": "bun ./src/scripts/session-clean.ts"`).
+`cron/_cron.ts` lists every cron once, with its schedule, and a test fails when a file of `cron/` is missing from it. A `cron <name>` command of `apps/api/src/main.ts` runs one by hand (`commands/cron.ts`).

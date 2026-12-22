@@ -2,10 +2,7 @@ import { prettyMilliseconds } from "@repo/utils/date"
 import Bun from "bun"
 import { Kysely } from "kysely"
 import { KyselyTypegenPostgresDialect } from "kysely-typegen/postgres"
-import { FileMigrationProvider, Migrator } from "kysely/migration"
-import fs from "node:fs"
-import path from "node:path"
-import { fileURLToPath, pathToFileURL } from "node:url"
+import { Migrator } from "kysely/migration"
 import { bigIntToNumberPlugin, BunSQLDialect } from "./BunSQLDialect.ts"
 import {
   DATABASE_DEBUG,
@@ -16,6 +13,7 @@ import {
   DATABASE_PORT,
   DATABASE_USER,
 } from "./configuration.ts"
+import { MIGRATIONS } from "./migrations/_migrations.ts"
 import type { Database } from "./types.ts"
 
 const dialect = new BunSQLDialect({
@@ -55,19 +53,13 @@ export const database = new Kysely<Database>({
 
 export * from "./utils.ts"
 
-export const DATABASE_MIGRATIONS_PATH = fileURLToPath(new URL("./migrations", import.meta.url))
-
 export const databaseMigrator = new Migrator({
   db: database,
-  provider: new FileMigrationProvider({
-    fs: fs.promises,
-    path: {
-      join: (...segments) => {
-        return pathToFileURL(path.join(...segments)).href
-      },
+  provider: {
+    getMigrations: async () => {
+      return MIGRATIONS
     },
-    migrationFolder: DATABASE_MIGRATIONS_PATH,
-  }),
+  },
 })
 
 export const databaseTypegen = new KyselyTypegenPostgresDialect({

@@ -1,5 +1,6 @@
 import type { Association } from "@repo/models/Association"
 import { ASSOCIATIONS_MOCK } from "@repo/models/mock/Association"
+import type { JobOutcome } from "@repo/utils/function"
 import { handleJob } from "@repo/utils/function"
 import { getAssociationColumns } from "../../../domain/Association/getAssociationColumns.ts"
 import { database } from "../database.ts"
@@ -142,8 +143,8 @@ const ASSOCIATIONS_GENERATED = [
   },
 ] as const satisfies AssociationGenerated[]
 
-export const seedAssociation = async (): Promise<void> => {
-  await handleJob({
+export const seedAssociation = async (): Promise<JobOutcome> => {
+  return await handleJob({
     name: "Seed Association",
     handler: async () => {
       const associations = [...ASSOCIATIONS_MOCK, ...ASSOCIATIONS_GENERATED].map((association) => {

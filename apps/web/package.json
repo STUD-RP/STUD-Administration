@@ -6,9 +6,9 @@
     "dev": "bun run vite dev",
     "dev:storybook": "bun run --env-file=.env storybook dev --port 6006",
     "dev:email": "bun run --env-file=../../.env email dev --dir=src/Email --port=3500",
-    "build": "bun run vite build",
+    "build": "bun run vite build && bun compile --compile-autoload-dotenv ./main.ts --asset .output/public --outfile cnam-erp-web",
     "build:storybook": "bun run --env-file=.env storybook build",
-    "start": "bun run vite preview",
+    "start": "./cnam-erp-web",
     "test": "bun ./vitest.run.ts"
   },
   "dependencies": {

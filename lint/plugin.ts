@@ -1,6 +1,5 @@
 import { areaImportApi } from "./rules/areaImportApi.ts"
 import { areaImportWeb } from "./rules/areaImportWeb.ts"
-import { cronScript } from "./rules/cronScript.ts"
 import { entityIdReference } from "./rules/entityIdReference.ts"
 import { formNoValidate } from "./rules/formNoValidate.ts"
 import { kyselyWriteTakeFirstOrThrow } from "./rules/kyselyWriteTakeFirstOrThrow.ts"
@@ -27,7 +26,6 @@ const repoPlugin = {
   rules: {
     "area-import-api": areaImportApi,
     "area-import-web": areaImportWeb,
-    "cron-script": cronScript,
     "entity-id-reference": entityIdReference,
     "form-no-validate": formNoValidate,
     "kysely-write-take-first-or-throw": kyselyWriteTakeFirstOrThrow,

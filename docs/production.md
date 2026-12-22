@@ -78,11 +78,13 @@ docker compose pull
 docker compose up --detach --wait cnam-erp-database cnam-erp-redis
 
 # Migrate the database in a one-off container of the new version
-docker compose run --rm --no-deps cnam-erp-api bun run database:migrate
+docker compose run --rm --no-deps cnam-erp-api migrate
 
 # Start the services
 docker compose up --detach
 ```
+
+Each image holds one compiled executable, `cnam-erp-api` or `cnam-erp-web`, and no shell.
 
 ### Services (default `.env.example`)
 
@@ -90,8 +92,8 @@ docker compose up --detach
 - `apps/api`: <http://localhost:4000/api>
 
 ```sh
-# To execute commands in a service (e.g: `cnam-erp-api`)
-docker compose exec cnam-erp-api bash
+# To execute commands in a service (e.g: `cnam-erp-api`), `cnam-erp-api` alone lists its commands
+docker compose exec cnam-erp-api cnam-erp-api
 
 # To see the logs of a service (e.g: `cnam-erp-api`)
 docker compose logs --follow cnam-erp-api
@@ -100,10 +102,10 @@ docker compose logs --follow cnam-erp-api
 docker compose ps
 
 # Database migrations
-docker compose exec cnam-erp-api bun run database:migrate
+docker compose exec cnam-erp-api cnam-erp-api migrate
 
 # Database seeding
-docker compose exec cnam-erp-api bun run database:seed
+docker compose exec cnam-erp-api cnam-erp-api seed
 
 # Execute a database query
 docker compose exec cnam-erp-database bash

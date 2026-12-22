@@ -356,10 +356,10 @@
           {
             "target": [
               "./apps/api/src/_test",
+              "./apps/api/src/commands",
               "./apps/api/src/cron",
               "./apps/api/src/domain",
               "./apps/api/src/jobs",
-              "./apps/api/src/scripts",
               "./apps/api/src/tools"
             ],
             "from": "./apps/api/src/routes",
@@ -738,12 +738,6 @@
       "files": ["apps/api/src/**/*.test.ts", "apps/api/src/**/_test/**"],
       "rules": {
         "no-restricted-syntax": "off"
-      }
-    },
-    {
-      "files": ["apps/api/src/cron/_cron.ts"],
-      "rules": {
-        "repo/cron-script": "error"
       }
     },
     {

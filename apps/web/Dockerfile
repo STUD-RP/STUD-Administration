@@ -16,15 +16,18 @@ COPY --from=builder /usr/src/app/out/json/ ./
 COPY --from=builder /usr/src/app/out/bun.lock ./bun.lock
 RUN --mount=type=cache,id=bun,target=/root/.bun/install/cache bun install --frozen-lockfile
 COPY --from=builder /usr/src/app/out/full/ ./
-COPY turbo.json turbo.json
-
-RUN turbo run build --filter=@repo/web...
-
-FROM bun-base AS runner
-ENV NODE_ENV=production
-
-RUN groupadd --system --gid 1001 applicationgroup && useradd --system --uid 1001 --gid applicationgroup applicationuser
-USER applicationuser
-COPY --from=installer --chown=applicationuser:applicationgroup /usr/src/app/apps/web/.output ./apps/web/.output
 WORKDIR /usr/src/app/apps/web
-CMD ["bun", ".output/server/index.mjs"]
+RUN bun run build
+RUN mkdir --parents /runtime/etc \
+    && ldd ./cnam-erp-web \
+        | grep --only-matching '/[^ ]*' \
+        | xargs cp --parents --dereference --target-directory=/runtime \
+    && echo "applicationuser:x:1001:1001::/:/sbin/nologin" > /runtime/etc/passwd \
+    && echo "applicationgroup:x:1001:" > /runtime/etc/group
+
+FROM scratch AS runner
+COPY --from=installer /runtime/ /
+COPY --from=installer /usr/src/app/apps/web/cnam-erp-web /usr/local/bin/cnam-erp-web
+ENV NODE_ENV=production
+USER applicationuser
+ENTRYPOINT ["cnam-erp-web"]

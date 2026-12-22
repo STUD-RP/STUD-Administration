@@ -74,7 +74,10 @@ The seed generates the 250 other Users, mostly Association Administrators, for e
 # Database migrations
 bun run database:migrate
 
-# Create a new migration (e.g: `add_user_avatar`)
+# Revert the last migration
+bun run database:migrate:down
+
+# Create a new migration (e.g: `add_user_avatar`) and list it in `migrations/_migrations.ts`
 bun run database:migrate:make -- add_user_avatar
 
 # Generate the database types (`apps/api/src/tools/database/codegen.ts`) after a migration
@@ -137,8 +140,11 @@ bun run fmt
 # Tests
 bun run test
 
-# Build
+# Build the executables `apps/api/cnam-erp-api` and `apps/web/cnam-erp-web`
 bun run build
+
+# Build and start the executables
+bun run start
 
 # To execute a command in a specific package (e.g: shared/utils)
 cd shared/utils

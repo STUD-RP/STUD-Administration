@@ -29,6 +29,6 @@
     "resolveJsonModule": true,
 
     "lib": ["DOM", "ESNext"],
-    "types": ["@repo/utils/type", "bun", "vite/client", "./apps/web/src/i18n/messages.d.ts"]
+    "types": ["@repo/utils/type", "bun"]
   }
 }

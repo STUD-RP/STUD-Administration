@@ -4,6 +4,7 @@ import type { Timezone } from "@repo/models/I18n"
 import { TimezoneListedZod } from "@repo/models/I18n"
 import { USER_ACCOUNTS_MOCK, USERS_MOCK } from "@repo/models/mock/AuthUser"
 import { calculateDate } from "@repo/utils/date"
+import type { JobOutcome } from "@repo/utils/function"
 import { handleJob } from "@repo/utils/function"
 import { slugify } from "@repo/utils/string"
 import { getUserInfo } from "../../getUserInfo.ts"
@@ -144,8 +145,8 @@ const getUsersGenerated = (): UserGenerated[] => {
   })
 }
 
-export const seedUser = async (): Promise<void> => {
-  await handleJob({
+export const seedUser = async (): Promise<JobOutcome> => {
+  return await handleJob({
     name: "Seed User",
     handler: async () => {
       const usersGenerated = getUsersGenerated()

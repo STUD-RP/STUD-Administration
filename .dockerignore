@@ -6,6 +6,8 @@
 **/out
 **/dist
 **/build
+apps/api/cnam-erp-api
+apps/web/cnam-erp-web
 **/coverage
 **/node_modules
 **/docs
