@@ -4,7 +4,7 @@ import { getManagedAssociationsCondition } from "../../../domain/Association/get
 import { authenticatedProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
 import type { Database } from "../../../tools/database/types.ts"
-import { getAssociationsQuery } from "../getAssociationsQuery.ts"
+import { getAssociationsQuery } from "../../../domain/Association/getAssociationsQuery.ts"
 
 export const associationGetRouter = authenticatedProcedure.association.get.handler(
   async ({ input, context }) => {

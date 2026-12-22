@@ -7,7 +7,7 @@ export interface InsertLogDataCreateInput {
   transaction: Transaction<Database>
   table: LogDataScope["entityTable"]
   entityId: LogDataScope["entityId"]
-  modifiedBy: User["id"]
+  modifiedBy: User["id"] | null
 }
 
 export const insertLogDataCreate = async (input: InsertLogDataCreateInput): Promise<void> => {

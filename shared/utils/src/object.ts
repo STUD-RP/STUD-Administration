@@ -21,6 +21,20 @@ export const deepMerge = <Object1 extends object, Object2 extends object = Objec
   return result
 }
 
+type WithoutUndefined<T extends object> = {
+  [Key in keyof T]: Exclude<T[Key], undefined>
+}
+
+/**
+ * Spreading the result over another object only replaces the values given.
+ */
+export const omitUndefined = <T extends object>(object: T): WithoutUndefined<T> => {
+  const entries = Object.entries(object).filter(([, value]) => {
+    return value !== undefined
+  })
+  return Object.fromEntries(entries) as WithoutUndefined<T>
+}
+
 export const isDeepSubset = (subset: unknown, superset: unknown): boolean => {
   if (subset === superset) {
     return true

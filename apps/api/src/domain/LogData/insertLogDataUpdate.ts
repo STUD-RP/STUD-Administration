@@ -34,7 +34,7 @@ export interface InsertLogDataUpdateInput<Table extends LogDataTable> {
   transaction: Transaction<Database>
   table: Table
   entities: Array<LogDataEntityUpdated<Table>>
-  modifiedBy: User["id"]
+  modifiedBy: User["id"] | null
 }
 
 /**

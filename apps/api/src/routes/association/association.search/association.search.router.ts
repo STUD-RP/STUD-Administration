@@ -10,7 +10,7 @@ import {
   getOrderByDirection,
 } from "../../../tools/database/search.ts"
 import type { Database } from "../../../tools/database/types.ts"
-import { getAssociationsQuery } from "../getAssociationsQuery.ts"
+import { getAssociationsQuery } from "../../../domain/Association/getAssociationsQuery.ts"
 
 export const associationSearchRouter = authenticatedProcedure.association.search.handler(
   async ({ input, context }) => {

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
 import type { AutofillChanges, AutofillChangesInput } from "../object.ts"
-import { deepMerge, getAutofillChanges, getIsEmptyValue, isDeepSubset } from "../object.ts"
+import {
+  deepMerge,
+  getAutofillChanges,
+  getIsEmptyValue,
+  isDeepSubset,
+  omitUndefined,
+} from "../object.ts"
 
 describe("object", () => {
   describe("getIsEmptyValue", () => {
@@ -30,6 +36,20 @@ describe("object", () => {
         assert.strictEqual(output, expected)
       })
     }
+  })
+
+  describe("omitUndefined", () => {
+    it("should only leave out the undefined values", () => {
+      // Arrange - Given
+      const input = { name: undefined, siret: null, fee: 0, city: "" }
+
+      // Act - When
+      const output = omitUndefined(input)
+
+      // Assert - Then
+      const expected = { siret: null, fee: 0, city: "" }
+      assert.deepStrictEqual(output, expected as unknown)
+    })
   })
 
   describe("deepMerge", () => {
