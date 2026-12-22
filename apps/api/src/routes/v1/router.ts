@@ -9,6 +9,11 @@ import { putBankSettingsRouter } from "./putBankSettings/putBankSettings.router.
 import { getBankSettingsForMoneyRouter } from "./getBankSettingsForMoney/getBankSettingsForMoney.router.ts"
 import { getCommissionSummaryRouter } from "./getCommissionSummary/getCommissionSummary.router.ts"
 import { getAccountingSummaryRouter } from "./getAccountingSummary/getAccountingSummary.router.ts"
+import { listTicketsRouter } from "./listTickets/listTickets.router.ts"
+import { createTicketRouter } from "./createTicket/createTicket.router.ts"
+import { getTicketRouter } from "./getTicket/getTicket.router.ts"
+import { updateTicketRouter } from "./updateTicket/updateTicket.router.ts"
+import { addTicketMessageRouter } from "./addTicketMessage/addTicketMessage.router.ts"
 import { receiveAdminEventRouter } from "./receiveAdminEvent/receiveAdminEvent.router.ts"
 
 export const v1Router = {
@@ -23,5 +28,10 @@ export const v1Router = {
   getBankSettingsForMoney: getBankSettingsForMoneyRouter,
   getCommissionSummary: getCommissionSummaryRouter,
   getAccountingSummary: getAccountingSummaryRouter,
+  listTickets: listTicketsRouter,
+  createTicket: createTicketRouter,
+  getTicket: getTicketRouter,
+  updateTicket: updateTicketRouter,
+  addTicketMessage: addTicketMessageRouter,
   receiveAdminEvent: receiveAdminEventRouter,
 }

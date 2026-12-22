@@ -1,5 +1,6 @@
 import type { AssociationV1 } from "@repo/models/AssociationV1"
 import type { EventReceived } from "@repo/models/Event"
+import type { TicketCreateV1, TicketV1 } from "@repo/models/TicketV1"
 import crypto from "node:crypto"
 import { ADMIN_WEBHOOK_SECRET, GATEWAY_SECRET } from "../../../configuration.ts"
 import { runQueuedJobsTest } from "../../../_test/utils.ts"
@@ -70,6 +71,29 @@ export const requestV1Test = async (input: RequestV1TestInput): Promise<RequestV
     body: body == null ? undefined : JSON.stringify(body),
   })
   return { status: response.status, body: await response.json() }
+}
+
+export const TICKET_CREATE_V1_TEST = {
+  subject: "Le TPE refuse les paiements",
+  category: "PAYMENT",
+  priority: "HIGH",
+  message: "Depuis ce matin le TPE affiche une erreur.",
+} as const satisfies TicketCreateV1
+
+export interface CreateTicketV1TestInput {
+  association: AssociationV1["slug"]
+  caller?: Caller
+  ticket?: Partial<TicketCreateV1>
+}
+export const createTicketV1Test = async (input: CreateTicketV1TestInput): Promise<TicketV1> => {
+  const { association, caller = getAssociationCaller(association, "BUREAU"), ticket } = input
+  const { body } = await requestV1Test({
+    method: "POST",
+    path: `/v1/associations/${association}/tickets`,
+    caller,
+    body: { ...TICKET_CREATE_V1_TEST, ...ticket },
+  })
+  return body as TicketV1
 }
 
 export const EVENT_SALE_RECORDED: EventReceived = {

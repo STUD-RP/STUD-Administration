@@ -9,6 +9,11 @@ import { putBankSettingsContract } from "./putBankSettings/putBankSettings.contr
 import { getBankSettingsForMoneyContract } from "./getBankSettingsForMoney/getBankSettingsForMoney.contract.ts"
 import { getCommissionSummaryContract } from "./getCommissionSummary/getCommissionSummary.contract.ts"
 import { getAccountingSummaryContract } from "./getAccountingSummary/getAccountingSummary.contract.ts"
+import { listTicketsContract } from "./listTickets/listTickets.contract.ts"
+import { createTicketContract } from "./createTicket/createTicket.contract.ts"
+import { getTicketContract } from "./getTicket/getTicket.contract.ts"
+import { updateTicketContract } from "./updateTicket/updateTicket.contract.ts"
+import { addTicketMessageContract } from "./addTicketMessage/addTicketMessage.contract.ts"
 import { receiveAdminEventContract } from "./receiveAdminEvent/receiveAdminEvent.contract.ts"
 
 /**
@@ -28,5 +33,10 @@ export const v1Contract = {
   getBankSettingsForMoney: getBankSettingsForMoneyContract,
   getCommissionSummary: getCommissionSummaryContract,
   getAccountingSummary: getAccountingSummaryContract,
+  listTickets: listTicketsContract,
+  createTicket: createTicketContract,
+  getTicket: getTicketContract,
+  updateTicket: updateTicketContract,
+  addTicketMessage: addTicketMessageContract,
   receiveAdminEvent: receiveAdminEventContract,
 }
