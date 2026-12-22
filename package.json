@@ -65,7 +65,6 @@
       "@orpc/openapi": "1.17.4",
       "@orpc/zod": "1.17.4",
       "@orpc/tanstack-query": "1.17.4",
-      "@adonisjs/health": "3.1.0",
       "@boringnode/queue": "0.10.1",
       "jose": "6.3.1",
       "kysely": "0.29.10",

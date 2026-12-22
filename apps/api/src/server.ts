@@ -6,6 +6,7 @@ import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins"
 import { onError, ORPCError } from "@orpc/server"
 import { RequestHeadersPlugin, ResponseHeadersPlugin } from "@orpc/server/plugins"
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4"
+import { getHealthResponse } from "@repo/models/Health"
 import { API_URL, IS_PRODUCTION, MEGABYTE, NAME, VERSION } from "@repo/utils/configuration"
 import {
   calculateMillisecondsFromDuration,
@@ -17,6 +18,7 @@ import util from "node:util"
 import { HOST, PORT } from "./configuration.ts"
 import { apiRouter } from "./routes/router.ts"
 import { cleanup, startDraining } from "./tools/cleanup.ts"
+import { getHealthStatus, ROUTE_HEALTH } from "./tools/health.ts"
 import { queueInit, queueStartWorker } from "./tools/queue.ts"
 
 const openAPIHandler = new OpenAPIHandler(apiRouter, {
@@ -54,6 +56,13 @@ const server = Bun.serve({
   port: PORT,
   maxRequestBodySize: MEGABYTE,
   idleTimeout: calculateSecondsFromDuration({ duration: { amount: 2, unit: "minute" } }),
+  routes: {
+    [ROUTE_HEALTH]: {
+      GET: async () => {
+        return getHealthResponse(await getHealthStatus())
+      },
+    },
+  },
   fetch: async (request) => {
     const { matched, response } = await openAPIHandler.handle(request, {
       context: { now: new Date() },
@@ -73,7 +82,7 @@ let isShuttingDown = false
 
 const DRAIN_DELAY_MS = calculateMillisecondsFromDuration({
   duration: {
-    amount: 10,
+    amount: 3,
     unit: "second",
   },
 })

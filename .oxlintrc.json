@@ -363,7 +363,7 @@
               "./apps/api/src/tools"
             ],
             "from": "./apps/api/src/routes",
-            "except": ["./router.ts", "./contract.ts", "./health/contract.ts"],
+            "except": ["./router.ts", "./contract.ts"],
             "message": "Code outside `routes/` never imports from `routes/`, except the API router and contracts. Move the imported code to `domain/<Entity>/`."
           },
           {

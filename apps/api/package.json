@@ -19,7 +19,6 @@
     "database:seed": "bun ./src/main.ts seed"
   },
   "dependencies": {
-    "@adonisjs/health": "catalog:",
     "@boringnode/queue": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/openapi": "catalog:",

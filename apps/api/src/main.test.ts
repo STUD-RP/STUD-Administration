@@ -3,7 +3,7 @@ import Bun from "bun"
 import { describe, it } from "bun:test"
 import { fileURLToPath } from "node:url"
 import { passwordVerify } from "@repo/utils/crypto"
-import { ROUTE_HEALTH } from "./routes/health/contract.ts"
+import { ROUTE_HEALTH } from "./tools/health.ts"
 
 const MAIN_PATH = fileURLToPath(new URL("./main.ts", import.meta.url))
 

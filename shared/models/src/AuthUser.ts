@@ -1,4 +1,3 @@
-import { API_KEY_HEADER_NAME } from "@repo/utils/configuration"
 import type { Duration } from "@repo/utils/date"
 import { calculateSecondsFromDuration } from "@repo/utils/date"
 import { capitalize } from "@repo/utils/string"
@@ -73,11 +72,6 @@ export const AuthHeadersZodObject = z.object({
   authorization: AuthAuthorizationZod.nullish(),
 })
 export type AuthHeaders = z.infer<typeof AuthHeadersZodObject>
-
-export const APIKeyHeadersZodObject = z.object({
-  [API_KEY_HEADER_NAME]: z.coerce.string<string>().nullish(),
-})
-export type APIKeyHeaders = z.infer<typeof APIKeyHeadersZodObject>
 
 export const USER_DISPLAY_NAME_MIN_LENGTH = 2
 export const USER_DISPLAY_NAME_MAX_LENGTH = 50
