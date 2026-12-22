@@ -21,6 +21,10 @@ export const ENCRYPTION_KEY = getSecret("ENCRYPTION_KEY")
 
 /** Proves that a request comes from the gateway, which sends it along with each request. */
 export const GATEWAY_SECRET = getSecret("GATEWAY_SECRET")
+
+/** Signs the events that the gateway delivers. */
+export const ADMIN_WEBHOOK_SECRET = getSecret("ADMIN_WEBHOOK_SECRET")
+
 export const GATEWAY_URL = process.env["GATEWAY_URL"] ?? "http://localhost:8080"
 
 export const EMAIL_HOST = process.env["EMAIL_HOST"] ?? "0.0.0.0"

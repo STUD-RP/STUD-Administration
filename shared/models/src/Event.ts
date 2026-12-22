@@ -1,7 +1,10 @@
 import type { Association } from "./Association.ts"
 import type { AssociationSettingsV1, AssociationStatusV1 } from "./AssociationV1.ts"
 import { getAssociationSettingsV1, STATUS_V1_BY_STATUS } from "./AssociationV1.ts"
+import { AssociationZod } from "./Association.ts"
 import type { Entity } from "./Entity.ts"
+import { BooleanZod, EntityZod } from "./Entity.ts"
+import * as z from "zod"
 
 /**
  * What the other services know of an association without asking for it.
@@ -40,3 +43,37 @@ export interface EventPublished {
   correlationId?: Entity["id"]
   data: AssociationEventData
 }
+
+/**
+ * A business fact another service published, for the types the gateway delivers to this one.
+ *
+ * @see https://github.com/STUD-RP/api-gateway/blob/main/subscriptions.yaml
+ */
+export const EventReceivedZod = {
+  /** The same at each delivery, as the gateway may deliver an event several times. */
+  id: EntityZod.id,
+  type: z.enum([
+    "student.anonymized",
+    "sale.recorded",
+    "sale.cancelled",
+    "payment.succeeded",
+    "payment.refunded",
+    "accounting.entry.created",
+  ]),
+
+  /** The version of the shape of `data`. */
+  version: z.int().min(1),
+  association: AssociationZod.slug,
+
+  /** An ISO 8601 date, as the event is saved as JSON. */
+  occurredAt: z.iso.datetime({ offset: true }),
+  data: z.record(z.string(), z.unknown()),
+}
+export const EventReceivedZodObject = z.object(EventReceivedZod)
+export type EventReceived = z.infer<typeof EventReceivedZodObject>
+
+export const EventReceivedOutputZodObject = z.object({
+  received: z.literal(true),
+  duplicate: BooleanZod,
+})
+export type EventReceivedOutput = z.infer<typeof EventReceivedOutputZodObject>

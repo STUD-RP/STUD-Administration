@@ -8,6 +8,7 @@ import * as m1797935009586_log_data_modified_at_index from "./1797935009586_log_
 import * as m1797937296322_queue_tables from "./1797937296322_queue_tables.ts"
 import * as m1797937507882_association_contract_settings from "./1797937507882_association_contract_settings.ts"
 import * as m1797939305449_association_created_at from "./1797939305449_association_created_at.ts"
+import * as m1797939949009_event_received from "./1797939949009_event_received.ts"
 
 export const MIGRATIONS: Record<string, Migration> = {
   "1794304800000_init": m1794304800000_init,
@@ -19,4 +20,5 @@ export const MIGRATIONS: Record<string, Migration> = {
   "1797937296322_queue_tables": m1797937296322_queue_tables,
   "1797937507882_association_contract_settings": m1797937507882_association_contract_settings,
   "1797939305449_association_created_at": m1797939305449_association_created_at,
+  "1797939949009_event_received": m1797939949009_event_received,
 }

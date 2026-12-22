@@ -319,6 +319,13 @@ export interface Association {
   sumupAccountMerchantCode: string | null
 }
 
+export interface EventReceived {
+  handledAt: Timestamp | null
+  id: string
+  receivedAt: Timestamp
+  type: string
+}
+
 export interface LogData {
   action: LogAction
   entityId: string
@@ -403,6 +410,7 @@ export interface UserAssociation {
 
 export interface DB {
   Association: Association
+  EventReceived: EventReceived
   LogData: LogData
   queue_jobs: queue_jobs
   queue_schedules: queue_schedules

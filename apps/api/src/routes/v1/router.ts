@@ -5,6 +5,7 @@ import { updateAssociationRouter } from "./updateAssociation/updateAssociation.r
 import { getBankSettingsRouter } from "./getBankSettings/getBankSettings.router.ts"
 import { putBankSettingsRouter } from "./putBankSettings/putBankSettings.router.ts"
 import { getBankSettingsForMoneyRouter } from "./getBankSettingsForMoney/getBankSettingsForMoney.router.ts"
+import { receiveAdminEventRouter } from "./receiveAdminEvent/receiveAdminEvent.router.ts"
 
 export const v1Router = {
   listAssociations: listAssociationsRouter,
@@ -14,4 +15,5 @@ export const v1Router = {
   getBankSettings: getBankSettingsRouter,
   putBankSettings: putBankSettingsRouter,
   getBankSettingsForMoney: getBankSettingsForMoneyRouter,
+  receiveAdminEvent: receiveAdminEventRouter,
 }

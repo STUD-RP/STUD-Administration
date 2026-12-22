@@ -88,11 +88,12 @@ describe("handleV1Request", () => {
     await assert.rejects(output, expected)
   })
 
-  it("should answer 403 on every route to a caller without any role in the association", async () => {
+  it("should answer 403 on every route, but the one of signed events, to a caller without any role in the association", async () => {
     // Arrange - Given
     await createAssociationTest("CNAMUS")
     const caller = getAssociationCaller("cnamus")
-    const routes = Object.values(v1Contract).map((contract) => {
+    const { receiveAdminEvent: _receiveAdminEvent, ...contractsWithCaller } = v1Contract
+    const routes = Object.values(contractsWithCaller).map((contract) => {
       const { method = "", path = "" } = contract["~orpc"].route
       return { method, path: path.replace("{association}", "cnamus") }
     })

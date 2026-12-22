@@ -5,6 +5,7 @@ import { updateAssociationContract } from "./updateAssociation/updateAssociation
 import { getBankSettingsContract } from "./getBankSettings/getBankSettings.contract.ts"
 import { putBankSettingsContract } from "./putBankSettings/putBankSettings.contract.ts"
 import { getBankSettingsForMoneyContract } from "./getBankSettingsForMoney/getBankSettingsForMoney.contract.ts"
+import { receiveAdminEventContract } from "./receiveAdminEvent/receiveAdminEvent.contract.ts"
 
 /**
  * Named after the operations of the contract between the services.
@@ -19,4 +20,5 @@ export const v1Contract = {
   getBankSettings: getBankSettingsContract,
   putBankSettings: putBankSettingsContract,
   getBankSettingsForMoney: getBankSettingsForMoneyContract,
+  receiveAdminEvent: receiveAdminEventContract,
 }

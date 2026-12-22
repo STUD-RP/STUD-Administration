@@ -1,5 +1,7 @@
 import type { AssociationV1 } from "@repo/models/AssociationV1"
-import { GATEWAY_SECRET } from "../../../configuration.ts"
+import type { EventReceived } from "@repo/models/Event"
+import crypto from "node:crypto"
+import { ADMIN_WEBHOOK_SECRET, GATEWAY_SECRET } from "../../../configuration.ts"
 import type { Caller } from "../getCaller.ts"
 import { handleV1Request } from "../handleV1Request.ts"
 
@@ -65,6 +67,31 @@ export const requestV1Test = async (input: RequestV1TestInput): Promise<RequestV
     path,
     headers: { ...getGatewayHeaders(caller), "content-type": "application/json" },
     body: body == null ? undefined : JSON.stringify(body),
+  })
+  return { status: response.status, body: await response.json() }
+}
+
+export const EVENT_SALE_RECORDED: EventReceived = {
+  id: "0b6c2f0e-6a4b-4a43-9d3c-2a6f8f0c1d11",
+  type: "sale.recorded",
+  version: 1,
+  association: "cnamus",
+  occurredAt: "2026-11-10T10:42:00Z",
+  data: { saleId: "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d", totalCents: 50 },
+}
+
+export const getEventSignature = (body: string): string => {
+  const signature = crypto.createHmac("sha256", ADMIN_WEBHOOK_SECRET).update(body).digest("hex")
+  return `sha256=${signature}`
+}
+
+export const deliverEventTest = async (event: unknown): Promise<RequestV1TestOutput> => {
+  const body = JSON.stringify(event)
+  const response = await sendV1RequestTest({
+    method: "POST",
+    path: "/v1/webhooks/events",
+    headers: { "content-type": "application/json", "x-studrp-signature": getEventSignature(body) },
+    body,
   })
   return { status: response.status, body: await response.json() }
 }

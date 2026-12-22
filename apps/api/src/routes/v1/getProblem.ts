@@ -5,6 +5,7 @@ import { AssociationConflictErrorDataZodObject } from "@repo/models/Association"
 import type { AssociationV1 } from "@repo/models/AssociationV1"
 import type { Entity } from "@repo/models/Entity"
 import * as z from "zod"
+import { INVALID_SIGNATURE_CODE } from "./assertEventSignature.ts"
 
 export interface ProblemFieldError {
   field: string
@@ -42,6 +43,11 @@ const PROBLEM_KINDS = {
   unauthorized: {
     type: `${PROBLEM_TYPE_URL}/unauthorized`,
     title: "Authentification requise",
+    status: 401,
+  },
+  invalidSignature: {
+    type: `${PROBLEM_TYPE_URL}/invalid-signature`,
+    title: "Signature invalide",
     status: 401,
   },
   forbidden: { type: `${PROBLEM_TYPE_URL}/forbidden`, title: "Accès refusé", status: 403 },
@@ -100,6 +106,9 @@ export const getProblemDescription = (error: unknown): ProblemDescription => {
       }
       case "UNAUTHORIZED": {
         return { ...PROBLEM_KINDS.unauthorized, detail }
+      }
+      case INVALID_SIGNATURE_CODE: {
+        return { ...PROBLEM_KINDS.invalidSignature, detail }
       }
       case "FORBIDDEN": {
         return { ...PROBLEM_KINDS.forbidden, detail }

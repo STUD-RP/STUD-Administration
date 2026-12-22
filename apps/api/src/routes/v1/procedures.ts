@@ -13,7 +13,7 @@ export interface V1Context {
   /** Identifies the request in the logs of every service. */
   requestId: Entity["id"]
 
-  /** `null` for a request the gateway signs instead of identifying a caller. */
+  /** `null` for an event, that the gateway signs instead of identifying a caller. */
   caller: Caller | null
 }
 
@@ -46,4 +46,14 @@ export const requireAccess = (
     }
     return await next({ context: { caller } })
   }
+}
+
+export const requireSignature: Middleware<V1Context, {}, unknown, unknown, {}, Meta> = async ({
+  context,
+  next,
+}) => {
+  if (context.caller != null) {
+    throw new ORPCError("FORBIDDEN", { message: "This route requires a signed event." })
+  }
+  return await next()
 }

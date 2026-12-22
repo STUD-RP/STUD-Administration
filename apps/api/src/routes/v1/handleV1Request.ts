@@ -2,16 +2,27 @@ import { OpenAPIHandler } from "@orpc/openapi/fetch"
 import { ORPCError } from "@orpc/server"
 import { EntityZod } from "@repo/models/Entity"
 import crypto from "node:crypto"
+import { assertEventSignature } from "./assertEventSignature.ts"
+import type { Caller } from "./getCaller.ts"
 import { getCaller } from "./getCaller.ts"
 import type { Problem } from "./getProblem.ts"
 import { getProblemDescription } from "./getProblem.ts"
 import type { V1Context } from "./procedures.ts"
+import { EVENTS_PATH } from "./receiveAdminEvent/receiveAdminEvent.contract.ts"
 import { v1Router } from "./router.ts"
 
 const REQUEST_ID_HEADER_NAME = "x-request-id"
 
 interface V1RequestContext extends V1Context {
   request: Request
+}
+
+const authenticate = async (request: Request): Promise<Caller | null> => {
+  if (new URL(request.url).pathname === EVENTS_PATH) {
+    await assertEventSignature(request)
+    return null
+  }
+  return getCaller(request.headers)
 }
 
 const v1Handler = new OpenAPIHandler<V1RequestContext>(v1Router, {
@@ -21,7 +32,7 @@ const v1Handler = new OpenAPIHandler<V1RequestContext>(v1Router, {
       try {
         const result = await options.next({
           ...options,
-          context: { ...options.context, caller: getCaller(request.headers) },
+          context: { ...options.context, caller: await authenticate(request) },
         })
         if (!result.matched) {
           throw new ORPCError("NOT_FOUND", { message: "This route does not exist." })
