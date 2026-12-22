@@ -7,6 +7,15 @@
 @import "@fontsource/inter/700";
 @import "@fontsource/inter/800";
 
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial");
+  size-adjust: 106%;
+  ascent-override: 91.39%;
+  descent-override: 22.76%;
+  line-gap-override: 0%;
+}
+
 @theme {
   --color-*: initial;
   --color-white: #fff;
@@ -39,7 +48,7 @@
 
   --color-border-primary: #c1002a;
 
-  --font-sans: "Inter", sans-serif;
+  --font-sans: "Inter", "Inter Fallback", sans-serif;
 }
 
 @theme inline {
