@@ -40,7 +40,7 @@ bun run build
 - State is explicit. A value whose states change what the code does is one status (`z.enum`) or one discriminated union, never several booleans or nullable fields that can disagree. A boolean stays fine for two states that really are independent (`useBoolean`).
 - Every invariant has an enforcer: a guard in the `where`, a row lock or a type. A rule that only holds because every caller remembers it is a bug waiting for its next caller.
 - No compatibility code. A refactor reads as if the code had always been written that way: no fallbacks for old keys or data shapes, no deprecated aliases, no comments about what the code used to do. Migrate the data once (a database migration is fine) and change every reader at once. The exception is a value an external service already holds, which keeps its exact form.
-- Error messages put every referenced identifier and interpolated value in double quotes, and use a single-quoted string when the message contains double quotes: `'"BunSQLDialect" does not stream queries.'`, `` `User "${userId}" has no email pending token.` ``. This covers `new Error`, `ORPCError` messages and `console.error` text.
+- Error messages put every referenced identifier and interpolated value in double quotes, and use a single-quoted string when the message contains double quotes: `'"BunSQLDialect" does not stream queries.'`, `` `User "${userId}" does not exist.` ``. This covers `new Error`, `ORPCError` messages and `console.error` text.
 - Performance by default:
     - Run independent async work in parallel with `Promise.all` (or `Promise.allSettled`).
     - Batch I/O: one query for many rows, not one query per item in a loop (see Database).
@@ -112,11 +112,11 @@ it("should reject a callback path that leaves the origin", () => {
 })
 ```
 
-Test names and test helpers speak the domain's vocabulary: "the password reset email", not "the nodemailer sendMail call". The third-party service stays an implementation detail of its wrapper in `tools/`, so a vendor swap leaves test names true.
+Test names and test helpers speak the domain's vocabulary: "the invitation", not "the PUT request to the vendor". The third-party service stays an implementation detail of its wrapper in `tools/`, so a vendor swap leaves test names true.
 
 Tests verify behavior through public interfaces, not implementation details. The code can change entirely. The tests should not. A good test reads like a specification: "should never revoke a session of another user" tells exactly what capability exists, and it survives refactors because it does not care about the internal structure.
 
-A rule's value lives in its constant, and tests derive from it, so changing the constant breaks no test. Build values from the constant (`PASSWORD_MIN_LENGTH - 1`, `USER_DISPLAY_NAME_MAX_LENGTH + 1`) and name the rule in the test name ("shorter than the minimum length", not "shorter than 8 characters"). Literals stay fine for a test's own inputs and for what follows from them.
+A rule's value lives in its constant, and tests derive from it, so changing the constant breaks no test. Build values from the constant (`NAME_MIN_LENGTH - 1`, `NAME_MAX_LENGTH + 1`) and name the rule in the test name ("shorter than the minimum length", not "shorter than 8 characters"). Literals stay fine for a test's own inputs and for what follows from them.
 
 ## Frontend Conventions (`apps/web`)
 
@@ -290,15 +290,13 @@ Messages and `data` never carry stack traces, SQL, third-party responses or secr
 
 Third-party SDKs are wrapped behind a client in `tools/`. Do not import the vendor SDK from routers. Wrapper has a matching fake used by tests.
 
-Emails go through `SendEmailJob.dispatch(...)`. The job hands the email to `emailClient`, which asks the web app to render the React Email template (`apps/web/src/Email/`, `POST /server/email`), then sends it over SMTP (Mailpit in development).
-
 ### Queue
 
 Class-based jobs in `src/jobs/`, listed in `_jobs.ts`, dispatched with `Job.dispatch(payload)`, saved in PostgreSQL. Anything slow, retryable, or third-party belongs in a job, not in a request handler.
 
 ```typescript
-export class SendEmailJob extends Job<EmailInput> {
-    static override options = { name: "SendEmailJob", maxRetries: 3 } satisfies JobOptions
+export class ExampleJob extends Job<ExampleJobPayload> {
+    static override options = { name: "ExampleJob", maxRetries: 3 } satisfies JobOptions
     async execute(): Promise<void> {}
 }
 ```
@@ -308,10 +306,10 @@ A failed or timed-out job runs again, so `execute` is idempotent: a retry after 
 A job that follows from a write is dispatched in the transaction of that write, so a rollback drops the job, and a commit never loses it:
 
 ```typescript
-await SendEmailJob.dispatch(payload).with(queueAdapter(transaction))
+await ExampleJob.dispatch(payload).with(queueAdapter(transaction))
 ```
 
-Tests assert on the dispatched jobs with `QueueManager.fake()` (`fake.assertPushed(SendEmailJob, ...)`). It does not see a job dispatched in a transaction. Those tests run the saved jobs with `runQueuedJobsTest()`, then assert on what the fake of the third-party service recorded.
+Tests assert on the dispatched jobs with `QueueManager.fake()` (`fake.assertPushed(ExampleJob, ...)`). It does not see a job dispatched in a transaction. Those tests run the saved jobs with `runQueuedJobsTest()`, then assert on what the fake of the third-party service recorded.
 
 ### Testing (Backend)
 
@@ -349,7 +347,9 @@ it('should return "UNAUTHORIZED" when no authorization header', async () => {
 
 ## Accounts
 
-Nobody signs up on their own. A super administrator creates the users, who choose their first password from the link of their invitation email. The seed (`bun run database:seed`) creates the accounts of the team.
+Nobody signs up on their own. The accounts live in Keycloak, which owns the passwords and sends the invitations. `User` is the local profile of an account, with the same `id`. Each sign-in and each refresh of a session copies its name, email, role and associations from Keycloak, so a right given only in the local database does not last.
+
+A super administrator invites the administrators of associations. Only the operator of Keycloak names a super administrator. The users of the seed (`bun run database:seed`) have no account in Keycloak, so nobody signs in as one of them.
 
 ## Not yet in place
 
