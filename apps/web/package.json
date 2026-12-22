@@ -5,7 +5,6 @@
   "scripts": {
     "dev": "bun run vite dev",
     "dev:storybook": "bun run --env-file=.env storybook dev --port 6006",
-    "dev:email": "bun run --env-file=../../.env email dev --dir=src/Email --port=3500",
     "build": "bun run vite build && bun compile --compile-autoload-dotenv .output/server/index.mjs --asset .output/public --outfile admin-web",
     "build:storybook": "bun run --env-file=.env storybook build",
     "start": "./admin-web",
@@ -35,13 +34,11 @@
     "radix-ui": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-email": "catalog:",
     "sonner": "catalog:",
     "use-intl": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@react-email/ui": "catalog:",
     "@storybook/addon-a11y": "catalog:",
     "@storybook/addon-docs": "catalog:",
     "@storybook/addon-vitest": "catalog:",

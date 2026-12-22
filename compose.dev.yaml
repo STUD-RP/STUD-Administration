@@ -19,16 +19,6 @@ services:
       retries: 5
       start_period: "30s"
 
-  admin-dev-mailpit:
-    container_name: "admin-dev-mailpit"
-    image: "docker.io/axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721"
-    restart: "unless-stopped"
-    environment:
-      TZ: ${TZ-Europe/Paris}
-    ports:
-      - "${MAILPIT_SMTP_PORT-1026}:1025"
-      - "${MAILPIT_WEB_PORT-8026}:8025"
-
   admin-dev-adminer:
     container_name: "admin-dev-adminer"
     image: "docker.io/adminneoorg/adminneo:5.9.1@sha256:46e672fc1a1d23e40150b70df061573ceb25136167fb2927227456d4201f9f7e"

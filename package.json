@@ -68,10 +68,7 @@
       "@boringnode/queue": "0.10.1",
       "jose": "6.3.1",
       "kysely": "0.29.10",
-      "kysely-typegen": "2.1.0",
-      "nodemailer": "10.6.10",
-      "react-email": "6.11.21",
-      "@react-email/ui": "6.11.21"
+      "kysely-typegen": "2.1.0"
     }
   },
   "type": "module",

@@ -11,7 +11,6 @@
     "build": "bun compile --compile-autoload-dotenv ./src/main.ts --outfile admin-api",
     "test": "bun ./src/_test/global-setup.ts --aot",
     "generate-secret": "bun ./src/main.ts generate-secret",
-    "password-hash": "bun ./src/main.ts password-hash",
     "database:migrate:make": "bun ./src/tools/database/commands/migrateMake.ts",
     "database:migrate": "bun ./src/main.ts migrate",
     "database:migrate:down": "bun ./src/main.ts migrate --down",
@@ -30,7 +29,6 @@
     "ky": "catalog:",
     "kysely": "catalog:",
     "kysely-typegen": "catalog:",
-    "nodemailer": "catalog:",
     "ua-parser-js": "catalog:",
     "zod": "catalog:"
   },

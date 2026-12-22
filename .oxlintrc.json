@@ -387,8 +387,7 @@
               "./apps/web/src/Layout",
               "./apps/web/src/i18n",
               "./apps/web/src/Hook",
-              "./apps/web/src/Icon",
-              "./apps/web/src/Email"
+              "./apps/web/src/Icon"
             ],
             "from": "./apps/web/src/routes",
             "message": "Code outside `routes/` never imports from `routes/`. Move the imported code up next to its consumers."
@@ -691,13 +690,6 @@
       "rules": {
         "repo/link-as-child": "error",
         "repo/no-raw-button": "error"
-      }
-    },
-    {
-      "files": ["apps/web/src/Email/**"],
-      "rules": {
-        "repo/link-as-child": "off",
-        "repo/no-raw-button": "off"
       }
     },
     {
