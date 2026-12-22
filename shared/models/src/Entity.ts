@@ -39,7 +39,7 @@ export const SearchQueryZod = z
 export type SearchQuery = z.infer<typeof SearchQueryZod>
 
 export const EMAIL_MAX_LENGTH = 255
-export const EmailZod = z.email().trim().max(EMAIL_MAX_LENGTH).toLowerCase()
+export const EmailZod = z.string().trim().max(EMAIL_MAX_LENGTH).toLowerCase().check(z.email())
 export type Email = z.infer<typeof EmailZod>
 
 export const WEB_URL_MAX_LENGTH = 10_000

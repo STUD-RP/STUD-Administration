@@ -68,6 +68,18 @@ describe("Entity", () => {
       assert.strictEqual(output, expected)
     })
 
+    it("should trim the spaces around the email", () => {
+      // Arrange - Given
+      const input = " user@example.com "
+
+      // Act - When
+      const output = EmailZod.parse(input)
+
+      // Assert - Then
+      const expected = "user@example.com"
+      assert.strictEqual(output, expected)
+    })
+
     it("should reject an email longer than the maximum length", () => {
       // Arrange - Given
       const domain = "@example.com"
