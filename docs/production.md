@@ -64,12 +64,24 @@ The host publishes one port (`WEB_PORT`) and one public URL. `apps/web` serves t
 
 The reverse proxy in front of `WEB_PORT` serves HTTPS. The authentication cookie is `secure`, so a browser drops it over plain HTTP. The pages and API responses of `apps/web` pin HTTPS for 2 years (`Strict-Transport-Security`), so the host and every subdomain below it must keep serving HTTPS.
 
+The database migrates before the new API starts, so the new version never runs on a schema it does not know.
+
 ```sh
 cd cnam-erp
 
-# Pull the images of a version and start the services
-VERSION=1.0.0 docker compose pull
-VERSION=1.0.0 docker compose up --detach
+export VERSION=1.0.0
+
+# Pull the images of the version
+docker compose pull
+
+# Start the database and Redis, and wait until they are healthy
+docker compose up --detach --wait cnam-erp-database cnam-erp-redis
+
+# Migrate the database in a one-off container of the new version
+docker compose run --rm --no-deps cnam-erp-api bun run database:migrate
+
+# Start the services
+docker compose up --detach
 ```
 
 ### Services (default `.env.example`)
