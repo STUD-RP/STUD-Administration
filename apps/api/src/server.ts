@@ -18,6 +18,7 @@ import util from "node:util"
 import { HOST, PORT } from "./configuration.ts"
 import { apiRouter } from "./routes/router.ts"
 import { cleanup, startDraining } from "./tools/cleanup.ts"
+import { migrateDatabase } from "./tools/database/migrateDatabase.ts"
 import { getHealthStatus, ROUTE_HEALTH } from "./tools/health.ts"
 import { queueInit, queueStartWorker } from "./tools/queue.ts"
 
@@ -48,6 +49,7 @@ const openAPIHandler = new OpenAPIHandler(apiRouter, {
   ],
 })
 
+await migrateDatabase()
 await queueInit()
 await queueStartWorker()
 

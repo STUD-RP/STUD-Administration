@@ -220,7 +220,9 @@ A helper moves up to `domain/` when a second route area uses it, and moves down 
 
 Types are generated (`bun run database:codegen`).
 
-Schema changes go through a migration (`bun run database:migrate:make -- migration_name`, which also lists it in `migrations/_migrations.ts`).
+Schema changes go through a migration (`bun run database:migrate:make -- migration_name`, which also lists it in `migrations/_migrations.ts`). The API runs the pending ones when it starts, before it listens.
+
+A migration stays compatible with the previously released version: a release that fails is rolled back to it, on the migrated database. Add tables, and columns that are nullable or have a default. Remove or rename in a later release, once no released version reads or writes the old name.
 
 - Avoid raw SQL. Use the expression builder, which stays type-checked against the schema:
 

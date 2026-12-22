@@ -9,6 +9,7 @@ import ky, { isHTTPError } from "ky"
 import { ROUTE_HEALTH } from "./tools/health.ts"
 
 const MAIN_PATH = fileURLToPath(new URL("./main.ts", import.meta.url))
+const NEWER_MIGRATION_NAME = "9999999999999_newer_version"
 const SERVER_START_ATTEMPTS_MAX = 100
 const SERVER_START_POLLING_MILLISECONDS = 50
 
@@ -36,6 +37,15 @@ const dropDatabase = async (): Promise<void> => {
   await runAdministrationStatement(`DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`)
 }
 
+const recordNewerMigration = async (): Promise<void> => {
+  const postgres = new Bun.SQL({ ...postgresConnection, database: databaseName })
+  await postgres`
+    INSERT INTO kysely_migration ("name", "timestamp")
+    VALUES (${NEWER_MIGRATION_NAME}, ${new Date().toISOString()})
+  `
+  await postgres.close()
+}
+
 const getUnusedPort = async (): Promise<string> => {
   const server = Bun.serve({
     port: 0,
@@ -48,13 +58,26 @@ const getUnusedPort = async (): Promise<string> => {
   return port
 }
 
+const runCommand = (
+  command: string,
+  environment: Record<string, string> = {},
+): Bun.Subprocess<"ignore", "pipe", "pipe"> => {
+  return Bun.spawn([process.execPath, MAIN_PATH, command], {
+    env: { ...process.env, DATABASE_NAME: databaseName, ...environment },
+    stdin: "ignore",
+    stdout: "pipe",
+    stderr: "pipe",
+  })
+}
+
 interface HealthResponse {
   httpStatus: number
   body: Health
 }
 
 interface StartServerOutput {
-  server: Bun.Subprocess
+  server: Bun.Subprocess<"ignore", "pipe", "pipe">
+  healthAtStart: HealthResponse
   getHealth: () => Promise<HealthResponse>
 }
 
@@ -62,12 +85,7 @@ const startServer = async (
   environment: Record<string, string> = {},
 ): Promise<StartServerOutput> => {
   const port = await getUnusedPort()
-  const server = Bun.spawn([process.execPath, MAIN_PATH, "serve"], {
-    env: { ...process.env, DATABASE_NAME: databaseName, ...environment, PORT: port },
-    stdin: "ignore",
-    stdout: "ignore",
-    stderr: "ignore",
-  })
+  const server = runCommand("serve", { ...environment, PORT: port })
   servers.push(server)
   const getHealth = async (): Promise<HealthResponse> => {
     const response = await ky.get<Health>(`http://localhost:${port}${ROUTE_HEALTH}`, {
@@ -84,8 +102,7 @@ const startServer = async (
     })
     return { httpStatus: response.status, body: await response.json() }
   }
-  await getHealth()
-  return { server, getHealth }
+  return { server, healthAtStart: await getHealth(), getHealth }
 }
 
 const stopServer = async (server: Bun.Subprocess): Promise<number> => {
@@ -118,16 +135,45 @@ describe("server", () => {
     await dropDatabase()
   })
 
-  it("should report that it is up", async () => {
+  it("should migrate an empty database, then report that it is up", async () => {
     // Arrange - Given
-    const { getHealth } = await startServer()
+    const { healthAtStart } = await startServer()
 
     // Act - When
-    const output = await getHealth()
+    const output = { health: healthAtStart, seedExitCode: await runCommand("seed").exited }
+
+    // Assert - Then
+    const expected = { health: HEALTH_UP, seedExitCode: 0 }
+    assert.deepEqual(output, expected)
+  })
+
+  it("should start without migrating a database that a newer version migrated", async () => {
+    // Arrange - Given
+    const { server: newerServer } = await startServer()
+    await stopServer(newerServer)
+    await recordNewerMigration()
+
+    // Act - When
+    const { server, healthAtStart: output } = await startServer()
 
     // Assert - Then
     const expected = HEALTH_UP
     assert.deepEqual(output, expected)
+    await stopServer(server)
+    const logs = await new Response(server.stderr).text()
+    assert.match(logs, new RegExp(`"${NEWER_MIGRATION_NAME}"`, "u"))
+  })
+
+  it("should exit 1 when it cannot migrate the database", async () => {
+    // Arrange - Given
+    await dropDatabase()
+
+    // Act - When
+    const output = await runCommand("serve", { PORT: await getUnusedPort() }).exited
+
+    // Assert - Then
+    const expected = 1
+    assert.strictEqual(output, expected)
   })
 
   it("should report that it is down when the database is unreachable", async () => {
