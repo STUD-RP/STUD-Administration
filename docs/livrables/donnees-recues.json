@@ -1,0 +1,720 @@
+{
+  "application": "ADMINISTRATION STUD'RP",
+  "contenu": "Ce que l'application reçoit : les événements des autres applications, et les demandes de création ou de modification. Chaque réception est suivie de la réponse de l'application.",
+  "evenementsRecus": [
+    {
+      "description": "Un étudiant paie sa cotisation de 12 € en ligne.",
+      "emetteur": "MONEY (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/v1/webhooks/events",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-StudRP-Event-Id": "59a50216-39b6-4976-84f3-007709fa058e",
+          "X-StudRP-Event-Type": "payment.succeeded",
+          "X-StudRP-Signature": "sha256=476fb77c1a3742e7e2bed92d2768351a020dd43b8d204f3e3c44853ecdc1edad"
+        },
+        "corps": {
+          "id": "59a50216-39b6-4976-84f3-007709fa058e",
+          "type": "payment.succeeded",
+          "version": 1,
+          "source": "money",
+          "association": "cnamus",
+          "occurredAt": "2026-11-10T10:40:00Z",
+          "correlationId": "6b7ffa64-4992-47b1-ab98-9cdad492d3b7",
+          "data": {
+            "paymentId": "06c42f0d-523d-4613-8864-eb6b99904e6d",
+            "purpose": "MEMBERSHIP",
+            "method": "ONLINE",
+            "status": "SUCCEEDED",
+            "amountCents": 1200,
+            "split": {
+              "associationAmountCents": 1146,
+              "platformAmountCents": 54,
+              "commissionRate": 0.045
+            },
+            "studentId": "3f1c2a8e-7b6d-4e15-9c4a-1d2e3f4a5b6c",
+            "reference": {
+              "kind": "MEMBERSHIP",
+              "id": "885d2472-8279-4ed3-83f8-3878e43520cb"
+            },
+            "failureReason": null
+          }
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "received": true,
+          "duplicate": false
+        }
+      }
+    },
+    {
+      "description": "Le même événement, livré une seconde fois : l'application le reconnaît et ne le compte pas deux fois.",
+      "emetteur": "MONEY (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/v1/webhooks/events",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-StudRP-Event-Id": "59a50216-39b6-4976-84f3-007709fa058e",
+          "X-StudRP-Event-Type": "payment.succeeded",
+          "X-StudRP-Signature": "sha256=476fb77c1a3742e7e2bed92d2768351a020dd43b8d204f3e3c44853ecdc1edad"
+        },
+        "corps": {
+          "id": "59a50216-39b6-4976-84f3-007709fa058e",
+          "type": "payment.succeeded",
+          "version": 1,
+          "source": "money",
+          "association": "cnamus",
+          "occurredAt": "2026-11-10T10:40:00Z",
+          "correlationId": "6b7ffa64-4992-47b1-ab98-9cdad492d3b7",
+          "data": {
+            "paymentId": "06c42f0d-523d-4613-8864-eb6b99904e6d",
+            "purpose": "MEMBERSHIP",
+            "method": "ONLINE",
+            "status": "SUCCEEDED",
+            "amountCents": 1200,
+            "split": {
+              "associationAmountCents": 1146,
+              "platformAmountCents": 54,
+              "commissionRate": 0.045
+            },
+            "studentId": "3f1c2a8e-7b6d-4e15-9c4a-1d2e3f4a5b6c",
+            "reference": {
+              "kind": "MEMBERSHIP",
+              "id": "885d2472-8279-4ed3-83f8-3878e43520cb"
+            },
+            "failureReason": null
+          }
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "received": true,
+          "duplicate": true
+        }
+      }
+    },
+    {
+      "description": "Un paiement de 20 € par carte bleue au RMS.",
+      "emetteur": "MONEY (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/v1/webhooks/events",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-StudRP-Event-Id": "9a94a540-95aa-40a9-b0a7-327c58a48674",
+          "X-StudRP-Event-Type": "payment.succeeded",
+          "X-StudRP-Signature": "sha256=260bf7cb5520803c08c30c7e679f8caed86ef0fc57c65e9d00b7ef58964613b6"
+        },
+        "corps": {
+          "id": "9a94a540-95aa-40a9-b0a7-327c58a48674",
+          "type": "payment.succeeded",
+          "version": 1,
+          "source": "money",
+          "association": "cnamus",
+          "occurredAt": "2026-11-10T10:42:00Z",
+          "correlationId": "cc2f1264-ebc1-47f4-9ce6-66414bddb6de",
+          "data": {
+            "paymentId": "64d7abb1-5b01-4b23-8bc5-cf0555f7ab41",
+            "purpose": "SALE",
+            "method": "CARD_TERMINAL",
+            "status": "SUCCEEDED",
+            "amountCents": 2000,
+            "split": {
+              "associationAmountCents": 1910,
+              "platformAmountCents": 90,
+              "commissionRate": 0.045
+            },
+            "studentId": "3f1c2a8e-7b6d-4e15-9c4a-1d2e3f4a5b6c",
+            "reference": {
+              "kind": "SALE",
+              "id": "ddb14525-8d70-4a78-9a10-b8817f35d3a0"
+            },
+            "failureReason": null
+          }
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "received": true,
+          "duplicate": false
+        }
+      }
+    },
+    {
+      "description": "Le remboursement de ce paiement, qui ne compte alors plus dans les commissions.",
+      "emetteur": "MONEY (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/v1/webhooks/events",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-StudRP-Event-Id": "53a77310-ebca-4bac-8f08-b6c3bc9839cc",
+          "X-StudRP-Event-Type": "payment.refunded",
+          "X-StudRP-Signature": "sha256=2afb258a59337ebcf3ed953a6911d1b4b3e7346e015e31e9be31423a9f495494"
+        },
+        "corps": {
+          "id": "53a77310-ebca-4bac-8f08-b6c3bc9839cc",
+          "type": "payment.refunded",
+          "version": 1,
+          "source": "money",
+          "association": "cnamus",
+          "occurredAt": "2026-11-10T11:05:00Z",
+          "correlationId": "88e19225-4d77-424d-b333-cb570c1bc198",
+          "data": {
+            "paymentId": "64d7abb1-5b01-4b23-8bc5-cf0555f7ab41",
+            "purpose": "SALE",
+            "method": "CARD_TERMINAL",
+            "status": "REFUNDED",
+            "amountCents": 2000,
+            "split": {
+              "associationAmountCents": 1910,
+              "platformAmountCents": 90,
+              "commissionRate": 0.045
+            },
+            "studentId": "3f1c2a8e-7b6d-4e15-9c4a-1d2e3f4a5b6c",
+            "reference": {
+              "kind": "SALE",
+              "id": "35624fc2-b1af-4589-8918-ff797d8923f8"
+            },
+            "failureReason": null
+          }
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "received": true,
+          "duplicate": false
+        }
+      }
+    },
+    {
+      "description": "L'écriture comptable de la cotisation.",
+      "emetteur": "BACK (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/v1/webhooks/events",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-StudRP-Event-Id": "ec1c74c8-6c4a-4f48-8e20-83c69a7d41e1",
+          "X-StudRP-Event-Type": "accounting.entry.created",
+          "X-StudRP-Signature": "sha256=da9309cc68a8601119813d16a0b36f178a696aa25abfefe38131e89a84ae122a"
+        },
+        "corps": {
+          "id": "ec1c74c8-6c4a-4f48-8e20-83c69a7d41e1",
+          "type": "accounting.entry.created",
+          "version": 1,
+          "source": "back",
+          "association": "cnamus",
+          "occurredAt": "2026-11-10T10:40:05Z",
+          "correlationId": "ac04f9da-1dcd-4b12-a5cf-7b519e7f837c",
+          "data": {
+            "entryId": "d47e9423-c557-409b-8291-cc6367af1c5c",
+            "journal": "VENTE",
+            "date": "2026-11-10",
+            "eventId": null,
+            "sourceEventId": "59a50216-39b6-4976-84f3-007709fa058e",
+            "totalDebitCents": 1200,
+            "lines": [
+              {
+                "account": "411",
+                "debitCents": 1200,
+                "creditCents": 0
+              },
+              {
+                "account": "706",
+                "debitCents": 0,
+                "creditCents": 1000
+              },
+              {
+                "account": "445",
+                "debitCents": 0,
+                "creditCents": 200
+              }
+            ]
+          }
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "received": true,
+          "duplicate": false
+        }
+      }
+    },
+    {
+      "description": "Une vente au RMS. L'application n'en conserve aucune donnée.",
+      "emetteur": "RMS (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/v1/webhooks/events",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-StudRP-Event-Id": "57b9e00e-aa4f-46fd-96d1-75fbd718a695",
+          "X-StudRP-Event-Type": "sale.recorded",
+          "X-StudRP-Signature": "sha256=4ddc510531a906dcad8157b2f050c5ece35e085d9a455878da5ada50224e8900"
+        },
+        "corps": {
+          "id": "57b9e00e-aa4f-46fd-96d1-75fbd718a695",
+          "type": "sale.recorded",
+          "version": 1,
+          "source": "rms",
+          "association": "cnamus",
+          "occurredAt": "2026-11-10T10:42:00Z",
+          "correlationId": "c461e527-2aa1-470f-9526-77d8c474275b",
+          "data": {
+            "saleId": "418c8a5c-05e9-4833-9415-6a526b1b752f",
+            "eventId": null,
+            "studentId": "3f1c2a8e-7b6d-4e15-9c4a-1d2e3f4a5b6c",
+            "paymentMethod": "ACCOUNT",
+            "accountTransactionId": "8a4993be-e464-4f33-97c9-0d8b1f69b838",
+            "paymentId": null,
+            "totalCents": 50,
+            "lines": [
+              {
+                "itemId": "d44a5ffd-e684-40d1-b04a-053c4a7c626f",
+                "label": "Café",
+                "quantity": 1,
+                "unitPriceCents": 50,
+                "priceTier": "MEMBER",
+                "vatRate": 0.2,
+                "totalCents": 50
+              }
+            ],
+            "soldAt": "2026-11-10T10:42:00Z"
+          }
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "received": true,
+          "duplicate": false
+        }
+      }
+    },
+    {
+      "description": "L'annulation de cette vente. L'application n'en conserve aucune donnée.",
+      "emetteur": "RMS (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/v1/webhooks/events",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-StudRP-Event-Id": "97ca6ad7-7d9f-4093-81c6-266c83b4418f",
+          "X-StudRP-Event-Type": "sale.cancelled",
+          "X-StudRP-Signature": "sha256=dade63e4bcc3725df6475eb7712d6bef2c4f2c3eab47d9ec0aaa1f4aab070653"
+        },
+        "corps": {
+          "id": "97ca6ad7-7d9f-4093-81c6-266c83b4418f",
+          "type": "sale.cancelled",
+          "version": 1,
+          "source": "rms",
+          "association": "cnamus",
+          "occurredAt": "2026-11-10T10:50:00Z",
+          "correlationId": "d17720f8-0ac7-4359-b363-3712b28afe78",
+          "data": {
+            "saleId": "418c8a5c-05e9-4833-9415-6a526b1b752f",
+            "reason": "Erreur de saisie du caissier"
+          }
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "received": true,
+          "duplicate": false
+        }
+      }
+    },
+    {
+      "description": "L'anonymisation d'un étudiant. L'application n'en conserve aucune donnée.",
+      "emetteur": "STUD (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/v1/webhooks/events",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-StudRP-Event-Id": "0d18c2c0-0c16-4010-8db0-8485337c0252",
+          "X-StudRP-Event-Type": "student.anonymized",
+          "X-StudRP-Signature": "sha256=888d48077fe9616240b31af8ab36e3ab0831363aaaad793328c3d0263d14f1fa"
+        },
+        "corps": {
+          "id": "0d18c2c0-0c16-4010-8db0-8485337c0252",
+          "type": "student.anonymized",
+          "version": 1,
+          "source": "stud",
+          "association": "cnamus",
+          "occurredAt": "2026-11-12T09:00:00Z",
+          "correlationId": "c49365a5-b69c-4123-bddb-17747f8ec81b",
+          "data": {
+            "studentId": "3f1c2a8e-7b6d-4e15-9c4a-1d2e3f4a5b6c"
+          }
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "received": true,
+          "duplicate": false
+        }
+      }
+    }
+  ],
+  "demandesRecues": [
+    {
+      "description": "Création de l'association CNAMUS.",
+      "emetteur": "Équipe STUD'RP (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/v1/associations",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "e4c20edf-70a3-4cd6-af41-2352615205ac",
+          "X-User-Id": "5b0c6a52-3f0e-4c0b-9d43-1f7a2f6f0a01",
+          "X-User-Roles": "STUDRP_ADMIN"
+        },
+        "corps": {
+          "slug": "cnamus",
+          "displayName": "CNAMUS",
+          "branding": {
+            "primaryColor": "#0B5FFF"
+          },
+          "settings": {
+            "membershipFeeCents": 1100,
+            "defaultVatRate": 0.2
+          }
+        }
+      },
+      "reponse": {
+        "statut": 201,
+        "corps": {
+          "slug": "cnamus",
+          "displayName": "CNAMUS",
+          "status": "ACTIVE",
+          "branding": {
+            "primaryColor": "#0B5FFF"
+          },
+          "settings": {
+            "commissionRate": 0.045,
+            "defaultVatRate": 0.2,
+            "overdraftLimitCents": 0,
+            "membershipFeeCents": 1100,
+            "hostingFeeCents": 10000
+          },
+          "createdAt": "2026-12-22T13:25:50.419Z"
+        }
+      }
+    },
+    {
+      "description": "Création de l'association ADECAWEB.",
+      "emetteur": "Équipe STUD'RP (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/v1/associations",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "97658ab7-5e25-4ab1-a01b-50cb9931b2d2",
+          "X-User-Id": "5b0c6a52-3f0e-4c0b-9d43-1f7a2f6f0a01",
+          "X-User-Roles": "STUDRP_ADMIN"
+        },
+        "corps": {
+          "slug": "adecaweb",
+          "displayName": "ADECAWEB",
+          "settings": {
+            "membershipFeeCents": 1500
+          }
+        }
+      },
+      "reponse": {
+        "statut": 201,
+        "corps": {
+          "slug": "adecaweb",
+          "displayName": "ADECAWEB",
+          "status": "ACTIVE",
+          "branding": {},
+          "settings": {
+            "commissionRate": 0.045,
+            "defaultVatRate": 0,
+            "overdraftLimitCents": 0,
+            "membershipFeeCents": 1500,
+            "hostingFeeCents": 10000
+          },
+          "createdAt": "2026-12-22T13:25:50.439Z"
+        }
+      }
+    },
+    {
+      "description": "Paramètres bancaires de CNAMUS.",
+      "emetteur": "Équipe STUD'RP (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "PUT",
+        "chemin": "/v1/associations/cnamus/bank-settings",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "f71f0d76-999a-4b11-9490-83964e16e139",
+          "X-User-Id": "5b0c6a52-3f0e-4c0b-9d43-1f7a2f6f0a01",
+          "X-User-Roles": "STUDRP_ADMIN"
+        },
+        "corps": {
+          "iban": "FR1420041010050500013M02606",
+          "sumupMerchantCode": "MCFICTIF1",
+          "sumupApiKey": "cle-api-fictive-pour-exemple"
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "iban": "FR14 **** **** **** **** **** 606",
+          "sumupMerchantCode": "MCFI****",
+          "sumupApiKeySet": true,
+          "updatedAt": "2026-12-22T13:25:50.447Z"
+        }
+      }
+    },
+    {
+      "description": "Invitation d'un trésorier au bureau de CNAMUS.",
+      "emetteur": "Équipe STUD'RP (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/v1/associations/cnamus/admin-accounts",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "e7fbdda2-1740-4bf3-91e2-8b78d80e22ba",
+          "X-User-Id": "5b0c6a52-3f0e-4c0b-9d43-1f7a2f6f0a01",
+          "X-User-Roles": "STUDRP_ADMIN"
+        },
+        "corps": {
+          "email": "tresorier@cnamus.example",
+          "firstName": "Camille",
+          "lastName": "Bureau",
+          "roles": ["BUREAU"]
+        }
+      },
+      "reponse": {
+        "statut": 201,
+        "corps": {
+          "accountId": "9c33fee5-1622-4840-a9b6-acea110dcc55",
+          "email": "tresorier@cnamus.example",
+          "name": "Camille Bureau",
+          "roles": ["BUREAU"],
+          "active": true
+        }
+      }
+    },
+    {
+      "description": "Modification de la cotisation de CNAMUS.",
+      "emetteur": "Équipe STUD'RP (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "PATCH",
+        "chemin": "/v1/associations/cnamus",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "ab5e4cc3-47d4-4151-b712-afcfaf118ca4",
+          "X-User-Id": "5b0c6a52-3f0e-4c0b-9d43-1f7a2f6f0a01",
+          "X-User-Roles": "STUDRP_ADMIN"
+        },
+        "corps": {
+          "settings": {
+            "membershipFeeCents": 1200
+          }
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "slug": "cnamus",
+          "displayName": "CNAMUS",
+          "status": "ACTIVE",
+          "branding": {
+            "primaryColor": "#0B5FFF"
+          },
+          "settings": {
+            "commissionRate": 0.045,
+            "defaultVatRate": 0.2,
+            "overdraftLimitCents": 0,
+            "membershipFeeCents": 1200,
+            "hostingFeeCents": 10000
+          },
+          "createdAt": "2026-12-22T13:25:50.419Z"
+        }
+      }
+    },
+    {
+      "description": "Ouverture d'un ticket.",
+      "emetteur": "Bureau de CNAMUS (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/v1/associations/cnamus/tickets",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "1c6bb070-46b4-4dba-882d-93d4539e8924",
+          "X-User-Id": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+          "X-User-Roles": "BUREAU",
+          "X-Association": "cnamus"
+        },
+        "corps": {
+          "subject": "Le TPE refuse les paiements",
+          "category": "PAYMENT",
+          "priority": "HIGH",
+          "message": "Depuis ce matin, le terminal affiche une erreur à chaque paiement."
+        }
+      },
+      "reponse": {
+        "statut": 201,
+        "corps": {
+          "ticketId": "01a29dee-0d02-719c-8d55-57bb072aaa34",
+          "subject": "Le TPE refuse les paiements",
+          "category": "PAYMENT",
+          "priority": "HIGH",
+          "status": "OPEN",
+          "createdBy": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+          "createdAt": "2026-12-22T13:25:53.530Z",
+          "messages": [
+            {
+              "author": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+              "body": "Depuis ce matin, le terminal affiche une erreur à chaque paiement.",
+              "sentAt": "2026-12-22T13:25:53.530Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "Réponse à ce ticket.",
+      "emetteur": "Équipe STUD'RP (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/v1/associations/cnamus/tickets/01a29dee-0d02-719c-8d55-57bb072aaa34/messages",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "b533fff5-1230-4780-bfbf-9ee606a0e17d",
+          "X-User-Id": "5b0c6a52-3f0e-4c0b-9d43-1f7a2f6f0a01",
+          "X-User-Roles": "STUDRP_ADMIN"
+        },
+        "corps": {
+          "body": "Correctif déployé, pouvez-vous vérifier ?"
+        }
+      },
+      "reponse": {
+        "statut": 201,
+        "corps": {
+          "author": "5b0c6a52-3f0e-4c0b-9d43-1f7a2f6f0a01",
+          "body": "Correctif déployé, pouvez-vous vérifier ?",
+          "sentAt": "2026-12-22T13:25:53.548Z"
+        }
+      }
+    },
+    {
+      "description": "Résolution de ce ticket.",
+      "emetteur": "Équipe STUD'RP (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "PATCH",
+        "chemin": "/v1/associations/cnamus/tickets/01a29dee-0d02-719c-8d55-57bb072aaa34",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "a51ac848-fddb-41df-9be6-b0577470ab04",
+          "X-User-Id": "5b0c6a52-3f0e-4c0b-9d43-1f7a2f6f0a01",
+          "X-User-Roles": "STUDRP_ADMIN"
+        },
+        "corps": {
+          "status": "RESOLVED"
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "ticketId": "01a29dee-0d02-719c-8d55-57bb072aaa34",
+          "subject": "Le TPE refuse les paiements",
+          "category": "PAYMENT",
+          "priority": "HIGH",
+          "status": "RESOLVED",
+          "createdBy": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+          "createdAt": "2026-12-22T13:25:53.530Z",
+          "messages": [
+            {
+              "author": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+              "body": "Depuis ce matin, le terminal affiche une erreur à chaque paiement.",
+              "sentAt": "2026-12-22T13:25:53.530Z"
+            },
+            {
+              "author": "5b0c6a52-3f0e-4c0b-9d43-1f7a2f6f0a01",
+              "body": "Correctif déployé, pouvez-vous vérifier ?",
+              "sentAt": "2026-12-22T13:25:53.548Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "Une demande invalide, que l'application refuse.",
+      "emetteur": "Bureau de CNAMUS (par la gateway)",
+      "destinataire": "ADMIN",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/v1/associations/cnamus/tickets",
+        "entetes": {
+          "Content-Type": "application/json",
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "e21290e5-99bf-4377-bcf9-b5fca2fc14b1",
+          "X-User-Id": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+          "X-User-Roles": "BUREAU",
+          "X-Association": "cnamus"
+        },
+        "corps": {
+          "subject": "TPE",
+          "category": "INCONNUE",
+          "message": "Bonjour"
+        }
+      },
+      "reponse": {
+        "statut": 422,
+        "corps": {
+          "type": "https://docs.studrp.example/errors/validation",
+          "title": "Données invalides",
+          "status": 422,
+          "detail": "One or more fields are invalid.",
+          "errors": [
+            {
+              "field": "category",
+              "message": "Invalid option: expected one of \"PAYMENT\"|\"ACCOUNTING\"|\"ACCESS\"|\"BUG\"|\"OTHER\""
+            }
+          ],
+          "instance": "/v1/associations/cnamus/tickets",
+          "requestId": "e21290e5-99bf-4377-bcf9-b5fca2fc14b1"
+        }
+      }
+    }
+  ]
+}

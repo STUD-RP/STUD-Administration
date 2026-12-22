@@ -1,0 +1,619 @@
+{
+  "application": "ADMINISTRATION STUD'RP",
+  "contenu": "Ce que l'application transmet : les événements qu'elle publie, ses réponses aux consultations, et ses demandes à Keycloak.",
+  "evenementsPublies": [
+    {
+      "description": "Création de l'association CNAMUS.",
+      "emetteur": "ADMIN",
+      "destinataire": "Gateway",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/api/events",
+        "entetes": {
+          "Authorization": "Bearer <jeton de service>",
+          "Content-Type": "application/json"
+        },
+        "corps": {
+          "id": "01a29dee-0779-7666-972a-fbbc73faa06b",
+          "version": 1,
+          "source": "admin",
+          "association": "cnamus",
+          "occurredAt": "2026-12-22T13:25:50.419Z",
+          "correlationId": "e4c20edf-70a3-4cd6-af41-2352615205ac",
+          "type": "association.created",
+          "data": {
+            "slug": "cnamus",
+            "displayName": "CNAMUS",
+            "status": "ACTIVE",
+            "commissionRate": 0.045,
+            "defaultVatRate": 0.2,
+            "overdraftLimitCents": 0,
+            "membershipFeeCents": 1100
+          }
+        }
+      }
+    },
+    {
+      "description": "Création de l'association ADECAWEB.",
+      "emetteur": "ADMIN",
+      "destinataire": "Gateway",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/api/events",
+        "entetes": {
+          "Authorization": "Bearer <jeton de service>",
+          "Content-Type": "application/json"
+        },
+        "corps": {
+          "id": "01a29dee-07a4-752b-9c38-24e8bb409098",
+          "version": 1,
+          "source": "admin",
+          "association": "adecaweb",
+          "occurredAt": "2026-12-22T13:25:50.439Z",
+          "correlationId": "97658ab7-5e25-4ab1-a01b-50cb9931b2d2",
+          "type": "association.created",
+          "data": {
+            "slug": "adecaweb",
+            "displayName": "ADECAWEB",
+            "status": "ACTIVE",
+            "commissionRate": 0.045,
+            "defaultVatRate": 0,
+            "overdraftLimitCents": 0,
+            "membershipFeeCents": 1500
+          }
+        }
+      }
+    },
+    {
+      "description": "Nouvelle cotisation de CNAMUS (12 €).",
+      "emetteur": "ADMIN",
+      "destinataire": "Gateway",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/api/events",
+        "entetes": {
+          "Authorization": "Bearer <jeton de service>",
+          "Content-Type": "application/json"
+        },
+        "corps": {
+          "id": "01a29dee-0ce6-718d-9aba-10d1916fe61c",
+          "version": 1,
+          "source": "admin",
+          "association": "cnamus",
+          "occurredAt": "2026-12-22T13:25:53.498Z",
+          "correlationId": "ab5e4cc3-47d4-4151-b712-afcfaf118ca4",
+          "type": "association.updated",
+          "data": {
+            "slug": "cnamus",
+            "displayName": "CNAMUS",
+            "status": "ACTIVE",
+            "commissionRate": 0.045,
+            "defaultVatRate": 0.2,
+            "overdraftLimitCents": 0,
+            "membershipFeeCents": 1200
+          }
+        }
+      }
+    },
+    {
+      "description": "Réponse de l'équipe STUD'RP à un ticket.",
+      "emetteur": "ADMIN",
+      "destinataire": "Gateway",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/api/events",
+        "entetes": {
+          "Authorization": "Bearer <jeton de service>",
+          "Content-Type": "application/json"
+        },
+        "corps": {
+          "id": "01a29dee-0d10-7723-be5c-d09d1c5c9243",
+          "version": 1,
+          "source": "admin",
+          "association": "cnamus",
+          "occurredAt": "2026-12-22T13:25:53.548Z",
+          "correlationId": "b533fff5-1230-4780-bfbf-9ee606a0e17d",
+          "type": "ticket.updated",
+          "data": {
+            "ticketId": "01a29dee-0d02-719c-8d55-57bb072aaa34",
+            "status": "OPEN",
+            "lastMessagePreview": "Correctif déployé, pouvez-vous vérifier ?"
+          }
+        }
+      }
+    },
+    {
+      "description": "Résolution du ticket.",
+      "emetteur": "ADMIN",
+      "destinataire": "Gateway",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/api/events",
+        "entetes": {
+          "Authorization": "Bearer <jeton de service>",
+          "Content-Type": "application/json"
+        },
+        "corps": {
+          "id": "01a29dee-0d18-77eb-95d8-eda2a1846b3b",
+          "version": 1,
+          "source": "admin",
+          "association": "cnamus",
+          "occurredAt": "2026-12-22T13:25:53.555Z",
+          "correlationId": "a51ac848-fddb-41df-9be6-b0577470ab04",
+          "type": "ticket.updated",
+          "data": {
+            "ticketId": "01a29dee-0d02-719c-8d55-57bb072aaa34",
+            "status": "RESOLVED",
+            "lastMessagePreview": "Correctif déployé, pouvez-vous vérifier ?"
+          }
+        }
+      }
+    }
+  ],
+  "reponsesAuxConsultations": [
+    {
+      "description": "Les paramètres d'une association, demandés par STUD'ASSOCIATION BACK.",
+      "emetteur": "ADMIN",
+      "destinataire": "BACK (par la gateway)",
+      "requete": {
+        "methode": "GET",
+        "chemin": "/v1/associations/cnamus",
+        "entetes": {
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "f3465945-5a90-416f-9790-1acbd633354a",
+          "X-User-Id": "back",
+          "X-User-Roles": "SERVICE"
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "slug": "cnamus",
+          "displayName": "CNAMUS",
+          "status": "ACTIVE",
+          "branding": {
+            "primaryColor": "#0B5FFF"
+          },
+          "settings": {
+            "commissionRate": 0.045,
+            "defaultVatRate": 0.2,
+            "overdraftLimitCents": 0,
+            "membershipFeeCents": 1200,
+            "hostingFeeCents": 10000
+          },
+          "createdAt": "2026-12-22T13:25:50.419Z"
+        }
+      }
+    },
+    {
+      "description": "Les données bancaires complètes, que seul MONEY peut lire.",
+      "emetteur": "ADMIN",
+      "destinataire": "MONEY (par la gateway)",
+      "requete": {
+        "methode": "GET",
+        "chemin": "/v1/internal/associations/cnamus/bank-settings",
+        "entetes": {
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "a3fbc5fe-0968-48cf-a706-c328af8dc72a",
+          "X-User-Id": "money",
+          "X-User-Roles": "SERVICE"
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "iban": "FR1420041010050500013M02606",
+          "sumupMerchantCode": "MCFICTIF1",
+          "sumupApiKey": "cle-api-fictive-pour-exemple",
+          "commissionRate": 0.045
+        }
+      }
+    },
+    {
+      "description": "La liste des associations.",
+      "emetteur": "ADMIN",
+      "destinataire": "Équipe STUD'RP (par la gateway)",
+      "requete": {
+        "methode": "GET",
+        "chemin": "/v1/associations?page=1&pageSize=20",
+        "entetes": {
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "13bd185a-7c2a-46ad-a0f7-e425b8ded400",
+          "X-User-Id": "5b0c6a52-3f0e-4c0b-9d43-1f7a2f6f0a01",
+          "X-User-Roles": "STUDRP_ADMIN"
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "data": [
+            {
+              "slug": "adecaweb",
+              "displayName": "ADECAWEB",
+              "status": "ACTIVE",
+              "branding": {},
+              "settings": {
+                "commissionRate": 0.045,
+                "defaultVatRate": 0,
+                "overdraftLimitCents": 0,
+                "membershipFeeCents": 1500,
+                "hostingFeeCents": 10000
+              },
+              "createdAt": "2026-12-22T13:25:50.439Z"
+            },
+            {
+              "slug": "cnamus",
+              "displayName": "CNAMUS",
+              "status": "ACTIVE",
+              "branding": {
+                "primaryColor": "#0B5FFF"
+              },
+              "settings": {
+                "commissionRate": 0.045,
+                "defaultVatRate": 0.2,
+                "overdraftLimitCents": 0,
+                "membershipFeeCents": 1200,
+                "hostingFeeCents": 10000
+              },
+              "createdAt": "2026-12-22T13:25:50.419Z"
+            }
+          ],
+          "pagination": {
+            "page": 1,
+            "pageSize": 20,
+            "totalItems": 2,
+            "totalPages": 1
+          }
+        }
+      }
+    },
+    {
+      "description": "Les données bancaires masquées.",
+      "emetteur": "ADMIN",
+      "destinataire": "Équipe STUD'RP (par la gateway)",
+      "requete": {
+        "methode": "GET",
+        "chemin": "/v1/associations/cnamus/bank-settings",
+        "entetes": {
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "76c4efab-5817-434d-b2ae-1d2097ad7083",
+          "X-User-Id": "5b0c6a52-3f0e-4c0b-9d43-1f7a2f6f0a01",
+          "X-User-Roles": "STUDRP_ADMIN"
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "iban": "FR14 **** **** **** **** **** 606",
+          "sumupMerchantCode": "MCFI****",
+          "sumupApiKeySet": true,
+          "updatedAt": "2026-12-22T13:25:50.447Z"
+        }
+      }
+    },
+    {
+      "description": "Les membres du bureau.",
+      "emetteur": "ADMIN",
+      "destinataire": "Bureau de CNAMUS (par la gateway)",
+      "requete": {
+        "methode": "GET",
+        "chemin": "/v1/associations/cnamus/admin-accounts",
+        "entetes": {
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "029b4329-fc46-4623-a129-eadbf63d2ca9",
+          "X-User-Id": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+          "X-User-Roles": "BUREAU",
+          "X-Association": "cnamus"
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": [
+          {
+            "accountId": "9c33fee5-1622-4840-a9b6-acea110dcc55",
+            "email": "tresorier@cnamus.example",
+            "name": "Camille Bureau",
+            "roles": ["BUREAU"],
+            "active": true
+          }
+        ]
+      }
+    },
+    {
+      "description": "Le récapitulatif des commissions de l'année.",
+      "emetteur": "ADMIN",
+      "destinataire": "Bureau de CNAMUS (par la gateway)",
+      "requete": {
+        "methode": "GET",
+        "chemin": "/v1/associations/cnamus/commissions?year=2026",
+        "entetes": {
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "84e65837-7786-4eab-882c-ba59780414a8",
+          "X-User-Id": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+          "X-User-Roles": "BUREAU",
+          "X-Association": "cnamus"
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "year": 2026,
+          "transactionsCount": 1,
+          "transactionsTotalCents": 1200,
+          "commissionsCents": 54,
+          "hostingFeeCents": 10000,
+          "hostingFeeDueCents": 10000,
+          "byMonth": [
+            {
+              "month": "2026-11",
+              "transactionsTotalCents": 1200,
+              "commissionsCents": 54
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "Le récapitulatif des écritures comptables.",
+      "emetteur": "ADMIN",
+      "destinataire": "Bureau de CNAMUS (par la gateway)",
+      "requete": {
+        "methode": "GET",
+        "chemin": "/v1/associations/cnamus/accounting-summary",
+        "entetes": {
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "dc8beb76-1b33-4959-9960-d41f4a187ef9",
+          "X-User-Id": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+          "X-User-Roles": "BUREAU",
+          "X-Association": "cnamus"
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "entriesCount": 1,
+          "byJournal": [
+            {
+              "journal": "VENTE",
+              "entriesCount": 1,
+              "totalDebitCents": 1200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "Les tickets résolus.",
+      "emetteur": "ADMIN",
+      "destinataire": "Bureau de CNAMUS (par la gateway)",
+      "requete": {
+        "methode": "GET",
+        "chemin": "/v1/associations/cnamus/tickets?status=RESOLVED",
+        "entetes": {
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "da7e033e-9696-4c46-9a03-877f28ec4489",
+          "X-User-Id": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+          "X-User-Roles": "BUREAU",
+          "X-Association": "cnamus"
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "data": [
+            {
+              "ticketId": "01a29dee-0d02-719c-8d55-57bb072aaa34",
+              "subject": "Le TPE refuse les paiements",
+              "category": "PAYMENT",
+              "priority": "HIGH",
+              "status": "RESOLVED",
+              "createdBy": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+              "createdAt": "2026-12-22T13:25:53.530Z",
+              "messages": [
+                {
+                  "author": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+                  "body": "Depuis ce matin, le terminal affiche une erreur à chaque paiement.",
+                  "sentAt": "2026-12-22T13:25:53.530Z"
+                },
+                {
+                  "author": "5b0c6a52-3f0e-4c0b-9d43-1f7a2f6f0a01",
+                  "body": "Correctif déployé, pouvez-vous vérifier ?",
+                  "sentAt": "2026-12-22T13:25:53.548Z"
+                }
+              ]
+            }
+          ],
+          "pagination": {
+            "page": 1,
+            "pageSize": 20,
+            "totalItems": 1,
+            "totalPages": 1
+          }
+        }
+      }
+    },
+    {
+      "description": "Un ticket et ses messages.",
+      "emetteur": "ADMIN",
+      "destinataire": "Bureau de CNAMUS (par la gateway)",
+      "requete": {
+        "methode": "GET",
+        "chemin": "/v1/associations/cnamus/tickets/01a29dee-0d02-719c-8d55-57bb072aaa34",
+        "entetes": {
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "3bc80d81-4882-4505-981a-f923fa9fe33e",
+          "X-User-Id": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+          "X-User-Roles": "BUREAU",
+          "X-Association": "cnamus"
+        }
+      },
+      "reponse": {
+        "statut": 200,
+        "corps": {
+          "ticketId": "01a29dee-0d02-719c-8d55-57bb072aaa34",
+          "subject": "Le TPE refuse les paiements",
+          "category": "PAYMENT",
+          "priority": "HIGH",
+          "status": "RESOLVED",
+          "createdBy": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+          "createdAt": "2026-12-22T13:25:53.530Z",
+          "messages": [
+            {
+              "author": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+              "body": "Depuis ce matin, le terminal affiche une erreur à chaque paiement.",
+              "sentAt": "2026-12-22T13:25:53.530Z"
+            },
+            {
+              "author": "5b0c6a52-3f0e-4c0b-9d43-1f7a2f6f0a01",
+              "body": "Correctif déployé, pouvez-vous vérifier ?",
+              "sentAt": "2026-12-22T13:25:53.548Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "Un refus : le bureau de CNAMUS demande une autre association.",
+      "emetteur": "ADMIN",
+      "destinataire": "Bureau de CNAMUS (par la gateway)",
+      "requete": {
+        "methode": "GET",
+        "chemin": "/v1/associations/adecaweb",
+        "entetes": {
+          "X-Gateway-Secret": "<secret partagé avec la gateway>",
+          "X-Request-Id": "8e12694b-228b-4158-a137-fc037c9ad75f",
+          "X-User-Id": "8d1f7c34-6b7e-4e7f-8a55-2c9b4e1d0b02",
+          "X-User-Roles": "BUREAU",
+          "X-Association": "cnamus"
+        }
+      },
+      "reponse": {
+        "statut": 403,
+        "corps": {
+          "type": "https://docs.studrp.example/errors/forbidden",
+          "title": "Accès refusé",
+          "status": 403,
+          "detail": "This route requires one of: \"MEMBER\", \"SERVICE\", \"STUDRP_ADMIN\".",
+          "instance": "/v1/associations/adecaweb",
+          "requestId": "8e12694b-228b-4158-a137-fc037c9ad75f"
+        }
+      }
+    }
+  ],
+  "demandesAKeycloak": [
+    {
+      "description": "Demande d'un jeton de service, joint à chaque appel vers Keycloak et vers la gateway.",
+      "emetteur": "ADMIN",
+      "destinataire": "Keycloak",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/auth/realms/studrp/protocol/openid-connect/token",
+        "entetes": {
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+        },
+        "corps": {
+          "grant_type": "client_credentials",
+          "client_id": "admin-service",
+          "client_secret": "<secret du client admin-service>"
+        }
+      }
+    },
+    {
+      "description": "Création du groupe de CNAMUS.",
+      "emetteur": "ADMIN",
+      "destinataire": "Keycloak",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/auth/admin/realms/studrp/groups/9fa0cfe0-bb5d-4f62-976d-c97c85a7bd44/children",
+        "entetes": {
+          "Authorization": "Bearer <jeton de service>",
+          "Content-Type": "application/json"
+        },
+        "corps": {
+          "name": "cnamus"
+        }
+      }
+    },
+    {
+      "description": "Création du groupe du bureau de CNAMUS.",
+      "emetteur": "ADMIN",
+      "destinataire": "Keycloak",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/auth/admin/realms/studrp/groups/23307d7f-3efc-43e5-ae1f-d04b3ca27ac7/children",
+        "entetes": {
+          "Authorization": "Bearer <jeton de service>",
+          "Content-Type": "application/json"
+        },
+        "corps": {
+          "name": "bureau"
+        }
+      }
+    },
+    {
+      "description": "Double authentification obligatoire pour le bureau.",
+      "emetteur": "ADMIN",
+      "destinataire": "Keycloak",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/auth/admin/realms/studrp/groups/320a5f37-a699-4d4d-803e-00ad487976b7/role-mappings/realm",
+        "entetes": {
+          "Authorization": "Bearer <jeton de service>",
+          "Content-Type": "application/json"
+        },
+        "corps": [
+          {
+            "id": "5e1d0c0a-0000-4000-8000-000000000003",
+            "name": "MFA_REQUIRED"
+          }
+        ]
+      }
+    },
+    {
+      "description": "Création du compte d'une personne invitée au bureau.",
+      "emetteur": "ADMIN",
+      "destinataire": "Keycloak",
+      "requete": {
+        "methode": "POST",
+        "chemin": "/auth/admin/realms/studrp/users",
+        "entetes": {
+          "Authorization": "Bearer <jeton de service>",
+          "Content-Type": "application/json"
+        },
+        "corps": {
+          "username": "tresorier@cnamus.example",
+          "email": "tresorier@cnamus.example",
+          "firstName": "Camille",
+          "lastName": "Bureau",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "description": "Ajout de cette personne au bureau de CNAMUS.",
+      "emetteur": "ADMIN",
+      "destinataire": "Keycloak",
+      "requete": {
+        "methode": "PUT",
+        "chemin": "/auth/admin/realms/studrp/users/9c33fee5-1622-4840-a9b6-acea110dcc55/groups/320a5f37-a699-4d4d-803e-00ad487976b7",
+        "entetes": {
+          "Authorization": "Bearer <jeton de service>"
+        }
+      }
+    },
+    {
+      "description": "Envoi de l'invitation par e-mail.",
+      "emetteur": "ADMIN",
+      "destinataire": "Keycloak",
+      "requete": {
+        "methode": "PUT",
+        "chemin": "/auth/admin/realms/studrp/users/9c33fee5-1622-4840-a9b6-acea110dcc55/execute-actions-email?client_id=admin-web&redirect_uri=http%3A%2F%2Flocalhost%3A5176%2F&lifespan=259200",
+        "entetes": {
+          "Authorization": "Bearer <jeton de service>",
+          "Content-Type": "application/json"
+        },
+        "corps": ["VERIFY_EMAIL", "UPDATE_PASSWORD"]
+      }
+    }
+  ]
+}

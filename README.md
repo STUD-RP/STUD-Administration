@@ -16,6 +16,7 @@ Application STUD'EDITEUR destinée à la société STUD'RP.
 - [Sujet](./docs/sujet.md)
 - [Développement](./docs/development.md)
 - [Production](./docs/production.md)
+- Livrables : [spécifications techniques des interfaces](./docs/livrables/specifications-interfaces.md), [données transmises](./docs/livrables/donnees-transmises.json) et [données reçues](./docs/livrables/donnees-recues.json)
 - [Brainstorming - Google Docs](https://docs.google.com/document/d/1q4h2gT4KR448x2PMe9KPmKeXcf298g7UZshWUDkhhK0/edit?tab=t.0)
 
 ## Membres du groupe
