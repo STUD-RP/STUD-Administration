@@ -1,8 +1,7 @@
 import { EventReceivedZod } from "@repo/models/Event"
-import crypto from "node:crypto"
 import assert from "node:assert/strict"
 import { afterEach, describe, it } from "bun:test"
-import { runQueuedJobsTest } from "../../../_test/utils.ts"
+import { createJobTest, runQueuedJobsTest } from "../../../_test/utils.ts"
 import type { HandleEventInput } from "../../../domain/Event/eventHandlers.ts"
 import { EVENT_HANDLERS } from "../../../domain/Event/eventHandlers.ts"
 import { HandleEventJob } from "../../../jobs/HandleEventJob.ts"
@@ -99,20 +98,11 @@ describe("receiveAdminEvent", () => {
       throw error
     }
     await deliverEventTest(EVENT_SALE_RECORDED)
-    const job = new HandleEventJob()
-    job.$hydrate(EVENT_SALE_RECORDED, {
-      jobId: crypto.randomUUIDv7(),
-      name: HandleEventJob.options.name,
-      attempt: 1,
-      queue: "default",
-      priority: 0,
-      acquiredAt: new Date(),
-      stalledCount: 0,
-    })
+    const job = createJobTest(HandleEventJob, EVENT_SALE_RECORDED)
     await assert.rejects(job.execute(), error)
 
     // Act - When
-    await job.failed(error)
+    await job.failed?.(error)
 
     // Assert - Then
     const output = await deliverEventTest(EVENT_SALE_RECORDED)

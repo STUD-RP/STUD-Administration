@@ -632,6 +632,35 @@ describe("association.update", () => {
     })
   }
 
+  it("should publish only the creation, with the updated fields, when the other services do not know the association yet", async () => {
+    // Arrange - Given
+    const gatewayFakeClient = GatewayFakeClient.fake()
+    const alice = await createAuthTest({ role: "superAdministrator" })
+    const headers = { authorization: alice.authorization }
+    const context = getTestContext(headers)
+    const { id } = await call(
+      apiRouter.association.create,
+      { body: { ...ASSOCIATION_EDITABLE_TEST, slug: "cnamus" }, headers },
+      { context },
+    )
+    const input: ApiInputs["association"]["update"] = {
+      params: { id },
+      body: { ...ASSOCIATION_EDITABLE_TEST, name: "CNAMUS 2" },
+      headers,
+    }
+
+    // Act - When
+    await call(apiRouter.association.update, input, { context })
+    await runQueuedJobsTest()
+
+    // Assert - Then
+    const output = gatewayFakeClient.getPublishedEvents().map(({ type, data }) => {
+      return { type, displayName: data.displayName }
+    })
+    const expected: typeof output = [{ type: "association.created", displayName: "CNAMUS 2" }]
+    assert.deepEqual(output, expected)
+  })
+
   it('should return "BAD_REQUEST" for a name with a NUL character', async () => {
     // Arrange - Given
     const cnamus = await createAssociationTest("CNAMUS")

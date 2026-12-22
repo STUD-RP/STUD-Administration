@@ -15,7 +15,6 @@ export const createAssociationRouter = v1Procedure
         association: getAssociationCreateFromV1(input.body),
         modifiedBy: null,
         requestId: context.requestId,
-        now: context.now,
       })
     })
 

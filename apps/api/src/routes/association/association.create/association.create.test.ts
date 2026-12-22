@@ -14,11 +14,13 @@ import {
   ASSOCIATION_SUBSCRIPTION_TEST,
   createAssociationTest,
   createAuthTest,
+  createJobTest,
   getHistoryTest,
   getKeycloakTest,
   getTestContext,
   runQueuedJobsTest,
 } from "../../../_test/utils.ts"
+import { CreateAssociationGroupsJob } from "../../../jobs/CreateAssociationGroupsJob.ts"
 import { GatewayFakeClient } from "../../../tools/gatewayClient/GatewayFakeClient.ts"
 import { apiRouter } from "../../router.ts"
 
@@ -409,7 +411,7 @@ describe("association.create", () => {
     assert.deepEqual(output, expected)
   })
 
-  it("should publish the creation to the other services", async () => {
+  it("should publish the creation to the other services once the groups of the association exist", async () => {
     // Arrange - Given
     const gatewayFakeClient = GatewayFakeClient.fake()
     const alice = await createAuthTest({ role: "superAdministrator" })
@@ -424,16 +426,17 @@ describe("association.create", () => {
     await runQueuedJobsTest()
 
     // Assert - Then
-    const output = gatewayFakeClient.getPublishedEvents().map(({ id: _id, ...event }) => {
-      return event
-    })
+    const output = gatewayFakeClient
+      .getPublishedEvents()
+      .map(({ id: _id, occurredAt: _occurredAt, ...event }) => {
+        return event
+      })
     const expected: typeof output = [
       {
         type: "association.created",
         version: 1,
         source: "admin",
         association: "cnamus",
-        occurredAt: context.now.toISOString(),
         data: {
           slug: "cnamus",
           displayName: "CNAMUS",
@@ -445,6 +448,44 @@ describe("association.create", () => {
         },
       },
     ]
+    assert.deepEqual(output, expected)
+    assert.deepEqual([...getKeycloakTest().associationSlugs], ["cnamus"])
+  })
+
+  it("should publish nothing while Keycloak refuses to create the groups", async () => {
+    // Arrange - Given
+    const gatewayFakeClient = GatewayFakeClient.fake()
+    getKeycloakTest().isReachable = false
+    await createAssociationTest("CNAMUS", { publishedAt: null })
+    const job = createJobTest(CreateAssociationGroupsJob, { slug: "cnamus", requestId: null })
+
+    // Act - When
+    const execution = job.execute()
+
+    // Assert - Then
+    await assert.rejects(execution)
+    await runQueuedJobsTest()
+    const output = gatewayFakeClient.getPublishedEvents()
+    const expected: typeof output = []
+    assert.deepEqual(output, expected)
+  })
+
+  it("should publish the creation once, even when the creation of the groups runs again", async () => {
+    // Arrange - Given
+    const gatewayFakeClient = GatewayFakeClient.fake()
+    await createAssociationTest("CNAMUS", { publishedAt: null })
+    const job = createJobTest(CreateAssociationGroupsJob, { slug: "cnamus", requestId: null })
+    await job.execute()
+
+    // Act - When
+    await job.execute()
+    await runQueuedJobsTest()
+
+    // Assert - Then
+    const output = gatewayFakeClient.getPublishedEvents().map((event) => {
+      return event.type
+    })
+    const expected: typeof output = ["association.created"]
     assert.deepEqual(output, expected)
   })
 

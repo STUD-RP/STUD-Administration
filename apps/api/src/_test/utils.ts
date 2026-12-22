@@ -1,5 +1,6 @@
 import crypto from "node:crypto"
 import { setTimeout } from "node:timers/promises"
+import type { Job } from "@boringnode/queue"
 import type { InferContractRouterInputs } from "@orpc/contract"
 import { call } from "@orpc/server"
 import type {
@@ -154,7 +155,10 @@ export interface AssociationSettingsTest
   extends
     Partial<AssociationEditable>,
     Partial<AssociationSubscription>,
-    Partial<AssociationBankSettingsSecret> {}
+    Partial<AssociationBankSettingsSecret> {
+  /** `null` when the other services do not know the association yet. */
+  publishedAt?: Date | null
+}
 export const createAssociationTest = async (
   name: Association["name"],
   settings: AssociationSettingsTest = {},
@@ -164,6 +168,7 @@ export const createAssociationTest = async (
     ...ASSOCIATION_SUBSCRIPTION_TEST,
     bankAccount: null,
     sumupAccount: null,
+    publishedAt: new Date(),
     ...settings,
     name,
   }
@@ -174,6 +179,7 @@ export const createAssociationTest = async (
       ...getAssociationColumns(association),
       ...getAssociationSubscriptionColumns(association),
       ...getAssociationBankSettingsColumns(association),
+      publishedAt: association.publishedAt,
     })
     .returning(["Association.id", "Association.name"])
     .executeTakeFirstOrThrow()
@@ -318,6 +324,26 @@ export const runInTransactionTest = async (
   callback: (transaction: Transaction<Database>) => Promise<void>,
 ): Promise<void> => {
   await database.transaction().execute(callback)
+}
+
+/**
+ * A job as the queue runs it, to observe a run that fails or happens twice.
+ */
+export const createJobTest = <Payload>(
+  JobClass: new () => Job<Payload>,
+  payload: Payload,
+): Job<Payload> => {
+  const job = new JobClass()
+  job.$hydrate(payload, {
+    jobId: crypto.randomUUIDv7(),
+    name: JobClass.name,
+    attempt: 1,
+    queue: "default",
+    priority: 0,
+    acquiredAt: new Date(),
+    stalledCount: 0,
+  })
+  return job
 }
 
 const QUEUED_JOBS_POLLING_MILLISECONDS = 10

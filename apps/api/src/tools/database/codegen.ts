@@ -310,6 +310,7 @@ export interface Association {
   overdraftLimitCents: Generated<number>
   overdraftLimitCurrency: Generated<Currency>
   primaryColor: string | null
+  publishedAt: Timestamp | null
   siret: string | null
   slug: string
   status: Generated<AssociationStatus>

@@ -1,24 +1,17 @@
-import { exponentialBackoff, Job } from "@boringnode/queue"
 import type { JobOptions } from "@boringnode/queue/types"
-import { AssociationZod } from "@repo/models/Association"
-import * as z from "zod"
+import type { PublishAssociationInput } from "../domain/Association/publishAssociation.ts"
+import { publishAssociation } from "../domain/Association/publishAssociation.ts"
 import { keycloakClient } from "../tools/keycloakClient/index.ts"
+import { PERSISTENT_JOB_OPTIONS, PersistentJob } from "./_PersistentJob.ts"
 
-const CreateAssociationGroupsJobPayloadZodObject = z.object({ slug: AssociationZod.slug })
-export type CreateAssociationGroupsJobPayload = z.infer<
-  typeof CreateAssociationGroupsJobPayloadZodObject
->
-
-export class CreateAssociationGroupsJob extends Job<CreateAssociationGroupsJobPayload> {
+export class CreateAssociationGroupsJob extends PersistentJob<PublishAssociationInput> {
   public static override options = {
+    ...PERSISTENT_JOB_OPTIONS,
     name: "CreateAssociationGroupsJob",
-    retry: { maxRetries: 10, backoff: exponentialBackoff({ baseDelay: "5s", maxDelay: "1h" }) },
-    removeOnComplete: true,
-    removeOnFail: true,
   } satisfies JobOptions
 
-  public async execute(): Promise<void> {
-    const { slug } = CreateAssociationGroupsJobPayloadZodObject.parse(this.payload)
-    await keycloakClient.current.createAssociationGroups(slug)
+  protected async attempt(): Promise<void> {
+    await keycloakClient.current.createAssociationGroups(this.payload.slug)
+    await publishAssociation(this.payload)
   }
 }

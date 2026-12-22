@@ -3,7 +3,7 @@ import type { JobOptions } from "@boringnode/queue/types"
 import assert from "node:assert/strict"
 import { beforeEach, describe, it } from "bun:test"
 import { runInTransactionTest, runQueuedJobsTest } from "../_test/utils.ts"
-import { queueAdapter } from "./queue.ts"
+import { queueAdapter } from "./queueAdapter.ts"
 
 interface RecordAttemptJobPayload {
   name: string

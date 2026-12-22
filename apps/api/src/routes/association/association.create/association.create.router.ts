@@ -18,7 +18,6 @@ export const associationCreateRouter = authenticatedProcedure.association.create
         association: input.body,
         modifiedBy: authenticatedUserId,
         requestId: null,
-        now: context.now,
       })
     })
   },

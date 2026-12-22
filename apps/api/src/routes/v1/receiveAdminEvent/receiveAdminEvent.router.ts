@@ -1,6 +1,6 @@
 import { HandleEventJob } from "../../../jobs/HandleEventJob.ts"
 import { database } from "../../../tools/database/database.ts"
-import { queueAdapter } from "../../../tools/queue.ts"
+import { queueAdapter } from "../../../tools/queueAdapter.ts"
 import { requireSignature, v1Procedure } from "../procedures.ts"
 
 export const receiveAdminEventRouter = v1Procedure

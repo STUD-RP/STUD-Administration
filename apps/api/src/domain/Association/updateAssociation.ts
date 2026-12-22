@@ -82,18 +82,20 @@ export const updateAssociation = async (input: UpdateAssociationInput): Promise<
   } = input
 
   let associationQuery = getAssociationsQuery(transaction)
+    .select("Association.publishedAt")
     .where("Association.id", "=", associationId)
     .forUpdate()
   if (managedAssociationsCondition != null) {
     associationQuery = associationQuery.where(managedAssociationsCondition)
   }
-  const association = await associationQuery.executeTakeFirst()
-  if (association == null) {
+  const associationWithPublication = await associationQuery.executeTakeFirst()
+  if (associationWithPublication == null) {
     throw new ORPCError("NOT_FOUND", {
       message: `Association "${associationId}" does not exist.`,
     })
   }
 
+  const { publishedAt, ...association } = associationWithPublication
   const associationChanged: Association = { ...association, ...omitUndefined(changes) }
   const associationUpdated = await transaction
     .updateTable("Association")
@@ -146,14 +148,14 @@ export const updateAssociation = async (input: UpdateAssociationInput): Promise<
     modifiedBy,
   })
 
-  if (getIsPublishedChange(association, associationChanged)) {
+  if (publishedAt != null && getIsPublishedChange(association, associationChanged)) {
     await publishEvent({
       transaction,
       type: "association.updated",
       association: association.slug,
       data: getAssociationEventData(associationChanged),
       requestId,
-      now,
+      occurredAt: now,
     })
   }
 }

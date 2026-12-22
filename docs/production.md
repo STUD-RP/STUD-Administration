@@ -115,15 +115,17 @@ Each service refuses to start in production when one of its variables is missing
 
 A new variable is added to the `.env.example` of its application with a fake value, then to `apps/admin.yml`, before the release that reads it.
 
-### Events that could not be published
+### Work that could not be finished
 
-The API publishes each change of an association to the gateway. When the gateway does not answer, the API logs the failure and tries again, at most 1 hour later, for about 7 days. Then it logs that the event `is no longer retried` and keeps it in the database, with the last error:
+When someone creates an association, the API creates its groups in Keycloak, then publishes the creation to the gateway. It also publishes each later change of an association. Jobs saved in the database do this work: `CreateAssociationGroupsJob` and `PublishEventJob`.
+
+When Keycloak or the gateway does not answer, the API logs the failure and tries again, at most 1 hour later, for about 7 days. Then it logs that the job `is no longer retried` and keeps it in the database, with the last error:
 
 ```sql
 SELECT "id", "error", "data" FROM "queue_jobs" WHERE "status" = 'failed';
 ```
 
-Once the gateway works again, this publishes every one of them. The gateway ignores those it already received.
+Once Keycloak and the gateway work again, this runs every one of them again. Running a job twice is safe: the groups that exist stay as they are, and the gateway ignores the events it already received.
 
 ```sql
 UPDATE "queue_jobs" SET "status" = 'pending', "score" = 0, "finished_at" = NULL WHERE "status" = 'failed';

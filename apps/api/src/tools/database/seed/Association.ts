@@ -268,13 +268,14 @@ export const seedAssociation = async (): Promise<JobOutcome> => {
   return await handleJob({
     name: "Seed Association",
     handler: async () => {
+      const publishedAt = new Date()
       const associations = ASSOCIATIONS_SEED.map((association: AssociationSeed) => {
         const { id, slug } = association
         return Object.assign(
           getAssociationColumns(association),
           getAssociationSubscriptionColumns(association),
           getAssociationBankSettingsColumns(association),
-          { id, slug },
+          { id, slug, publishedAt },
         )
       })
       await database.insertInto("Association").values(associations).execute()
