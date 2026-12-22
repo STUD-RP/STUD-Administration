@@ -1,16 +1,20 @@
 import { useTranslations } from "use-intl"
 import { classNames } from "../../configuration.ts"
 
-export interface SpinnerProps {
+export interface SpinnerIconProps {
   size?: number
   className?: string
 }
-export const Spinner: React.FC<SpinnerProps> = (props) => {
+
+/**
+ * A spinner inside a control that already says it is busy (`aria-busy` on a button, the text of a toast). Announcing it there would add "Loading" to the accessible name of the control.
+ */
+export const SpinnerIcon: React.FC<SpinnerIconProps> = (props) => {
   const { size = 50, className } = props
-  const t = useTranslations()
 
   return (
-    <div
+    <span
+      aria-hidden="true"
       style={{
         width: size,
         height: size,
@@ -19,9 +23,20 @@ export const Spinner: React.FC<SpinnerProps> = (props) => {
         "flex animate-spin rounded-full border-2 border-current border-t-transparent text-primary",
         className,
       )}
-      role="status"
-      aria-label={t("loading")}
-    >
+    />
+  )
+}
+
+export interface SpinnerProps {
+  size?: number
+}
+export const Spinner: React.FC<SpinnerProps> = (props) => {
+  const { size } = props
+  const t = useTranslations()
+
+  return (
+    <div role="status" aria-label={t("loading")} className="flex w-fit">
+      <SpinnerIcon size={size} />
       <span className="sr-only">{t("loading")}</span>
     </div>
   )

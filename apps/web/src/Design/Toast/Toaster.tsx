@@ -1,5 +1,5 @@
 import { Toaster as ToasterSonner } from "sonner"
-import { Spinner } from "../Spinner/Spinner.tsx"
+import { SpinnerIcon } from "../Spinner/Spinner.tsx"
 
 export type ToasterProps = React.ComponentProps<typeof ToasterSonner>
 export const Toaster: React.FC<ToasterProps> = (props) => {
@@ -10,7 +10,7 @@ export const Toaster: React.FC<ToasterProps> = (props) => {
       closeButton
       position="top-center"
       icons={{
-        loading: <Spinner size={20} />,
+        loading: <SpinnerIcon size={20} />,
       }}
       toastOptions={{
         style: {
@@ -28,7 +28,7 @@ export const Toaster: React.FC<ToasterProps> = (props) => {
         } as React.CSSProperties,
         classNames: {
           toast: "items-start! gap-3!",
-          icon: "h-6! w-5!",
+          icon: "h-6! w-5! motion-reduce:[&>svg]:transform-none! motion-reduce:[&>svg]:opacity-100!",
           content: "gap-0.5! font-sans text-base",
           title: "leading-6! font-semibold!",
           description: "text-sm! leading-5! tabular-nums opacity-80",

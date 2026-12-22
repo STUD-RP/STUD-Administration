@@ -1,7 +1,7 @@
 import { Slot as SlotPrimitive } from "radix-ui"
 import { cloneElement, isValidElement } from "react"
 import { classNames } from "../../configuration.ts"
-import { Spinner } from "../Spinner/Spinner.tsx"
+import { SpinnerIcon } from "../Spinner/Spinner.tsx"
 import { Ripple } from "./Ripple.tsx"
 
 interface SlottableProps {
@@ -84,13 +84,14 @@ export const Button: React.FC<ButtonProps> = (props) => {
         className,
       )}
       disabled={isDisabled}
+      aria-busy={isLoading ? true : undefined}
       {...rest}
     >
       <Slottable asChild={asChild} child={children}>
         {(childContent) => {
           return (
             <>
-              {isLoading ? <Spinner size={16} className="text-inherit" /> : <></>}
+              {isLoading ? <SpinnerIcon size={16} className="text-inherit" /> : <></>}
               {childContent}
               {rippleColor == null ? <></> : <Ripple color={rippleColor} />}
             </>

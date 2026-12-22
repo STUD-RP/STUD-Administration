@@ -100,3 +100,41 @@ LoadingToast.test("should show loading toast", async ({ canvas, canvasElement, u
   const toasts = await body.findAllByText("Loading...")
   await expect(toasts.length).toBeGreaterThan(0)
 })
+
+export const PromiseToast = meta.story({
+  render: () => {
+    return (
+      <Button
+        onClick={() => {
+          toast.promise(Promise.resolve(), {
+            loading: "Saving...",
+            success: "Saved!",
+          })
+        }}
+      >
+        Toast Promise
+      </Button>
+    )
+  },
+})
+PromiseToast.test(
+  "should show the icon of a settled promise toast, with reduced motion",
+  async ({ canvas, canvasElement, userEvent }) => {
+    // Arrange - Given
+    const button = await canvas.findByText("Toast Promise")
+    const body = within(canvasElement.ownerDocument.body)
+
+    // Act - When
+    await userEvent.click(button)
+
+    // Assert - Then
+    const title = await body.findByText("Saved!")
+    const toastIcon = title.closest("[data-sonner-toast]")?.querySelector("[data-icon]")
+    const output = {
+      icon: toastIcon?.querySelector(":scope > svg"),
+      loader: toastIcon?.querySelector(":scope > .sonner-loader"),
+    }
+    await expect(output.icon).toBeVisible()
+    await expect(output.loader).not.toBeVisible()
+  },
+)

@@ -77,17 +77,21 @@ export const Loading = meta.story({
     children: "Loading Button",
   },
 })
-Loading.test("should show a spinner and disable the button while loading", async ({ canvas }) => {
-  // Arrange - Given
-  const button = await canvas.findByRole("button", { name: /Loading Button/u })
+Loading.test(
+  "should keep the name of a loading button and announce it as busy",
+  async ({ canvas }) => {
+    // Arrange - Given
+    const name = "Loading Button"
 
-  // Act - When
-  const output = await canvas.findByRole("status")
+    // Act - When
+    const output = await canvas.findByRole("button", { name })
 
-  // Assert - Then
-  await expect(output).toBeVisible()
-  await expect(button).toBeDisabled()
-})
+    // Assert - Then
+    const expectedBusy = "true"
+    await expect(output).toHaveAttribute("aria-busy", expectedBusy)
+    await expect(output).toBeDisabled()
+  },
+)
 
 export const AsChildLink = meta.story({
   render: (args) => {
