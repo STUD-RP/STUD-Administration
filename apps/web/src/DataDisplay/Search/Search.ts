@@ -167,6 +167,9 @@ export const getSearchColumnSizeStyle = (
 
 export const SEARCH_COLUMN_RESIZE_KEYBOARD_STEP_PIXELS = 10
 
+/** Truncating a cell of a column this narrow saves no useful space. */
+export const SEARCH_COLUMN_TRUNCATED_WIDTH_MIN_PIXELS = 160
+
 export const getSearchColumnAutoWidth = (input: {
   headerWidth: number
   cellWidths: number[]
@@ -182,8 +185,9 @@ export const getSearchColumnAutoWidth = (input: {
     return undefined
   }
 
+  const isColumnNarrow = widestCellWidth <= SEARCH_COLUMN_TRUNCATED_WIDTH_MIN_PIXELS
   const isWidestCellSlightlyWider = widestCellWidth <= percentileCellWidth * 1.25
-  if (isWidestCellSlightlyWider) {
+  if (isColumnNarrow || isWidestCellSlightlyWider) {
     return undefined
   }
 

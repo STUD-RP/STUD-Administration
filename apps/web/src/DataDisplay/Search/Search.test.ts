@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { SearchGroup } from "./Search.ts"
 import {
+  SEARCH_COLUMN_TRUNCATED_WIDTH_MIN_PIXELS,
   getSearchColumnAutoWidth,
   getSearchColumnOrderMoved,
   getSearchGroupKey,
@@ -332,6 +333,22 @@ describe("DataDisplay/Search", () => {
       const input = {
         headerWidth: 60,
         cellWidths: [200, 200, 200, 200, 200, 200, 200, 200, 200, 240],
+      }
+
+      // Act - When
+      const output = getSearchColumnAutoWidth(input)
+
+      // Assert - Then
+      const expected = undefined
+      expect(output).toStrictEqual(expected)
+    })
+
+    it("should keep the natural width of a narrow column, even when a single cell is much longer", () => {
+      // Arrange - Given
+      const widthMax = SEARCH_COLUMN_TRUNCATED_WIDTH_MIN_PIXELS
+      const input = {
+        headerWidth: 0,
+        cellWidths: [...Array.from<number>({ length: 9 }).fill(widthMax / 2), widthMax],
       }
 
       // Act - When
