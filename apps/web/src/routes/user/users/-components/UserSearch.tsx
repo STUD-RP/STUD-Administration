@@ -1,4 +1,4 @@
-import type { Association } from "@repo/models/Association"
+import type { AssociationSummary } from "@repo/models/Association"
 import type {
   AuthState,
   UserGroupableField,
@@ -13,12 +13,17 @@ import { useTranslations } from "use-intl"
 import { apiClientQuery } from "../../../../configuration.ts"
 import { useDataWithPagination } from "../../../../DataDisplay/Search/useDataWithPagination.ts"
 import { useSearchNavigate } from "../../../../DataDisplay/Search/useSearchNavigate.ts"
+import { useSearchableCombobox } from "../../../../Design/Combobox/useSearchableCombobox.ts"
 import { useAsyncHandler } from "../../../../Hook/useAsyncHandler.ts"
 import { Header } from "../../../../Layout/HeaderSidebar/Header.tsx"
 import { UserSearchHeader } from "./UserSearchHeader.tsx"
 import { UserSearchUI } from "./UserSearchUI.tsx"
 
-const ASSOCIATIONS_EMPTY: Association[] = []
+const ASSOCIATION_IDS_EMPTY: Array<AssociationSummary["id"]> = []
+
+const getAssociationId = (association: AssociationSummary): AssociationSummary["id"] => {
+  return association.id
+}
 
 export interface UserSearchProps {
   search: UserSearchQuery
@@ -62,9 +67,25 @@ export const UserSearch: React.FC<UserSearchProps> = (props) => {
     page: search.page,
   })
 
-  const associationSearchQuery = useQuery(
-    apiClientQuery.association.search.queryOptions({ input: { headers } }),
-  )
+  const associationFilter = useSearchableCombobox({
+    queryKey: apiClientQuery.user.getFilterValues.queryKey({ input: { headers, query: {} } }),
+    queryPage: async ({ searchValue, page, signal }) => {
+      return await apiClientQuery.user.getFilterValues.call(
+        { headers, query: { query: searchValue, page } },
+        { signal },
+      )
+    },
+    querySelectedItems: async ({ values, signal }) => {
+      const selectedAssociations = await apiClientQuery.user.getFilterValues.call(
+        { headers, query: { values } },
+        { signal },
+      )
+      return selectedAssociations.items
+    },
+    getItemValue: getAssociationId,
+    selectedValues: search.associationIds ?? ASSOCIATION_IDS_EMPTY,
+    isEnabled: true,
+  })
 
   const userUpdateRoleMutation = useMutation(apiClientQuery.user.updateRole.mutationOptions())
 
@@ -80,7 +101,7 @@ export const UserSearch: React.FC<UserSearchProps> = (props) => {
             onFiltersChange={setSearch}
             createdAtRange={createdAtRange}
             onCreatedAtRangeChange={onCreatedAtRangeChange}
-            associations={associationSearchQuery.data?.items ?? ASSOCIATIONS_EMPTY}
+            associationFilter={associationFilter}
           />
         }
       />

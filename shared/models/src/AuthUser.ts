@@ -3,7 +3,7 @@ import type { Duration } from "@repo/utils/date"
 import { calculateSecondsFromDuration } from "@repo/utils/date"
 import { capitalize } from "@repo/utils/string"
 import * as z from "zod"
-import { AssociationZod, AssociationZodObject } from "./Association.ts"
+import { AssociationSummaryZodObject, AssociationZod } from "./Association.ts"
 import {
   BooleanZod,
   EmailZod,
@@ -188,7 +188,7 @@ export const UserSearchItemZodObject = z.object({
   displayName: UserZod.displayName,
   email: UserZod.email,
   role: UserZod.role,
-  associations: z.array(AssociationZodObject),
+  associations: z.array(AssociationSummaryZodObject),
   i18nLocale: UserZod.i18nLocale,
   timezone: UserZod.timezone,
   createdAt: UserZod.createdAt,
@@ -202,6 +202,22 @@ export const UserSearchOutputZodObject = z.object({
   perPage: PaginationInputZod.perPage,
 })
 export type UserSearchOutput = z.infer<typeof UserSearchOutputZodObject>
+
+export const UserFilterValuesQueryZod = {
+  query: getDefaultCatchZod(SearchQueryZod, null),
+  values: getFilterArrayZod(AssociationZod.id),
+  page: getDefaultCatchZod(PaginationInputZod.page, 1),
+  perPage: getDefaultCatchZod(PaginationInputZod.perPage, PAGINATION_PER_PAGE_DEFAULT),
+}
+export const UserFilterValuesQueryZodObject = z.object(UserFilterValuesQueryZod)
+export type UserFilterValuesQuery = z.infer<typeof UserFilterValuesQueryZodObject>
+
+export const UserFilterValuesZodObject = z.object({
+  items: z.array(AssociationSummaryZodObject),
+  totalItems: PaginationInformationZod.totalItems,
+  perPage: PaginationInputZod.perPage,
+})
+export type UserFilterValues = z.infer<typeof UserFilterValuesZodObject>
 
 export const USER_UPDATE_ROLE_USERS_MAX_LENGTH = 1_000
 export const UserUpdateRoleZodObject = z.object({

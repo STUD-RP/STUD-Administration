@@ -1,5 +1,8 @@
 import { oc } from "@orpc/contract"
-import { AssociationSearchOutputZodObject } from "@repo/models/Association"
+import {
+  AssociationSearchOutputZodObject,
+  AssociationSearchQueryZodObject,
+} from "@repo/models/Association"
 import { AuthHeadersZodObject } from "@repo/models/AuthUser"
 import * as z from "zod"
 
@@ -14,6 +17,7 @@ export const associationSearchContract = oc
   .input(
     z.object({
       headers: AuthHeadersZodObject,
+      query: AssociationSearchQueryZodObject,
     }),
   )
   .output(AssociationSearchOutputZodObject)

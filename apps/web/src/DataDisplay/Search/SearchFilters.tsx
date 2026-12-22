@@ -9,7 +9,7 @@ import {
   AccordionTrigger,
 } from "../../Design/Accordion/Accordion.tsx"
 import { Button } from "../../Design/Button/Button.tsx"
-import type { ComboboxDataItem } from "../../Design/Combobox/Combobox.tsx"
+import type { ComboboxDataItem, ComboboxSearch } from "../../Design/Combobox/Combobox.tsx"
 import { Combobox } from "../../Design/Combobox/Combobox.tsx"
 import { FormCheckbox } from "../../Design/Form/FormCheckbox.tsx"
 import { FormDatePickerRange } from "../../Design/Form/FormDatePicker.tsx"
@@ -40,6 +40,12 @@ export interface SearchFilter {
   isDisabled?: boolean
 
   onSelect: (values: string[]) => void
+
+  /**
+   * Set when the values are too many to load at once: the combobox searches and paginates them, and "select all" is not offered as only part of them is loaded.
+   */
+  search?: ComboboxSearch
+  onOpenChange?: (isOpen: boolean) => void
 }
 
 export const getBooleanFilterValues = (values: readonly boolean[] | null | undefined): string[] => {
@@ -345,18 +351,22 @@ export const SearchFilters: React.FC<SearchFiltersProps> = (props) => {
                 id={filter.id}
                 label={filter.label}
                 headerAction={
-                  <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-content-secondary">
-                    <FormCheckbox
-                      checked={areAllSelected}
-                      disabled={filter.isDisabled}
-                      className="size-4"
-                      aria-label={`${t("data.filters.selectAll")} - ${filter.label}`}
-                      onCheckedChange={(checked) => {
-                        filter.onSelect(checked ? filterValues : [])
-                      }}
-                    />
-                    {t("data.filters.selectAll")}
-                  </label>
+                  filter.search == null ? (
+                    <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-content-secondary">
+                      <FormCheckbox
+                        checked={areAllSelected}
+                        disabled={filter.isDisabled}
+                        className="size-4"
+                        aria-label={`${t("data.filters.selectAll")} - ${filter.label}`}
+                        onCheckedChange={(checked) => {
+                          filter.onSelect(checked ? filterValues : [])
+                        }}
+                      />
+                      {t("data.filters.selectAll")}
+                    </label>
+                  ) : (
+                    <></>
+                  )
                 }
               >
                 <Combobox
@@ -366,6 +376,8 @@ export const SearchFilters: React.FC<SearchFiltersProps> = (props) => {
                   selectedValues={filter.selectedValues}
                   onSelect={filter.onSelect}
                   disabled={filter.isDisabled}
+                  search={filter.search}
+                  onOpenChange={filter.onOpenChange}
                 />
               </SearchFilterSection>
             )

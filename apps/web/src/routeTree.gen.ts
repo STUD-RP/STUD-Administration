@@ -17,6 +17,7 @@ import { Route as UserIndexRouteImport } from "./routes/user/index"
 import { Route as AuthSignInIndexRouteImport } from "./routes/auth/sign-in/index"
 import { Route as ServerEmailIndexRouteImport } from "./routes/server/email/index"
 import { Route as ServerHealthIndexRouteImport } from "./routes/server/health/index"
+import { Route as UserAssociationsIndexRouteImport } from "./routes/user/associations/index"
 import { Route as UserUsersIndexRouteImport } from "./routes/user/users/index"
 import { Route as AuthPasswordForgotIndexRouteImport } from "./routes/auth/password/forgot/index"
 import { Route as AuthPasswordResetIndexRouteImport } from "./routes/auth/password/reset/index"
@@ -62,6 +63,11 @@ const ServerHealthIndexRoute = ServerHealthIndexRouteImport.update({
   path: "/server/health/",
   getParentRoute: () => rootRouteImport,
 } as any)
+const UserAssociationsIndexRoute = UserAssociationsIndexRouteImport.update({
+  id: "/associations/",
+  path: "/associations/",
+  getParentRoute: () => UserRouteRoute,
+} as any)
 const UserUsersIndexRoute = UserUsersIndexRouteImport.update({
   id: "/users/",
   path: "/users/",
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   "/auth/sign-in/": typeof AuthSignInIndexRoute
   "/server/email/": typeof ServerEmailIndexRoute
   "/server/health/": typeof ServerHealthIndexRoute
+  "/user/associations/": typeof UserAssociationsIndexRoute
   "/user/users/": typeof UserUsersIndexRoute
   "/auth/password/forgot/": typeof AuthPasswordForgotIndexRoute
   "/auth/password/reset/": typeof AuthPasswordResetIndexRoute
@@ -105,6 +112,7 @@ export interface FileRoutesByTo {
   "/auth/sign-in": typeof AuthSignInIndexRoute
   "/server/email": typeof ServerEmailIndexRoute
   "/server/health": typeof ServerHealthIndexRoute
+  "/user/associations": typeof UserAssociationsIndexRoute
   "/user/users": typeof UserUsersIndexRoute
   "/auth/password/forgot": typeof AuthPasswordForgotIndexRoute
   "/auth/password/reset": typeof AuthPasswordResetIndexRoute
@@ -120,6 +128,7 @@ export interface FileRoutesById {
   "/auth/sign-in/": typeof AuthSignInIndexRoute
   "/server/email/": typeof ServerEmailIndexRoute
   "/server/health/": typeof ServerHealthIndexRoute
+  "/user/associations/": typeof UserAssociationsIndexRoute
   "/user/users/": typeof UserUsersIndexRoute
   "/auth/password/forgot/": typeof AuthPasswordForgotIndexRoute
   "/auth/password/reset/": typeof AuthPasswordResetIndexRoute
@@ -136,6 +145,7 @@ export interface FileRouteTypes {
     | "/auth/sign-in/"
     | "/server/email/"
     | "/server/health/"
+    | "/user/associations/"
     | "/user/users/"
     | "/auth/password/forgot/"
     | "/auth/password/reset/"
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | "/auth/sign-in"
     | "/server/email"
     | "/server/health"
+    | "/user/associations"
     | "/user/users"
     | "/auth/password/forgot"
     | "/auth/password/reset"
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | "/auth/sign-in/"
     | "/server/email/"
     | "/server/health/"
+    | "/user/associations/"
     | "/user/users/"
     | "/auth/password/forgot/"
     | "/auth/password/reset/"
@@ -237,6 +249,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof ServerHealthIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/user/associations/": {
+      id: "/user/associations/"
+      path: "/associations"
+      fullPath: "/user/associations/"
+      preLoaderRoute: typeof UserAssociationsIndexRouteImport
+      parentRoute: typeof UserRouteRoute
+    }
     "/user/users/": {
       id: "/user/users/"
       path: "/users"
@@ -286,11 +305,13 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
 
 interface UserRouteRouteChildren {
   UserIndexRoute: typeof UserIndexRoute
+  UserAssociationsIndexRoute: typeof UserAssociationsIndexRoute
   UserUsersIndexRoute: typeof UserUsersIndexRoute
 }
 
 const UserRouteRouteChildren: UserRouteRouteChildren = {
   UserIndexRoute: UserIndexRoute,
+  UserAssociationsIndexRoute: UserAssociationsIndexRoute,
   UserUsersIndexRoute: UserUsersIndexRoute,
 }
 

@@ -1,13 +1,15 @@
 import crypto from "node:crypto"
 import type { InferContractRouterInputs } from "@orpc/contract"
 import { call } from "@orpc/server"
-import type { Association } from "@repo/models/Association"
+import type { Association, AssociationSummary } from "@repo/models/Association"
 import type { AuthAuthorization, User } from "@repo/models/AuthUser"
 import { AUTH_COOKIE_NAME, AUTH_PROVIDER_CLASSIC, AUTH_TOKEN_TYPE } from "@repo/models/AuthUser"
 import { I18N_LOCALE_DEFAULT, TIMEZONE_DEFAULT, TimezoneListedZod } from "@repo/models/I18n"
 import { passwordHash } from "@repo/utils/crypto"
 import type { Duration } from "@repo/utils/date"
 import { calculateDate } from "@repo/utils/date"
+import type { AssociationSettings } from "../domain/Association/getAssociationColumns.ts"
+import { getAssociationColumns } from "../domain/Association/getAssociationColumns.ts"
 import type { ORPCContext } from "../oRPC.ts"
 import type { apiContract } from "../routes/contract.ts"
 import { apiRouter } from "../routes/router.ts"
@@ -92,10 +94,13 @@ export const createClassicUserTest = async (
   return { userId: id, email, password: input.password }
 }
 
-export const createAssociationTest = async (name: Association["name"]): Promise<Association> => {
+export const createAssociationTest = async (
+  name: Association["name"],
+  settings: Partial<AssociationSettings> = {},
+): Promise<AssociationSummary> => {
   return await database
     .insertInto("Association")
-    .values({ name })
+    .values(getAssociationColumns({ name, ...settings }))
     .returning(["Association.id", "Association.name"])
     .executeTakeFirstOrThrow()
 }

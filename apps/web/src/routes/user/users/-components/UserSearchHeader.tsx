@@ -1,4 +1,4 @@
-import type { Association } from "@repo/models/Association"
+import type { AssociationSummary } from "@repo/models/Association"
 import type { UserRole, UserSearchFilters, UserSearchQuery } from "@repo/models/AuthUser"
 import { USER_ROLES } from "@repo/models/AuthUser"
 import type { CalendarDayRange } from "@repo/models/Entity"
@@ -9,6 +9,7 @@ import type {
   SearchFilterDateRange,
 } from "../../../../DataDisplay/Search/SearchFilters.tsx"
 import { SearchHeader } from "../../../../DataDisplay/Search/SearchHeader.tsx"
+import type { UseSearchableComboboxOutput } from "../../../../Design/Combobox/useSearchableCombobox.ts"
 import { useSortedByLabel } from "../../../../Hook/useSortedByLabel.ts"
 import { UserRoleBadge } from "./UserRoleBadge.tsx"
 
@@ -22,7 +23,7 @@ export interface UserSearchHeaderProps {
   createdAtRange: CalendarDayRange
   onCreatedAtRangeChange: (createdAtRange: CalendarDayRange) => void
 
-  associations: Association[]
+  associationFilter: UseSearchableComboboxOutput<AssociationSummary>
 }
 
 export const UserSearchHeader: React.FC<UserSearchHeaderProps> = (props) => {
@@ -33,7 +34,7 @@ export const UserSearchHeader: React.FC<UserSearchHeaderProps> = (props) => {
     onFiltersChange,
     createdAtRange,
     onCreatedAtRangeChange,
-    associations,
+    associationFilter,
   } = props
   const t = useTranslations()
 
@@ -64,16 +65,18 @@ export const UserSearchHeader: React.FC<UserSearchHeaderProps> = (props) => {
       {
         id: "associationIds",
         label: t("User.associations.label"),
-        data: associations.map((association) => {
+        data: associationFilter.items.map((association) => {
           return { value: association.id, label: association.name }
         }),
         selectedValues: filters.associationIds ?? [],
         onSelect: (associationIds) => {
           onFiltersChange({ ...filters, associationIds })
         },
+        search: associationFilter.search,
+        onOpenChange: associationFilter.onOpenChange,
       },
     ]
-  }, [filters, onFiltersChange, t, rolesSorted, associations])
+  }, [filters, onFiltersChange, t, rolesSorted, associationFilter])
 
   const dateRangeFilters = useMemo((): SearchFilterDateRange[] => {
     return [
