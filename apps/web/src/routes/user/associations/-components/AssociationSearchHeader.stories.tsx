@@ -10,7 +10,6 @@ const STATUS_FILTER_LABEL = "Statut"
 const COUNTRY_FILTER_LABEL = "Pays"
 const BANK_ACCOUNT_FILTER_LABEL = "Compte bancaire"
 const RESET_LABEL = "Réinitialiser"
-const CREATE_LABEL = "Ajouter une association"
 
 const FILTERS_CLEARED: AssociationSearchFilters = {
   status: null,
@@ -160,35 +159,8 @@ EveryFilter.test(
   },
 )
 
-export const SuperAdministrator = meta.story({
-  args: { authenticatedUser: { role: "superAdministrator" } },
-})
-
-SuperAdministrator.test("should link to the page creating an association", async ({ canvas }) => {
-  // Arrange - Given
-  const createLink = await canvas.findByRole("link", { name: CREATE_LABEL })
-
-  // Act - When
-  const output = createLink
-
-  // Assert - Then
-  const expected = "/user/associations/create"
-  await expect(output).toHaveAttribute("href", expected)
-})
-
 export const AssociationAdministrator = meta.story({
   args: { authenticatedUser: { role: "associationAdministrator" } },
-})
-
-AssociationAdministrator.test("should not offer to create an association", async ({ canvas }) => {
-  // Arrange - Given
-  await canvas.findByRole("searchbox", { name: SEARCH_LABEL })
-
-  // Act - When
-  const output = canvas.queryByRole("link", { name: CREATE_LABEL })
-
-  // Assert - Then
-  await expect(output).not.toBeInTheDocument()
 })
 
 AssociationAdministrator.test(

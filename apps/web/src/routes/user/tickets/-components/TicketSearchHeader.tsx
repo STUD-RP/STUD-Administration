@@ -7,14 +7,11 @@ import type {
   TicketStatus,
 } from "@repo/models/Ticket"
 import { TICKET_CATEGORIES, TICKET_PRIORITIES, TICKET_STATUSES } from "@repo/models/Ticket"
-import { Link } from "@tanstack/react-router"
-import { Plus } from "lucide-react"
 import { useMemo } from "react"
 import { useTranslations } from "use-intl"
 import type { SearchFilter } from "../../../../DataDisplay/Search/SearchFilters.tsx"
 import { SearchHeader } from "../../../../DataDisplay/Search/SearchHeader.tsx"
 import { TicketStatusBadge } from "../../../../DataDisplay/Ticket/TicketStatusBadge/TicketStatusBadge.tsx"
-import { Button } from "../../../../Design/Button/Button.tsx"
 import type { UseSearchableComboboxOutput } from "../../../../Design/Combobox/useSearchableCombobox.ts"
 import { TicketPriorityBadge } from "./TicketPriorityBadge.tsx"
 
@@ -99,23 +96,14 @@ export const TicketSearchHeader: React.FC<TicketSearchHeaderProps> = (props) => 
   }, [filters, onFiltersChange, t, associationFilter])
 
   return (
-    <>
-      <SearchHeader
-        query={query}
-        onQueryChange={onQueryChange}
-        queryPlaceholder={t("Ticket.searchPlaceholder")}
-        filters={searchFilters}
-        onFiltersReset={() => {
-          onFiltersChange(TICKET_FILTERS_CLEARED)
-        }}
-      />
-
-      <Button asChild className="h-10 shrink-0 px-2 sm:px-4">
-        <Link to="/user/tickets/create" aria-label={t("Ticket.create.title")}>
-          <Plus size={18} />
-          <span className="hidden sm:inline">{t("Ticket.create.title")}</span>
-        </Link>
-      </Button>
-    </>
+    <SearchHeader
+      query={query}
+      onQueryChange={onQueryChange}
+      queryPlaceholder={t("Ticket.searchPlaceholder")}
+      filters={searchFilters}
+      onFiltersReset={() => {
+        onFiltersChange(TICKET_FILTERS_CLEARED)
+      }}
+    />
   )
 }

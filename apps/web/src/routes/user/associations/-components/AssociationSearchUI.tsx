@@ -9,6 +9,7 @@ import {
   ASSOCIATION_SORTABLE_FIELDS,
   formatSIRET,
 } from "@repo/models/Association"
+import type { UserInfo } from "@repo/models/AuthUser"
 import type { CountryISO } from "@repo/models/I18n"
 import type { PaginationInformation, SortDirection } from "@repo/models/Entity"
 import { Link } from "@tanstack/react-router"
@@ -22,6 +23,7 @@ import {
   SearchMainLayout,
 } from "../../../../DataDisplay/Search/SearchActionsContainer.tsx"
 import { SearchProvider } from "../../../../DataDisplay/Search/SearchContext.tsx"
+import { SearchCreateLink } from "../../../../DataDisplay/Search/SearchCreateLink.tsx"
 import type { SearchEmptyProps } from "../../../../DataDisplay/Search/SearchEmpty.tsx"
 import { SearchEmpty } from "../../../../DataDisplay/Search/SearchEmpty.tsx"
 import { SearchPagination } from "../../../../DataDisplay/Search/SearchPagination.tsx"
@@ -37,6 +39,7 @@ const INITIAL_COLUMN_VISIBILITY = { slug: false, addressCity: false, hostingFee:
 
 export interface AssociationSearchUIProps {
   items: Association[]
+  authenticatedUser: Pick<UserInfo, "role">
 
   paginationInformation: PaginationInformation
   isLoading: boolean
@@ -59,6 +62,7 @@ export interface AssociationSearchUIProps {
 export const AssociationSearchUI: React.FC<AssociationSearchUIProps> = (props) => {
   const {
     items,
+    authenticatedUser,
     paginationInformation,
     isLoading,
     isError,
@@ -211,7 +215,16 @@ export const AssociationSearchUI: React.FC<AssociationSearchUIProps> = (props) =
             goToPage={goToPage}
           />
 
-          <SearchActionGroup />
+          <SearchActionGroup>
+            {authenticatedUser.role === "superAdministrator" ? (
+              <SearchCreateLink
+                to="/user/associations/create"
+                label={t("Association.create.action")}
+              />
+            ) : (
+              <></>
+            )}
+          </SearchActionGroup>
         </SearchActionsContainer>
       </SearchProvider>
     </SearchMainLayout>

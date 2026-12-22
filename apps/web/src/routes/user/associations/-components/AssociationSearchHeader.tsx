@@ -6,8 +6,6 @@ import type {
 import { ASSOCIATION_STATUSES } from "@repo/models/Association"
 import type { UserInfo } from "@repo/models/AuthUser"
 import type { CountryISO } from "@repo/models/I18n"
-import { Link } from "@tanstack/react-router"
-import { Plus } from "lucide-react"
 import { useMemo } from "react"
 import { useTranslations } from "use-intl"
 import { AssociationStatusBadge } from "../../../../DataDisplay/Association/AssociationStatusBadge/AssociationStatusBadge.tsx"
@@ -17,7 +15,6 @@ import {
   parseBooleanFilterValues,
 } from "../../../../DataDisplay/Search/SearchFilters.tsx"
 import { SearchHeader } from "../../../../DataDisplay/Search/SearchHeader.tsx"
-import { Button } from "../../../../Design/Button/Button.tsx"
 import { useCountryItems } from "./useCountryItems.tsx"
 
 const FILTERS_CLEARED: AssociationSearchFilters = {
@@ -93,27 +90,14 @@ export const AssociationSearchHeader: React.FC<AssociationSearchHeaderProps> = (
   }, [filters, onFiltersChange, t, countryItems, isSuperAdministrator])
 
   return (
-    <>
-      <SearchHeader
-        query={query}
-        onQueryChange={onQueryChange}
-        queryPlaceholder={t("Association.searchPlaceholder")}
-        filters={searchFilters}
-        onFiltersReset={() => {
-          onFiltersChange(FILTERS_CLEARED)
-        }}
-      />
-
-      {isSuperAdministrator ? (
-        <Button asChild className="h-10 shrink-0 px-2 sm:px-4">
-          <Link to="/user/associations/create" aria-label={t("Association.create.action")}>
-            <Plus size={18} />
-            <span className="hidden sm:inline">{t("Association.create.action")}</span>
-          </Link>
-        </Button>
-      ) : (
-        <></>
-      )}
-    </>
+    <SearchHeader
+      query={query}
+      onQueryChange={onQueryChange}
+      queryPlaceholder={t("Association.searchPlaceholder")}
+      filters={searchFilters}
+      onFiltersReset={() => {
+        onFiltersChange(FILTERS_CLEARED)
+      }}
+    />
   )
 }

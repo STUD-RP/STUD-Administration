@@ -13,6 +13,7 @@ import { AssociationSearchUI } from "./AssociationSearchUI.tsx"
 
 const PREFERENCES_KEY = "association.search.preferences"
 
+const CREATE_LABEL = "Ajouter une association"
 const COLUMNS_LABEL = "Colonnes"
 const GROUP_EMPTY_LABEL = "Aucun"
 
@@ -41,6 +42,7 @@ const getPaginationInformation = (associations: Association[]): PaginationInform
 
 const defaultProps: AssociationSearchUIProps = {
   items: ASSOCIATIONS,
+  authenticatedUser: { role: "superAdministrator" },
   paginationInformation: getPaginationInformation(ASSOCIATIONS),
   isLoading: false,
   isError: false,
@@ -122,6 +124,18 @@ Associations.test(
   },
 )
 
+Associations.test("should link to the page creating an association", async ({ canvas }) => {
+  // Arrange - Given
+  const name = CREATE_LABEL
+
+  // Act - When
+  const output = await canvas.findByRole("link", { name })
+
+  // Assert - Then
+  const expected = "/user/associations/create"
+  await expect(output).toHaveAttribute("href", expected)
+})
+
 Associations.test("should link each name to its association", async ({ canvas }) => {
   // Arrange - Given
   const nameLink = await canvas.findByRole("link", { name: ASSOCIATION_CNAMUS_MOCK.name })
@@ -158,6 +172,24 @@ Associations.test(
     for (const cell of output) {
       await expect(cell).toBeVisible()
     }
+  },
+)
+
+export const AssociationAdministrator = meta.story({
+  args: { authenticatedUser: { role: "associationAdministrator" } },
+})
+
+AssociationAdministrator.test(
+  "should not offer to create an association",
+  async ({ canvas, canvasElement }) => {
+    // Arrange - Given
+    await findAssociationRow(canvasElement, ASSOCIATION_CNAMUS_MOCK)
+
+    // Act - When
+    const output = canvas.queryByRole("link", { name: CREATE_LABEL })
+
+    // Assert - Then
+    await expect(output).not.toBeInTheDocument()
   },
 )
 

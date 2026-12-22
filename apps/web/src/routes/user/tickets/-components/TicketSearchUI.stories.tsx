@@ -81,6 +81,18 @@ Tickets.test(
   },
 )
 
+Tickets.test("should lead to the form that opens a ticket", async ({ canvas }) => {
+  // Arrange - Given
+  const name = "Ouvrir un ticket"
+
+  // Act - When
+  const output = await canvas.findByRole("link", { name })
+
+  // Assert - Then
+  const expected = "/user/tickets/create"
+  await expect(output).toHaveAttribute("href", expected)
+})
+
 Tickets.test("should link each subject to its ticket", async ({ canvas }) => {
   // Arrange - Given
   const name = TICKET_PAYMENT_MOCK.subject

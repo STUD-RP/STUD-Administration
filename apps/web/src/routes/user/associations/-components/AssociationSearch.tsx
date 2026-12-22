@@ -72,6 +72,7 @@ export const AssociationSearch: React.FC<AssociationSearchProps> = (props) => {
       />
       <AssociationSearchUI
         items={items}
+        authenticatedUser={auth.user}
         paginationInformation={paginationInformation}
         isLoading={associationSearchQuery.isPending}
         isError={associationSearchQuery.isError}

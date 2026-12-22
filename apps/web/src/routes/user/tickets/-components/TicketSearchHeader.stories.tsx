@@ -76,18 +76,6 @@ NoFilter.test(
   },
 )
 
-NoFilter.test("should lead to the form that opens a ticket", async ({ canvas }) => {
-  // Arrange - Given
-  const name = "Ouvrir un ticket"
-
-  // Act - When
-  const output = await canvas.findByRole("link", { name })
-
-  // Assert - Then
-  const expected = "/user/tickets/create"
-  await expect(output).toHaveAttribute("href", expected)
-})
-
 const FILTER_CASES: Array<{
   filterLabel: string
   valueLabel: string

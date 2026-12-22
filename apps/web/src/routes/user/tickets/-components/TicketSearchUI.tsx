@@ -17,6 +17,7 @@ import {
   SearchMainLayout,
 } from "../../../../DataDisplay/Search/SearchActionsContainer.tsx"
 import { SearchProvider } from "../../../../DataDisplay/Search/SearchContext.tsx"
+import { SearchCreateLink } from "../../../../DataDisplay/Search/SearchCreateLink.tsx"
 import type { SearchEmptyProps } from "../../../../DataDisplay/Search/SearchEmpty.tsx"
 import { SearchEmpty } from "../../../../DataDisplay/Search/SearchEmpty.tsx"
 import { SearchPagination } from "../../../../DataDisplay/Search/SearchPagination.tsx"
@@ -190,7 +191,9 @@ export const TicketSearchUI: React.FC<TicketSearchUIProps> = (props) => {
             goToPage={goToPage}
           />
 
-          <SearchActionGroup />
+          <SearchActionGroup>
+            <SearchCreateLink to="/user/tickets/create" label={t("Ticket.create.title")} />
+          </SearchActionGroup>
         </SearchActionsContainer>
       </SearchProvider>
     </SearchMainLayout>

@@ -10,7 +10,6 @@ import type { PaginationInformation, SortDirection } from "@repo/models/Entity"
 import { getCanonicalSet } from "@repo/models/Entity"
 import { getTimezoneLabel, I18N_LOCALE_LABELS } from "@repo/models/I18n"
 import { Link } from "@tanstack/react-router"
-import { Plus } from "lucide-react"
 import { useMemo } from "react"
 import { useTranslations } from "use-intl"
 import { DateDisplay } from "../../../../DataDisplay/DateDisplay/DateDisplay.tsx"
@@ -21,6 +20,7 @@ import {
   SearchMainLayout,
 } from "../../../../DataDisplay/Search/SearchActionsContainer.tsx"
 import { SearchProvider } from "../../../../DataDisplay/Search/SearchContext.tsx"
+import { SearchCreateLink } from "../../../../DataDisplay/Search/SearchCreateLink.tsx"
 import type { SearchEmptyProps } from "../../../../DataDisplay/Search/SearchEmpty.tsx"
 import { SearchEmpty } from "../../../../DataDisplay/Search/SearchEmpty.tsx"
 import { SearchPagination } from "../../../../DataDisplay/Search/SearchPagination.tsx"
@@ -207,14 +207,7 @@ export const UserSearchUI: React.FC<UserSearchUIProps> = (props) => {
 
           <SearchActionGroup>
             {authenticatedUser.role === "superAdministrator" ? (
-              <Button className="shrink-0 gap-0 px-1.5 sm:gap-2 sm:px-4" asChild>
-                <Link to="/user/users/create">
-                  <Plus size={18} />
-                  <span className="sr-only whitespace-nowrap sm:not-sr-only">
-                    {t("User.create.title")}
-                  </span>
-                </Link>
-              </Button>
+              <SearchCreateLink to="/user/users/create" label={t("User.create.title")} />
             ) : (
               <></>
             )}
