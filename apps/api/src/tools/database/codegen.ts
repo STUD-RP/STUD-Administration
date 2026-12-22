@@ -300,6 +300,7 @@ export interface Association {
   bankAccountHolderName: string | null
   bankAccountIBANEncrypted: string | null
   commissionRate: Generated<Numeric>
+  createdAt: Generated<Timestamp>
   defaultVatRate: Generated<Numeric>
   hostingFeeCents: Generated<number>
   hostingFeeCurrency: Generated<Currency>
