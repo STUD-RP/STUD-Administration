@@ -6,6 +6,7 @@ import { useLocale, useTimeZone, useTranslations } from "use-intl"
 import { signOutAuthServer } from "../../../auth.functions.ts"
 import { useAsyncHandler } from "../../../Hook/useAsyncHandler.ts"
 import { useI18nMutation, useTimezoneMutation } from "../../../i18n/i18n.functions.ts"
+import { useTheme } from "../../Theme/theme.functions.ts"
 import type { SidebarNavUserUIProps } from "./SidebarNavUserUI.tsx"
 import { SidebarNavUserUI } from "./SidebarNavUserUI.tsx"
 
@@ -19,6 +20,7 @@ export const SidebarNavUser: React.FC<SidebarNavUserProps> = (props) => {
   const i18nMutation = useI18nMutation()
   const timezoneCurrent = useTimeZone() ?? getTimeZone()
   const timezoneMutation = useTimezoneMutation()
+  const { theme, onThemeChange } = useTheme()
   const signOutMutation = useMutation({
     mutationFn: async () => {
       await signOutAuthServer()
@@ -48,6 +50,8 @@ export const SidebarNavUser: React.FC<SidebarNavUserProps> = (props) => {
           },
         })
       }}
+      theme={theme}
+      onThemeChange={onThemeChange}
       onSignOut={async () => {
         await handleAsync({
           handle: async () => {

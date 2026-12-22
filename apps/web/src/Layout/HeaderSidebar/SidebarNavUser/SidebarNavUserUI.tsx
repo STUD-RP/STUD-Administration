@@ -3,7 +3,7 @@ import type { I18nLocale } from "@repo/models/I18n"
 import { hasI18nLocale, I18N_LOCALE_LABELS, I18N_LOCALES } from "@repo/models/I18n"
 import { VERSION } from "@repo/utils/configuration"
 import { getInitials } from "@repo/utils/string"
-import { ChevronsUpDown, Clock, Languages, LogOut } from "lucide-react"
+import { ChevronsUpDown, Clock, Languages, LogOut, SunMoon } from "lucide-react"
 import { useTranslations } from "use-intl"
 import { Button } from "../../../Design/Button/Button.tsx"
 import {
@@ -21,8 +21,10 @@ import {
 import { useBoolean } from "../../../Hook/useBoolean.ts"
 import type { TimezoneDialogProps } from "../../../i18n/TimezoneDialog/TimezoneDialog.tsx"
 import { TimezoneDialog } from "../../../i18n/TimezoneDialog/TimezoneDialog.tsx"
+import type { ThemeState } from "../../Theme/theme.functions.ts"
+import { ThemeMenuRadioGroup } from "../../Theme/ThemeMenuRadioGroup.tsx"
 
-export interface SidebarNavUserUIProps {
+export interface SidebarNavUserUIProps extends ThemeState {
   user: Pick<User, "displayName" | "timezoneAutoDetected">
   i18nLocaleCurrent: I18nLocale
   onI18nLocaleChange: (i18nLocale: I18nLocale) => Promise<void>
@@ -39,6 +41,8 @@ export const SidebarNavUserUI: React.FC<SidebarNavUserUIProps> = (props) => {
     timezoneCurrent,
     timezones,
     onTimezoneChange,
+    theme,
+    onThemeChange,
     onSignOut,
   } = props
 
@@ -95,6 +99,17 @@ export const SidebarNavUserUI: React.FC<SidebarNavUserUIProps> = (props) => {
                   )
                 })}
               </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <SunMoon />
+              {t("User.theme.label")}
+            </DropdownMenuSubTrigger>
+
+            <DropdownMenuSubContent>
+              <ThemeMenuRadioGroup theme={theme} onThemeChange={onThemeChange} />
             </DropdownMenuSubContent>
           </DropdownMenuSub>
 

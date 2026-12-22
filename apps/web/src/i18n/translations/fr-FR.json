@@ -193,6 +193,14 @@
       "label": "Fuseau horaire automatique",
       "description": "La plateforme suit le fuseau horaire de votre navigateur."
     },
+    "theme": {
+      "label": "Thème",
+      "values": {
+        "system": "Système",
+        "light": "Clair",
+        "dark": "Sombre"
+      }
+    },
     "createdAt": {
       "label": "Créé le"
     },
