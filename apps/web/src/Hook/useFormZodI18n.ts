@@ -193,6 +193,14 @@ export const getIsFieldErrorVisible = (field: {
   return getIsFieldMetaErrorVisible(field.state.meta)
 }
 
+export const handleFieldChangeAndLeave = <Value>(
+  field: { handleChange: (value: Value) => void; handleBlur: () => void },
+  value: Value,
+): void => {
+  field.handleChange(value)
+  field.handleBlur()
+}
+
 const showAllFieldErrors = <TFormData>(
   fieldInfos: Partial<Record<string, FieldInfo<TFormData>>>,
 ): void => {

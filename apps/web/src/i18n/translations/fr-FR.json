@@ -21,7 +21,8 @@
     "end": "Fin",
     "delete": "Supprimer",
     "moreInformation": "Plus d'informations",
-    "reset": "Réinitialiser"
+    "reset": "Réinitialiser",
+    "save": "Enregistrer"
   },
   "date": {
     "select": "Date",
@@ -111,7 +112,8 @@
     "search": {
       "placeholder": "Rechercher...",
       "clear": "Effacer"
-    }
+    },
+    "mandatoryField": "Champ obligatoire"
   },
   "User": {
     "labelPlural": "Utilisateurs",
@@ -137,7 +139,8 @@
     },
     "associations": {
       "label": "Associations",
-      "all": "Toutes les associations"
+      "all": "Toutes les associations",
+      "superAdministrator": "Un super administrateur gère toutes les associations, sans y être rattaché."
     },
     "timezone": {
       "label": "Fuseau horaire",
@@ -185,6 +188,17 @@
       "subtitle": "Choisissez un nouveau mot de passe.",
       "submit": "Réinitialiser le mot de passe",
       "success": "Mot de passe réinitialisé. Vous pouvez maintenant vous connecter."
+    },
+    "tabs": {
+      "general": "Général"
+    },
+    "sections": {
+      "identity": "Identité",
+      "access": "Accès"
+    },
+    "update": {
+      "success": "Utilisateur mis à jour.",
+      "readOnly": "Seul un super administrateur modifie les utilisateurs."
     }
   },
   "emails": {

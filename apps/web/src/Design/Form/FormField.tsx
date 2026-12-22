@@ -25,6 +25,19 @@ export const FormFieldLabel: React.FC<FormFieldLabelProps> = (props) => {
   return <FormLabel data-slot="field-label" {...props} />
 }
 
+export interface FormFieldDescriptionProps extends React.ComponentProps<"p"> {}
+export const FormFieldDescription: React.FC<FormFieldDescriptionProps> = (props) => {
+  const { className, ...rest } = props
+
+  return (
+    <p
+      data-slot="field-description"
+      className={classNames("text-sm font-normal text-content-secondary", className)}
+      {...rest}
+    />
+  )
+}
+
 export interface FormFieldErrorProps extends React.ComponentProps<"div"> {
   errors?: Array<{ message?: string } | string | undefined>
 }

@@ -20,6 +20,7 @@ import { Route as UserUsersIndexRouteImport } from "./routes/user/users/index"
 import { Route as ApiAuthCallbackIndexRouteImport } from "./routes/api/auth/callback/index"
 import { Route as AuthPasswordForgotIndexRouteImport } from "./routes/auth/password/forgot/index"
 import { Route as AuthPasswordResetIndexRouteImport } from "./routes/auth/password/reset/index"
+import { Route as UserUsersUserIdIndexRouteImport } from "./routes/user/users/$userId/index"
 
 const IndexRoute = IndexRouteImport.update({
   id: "/",
@@ -76,6 +77,11 @@ const AuthPasswordResetIndexRoute = AuthPasswordResetIndexRouteImport.update({
   path: "/password/reset/",
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const UserUsersUserIdIndexRoute = UserUsersUserIdIndexRouteImport.update({
+  id: "/users/$userId/",
+  path: "/users/$userId/",
+  getParentRoute: () => UserRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   "/api/auth/callback/": typeof ApiAuthCallbackIndexRoute
   "/auth/password/forgot/": typeof AuthPasswordForgotIndexRoute
   "/auth/password/reset/": typeof AuthPasswordResetIndexRoute
+  "/user/users/$userId/": typeof UserUsersUserIdIndexRoute
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute
@@ -101,6 +108,7 @@ export interface FileRoutesByTo {
   "/api/auth/callback": typeof ApiAuthCallbackIndexRoute
   "/auth/password/forgot": typeof AuthPasswordForgotIndexRoute
   "/auth/password/reset": typeof AuthPasswordResetIndexRoute
+  "/user/users/$userId": typeof UserUsersUserIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   "/api/auth/callback/": typeof ApiAuthCallbackIndexRoute
   "/auth/password/forgot/": typeof AuthPasswordForgotIndexRoute
   "/auth/password/reset/": typeof AuthPasswordResetIndexRoute
+  "/user/users/$userId/": typeof UserUsersUserIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
     | "/api/auth/callback/"
     | "/auth/password/forgot/"
     | "/auth/password/reset/"
+    | "/user/users/$userId/"
   fileRoutesByTo: FileRoutesByTo
   to:
     | "/"
@@ -142,6 +152,7 @@ export interface FileRouteTypes {
     | "/api/auth/callback"
     | "/auth/password/forgot"
     | "/auth/password/reset"
+    | "/user/users/$userId"
   id:
     | "__root__"
     | "/"
@@ -155,6 +166,7 @@ export interface FileRouteTypes {
     | "/api/auth/callback/"
     | "/auth/password/forgot/"
     | "/auth/password/reset/"
+    | "/user/users/$userId/"
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -245,6 +257,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthPasswordResetIndexRouteImport
       parentRoute: typeof AuthRouteRoute
     }
+    "/user/users/$userId/": {
+      id: "/user/users/$userId/"
+      path: "/users/$userId"
+      fullPath: "/user/users/$userId/"
+      preLoaderRoute: typeof UserUsersUserIdIndexRouteImport
+      parentRoute: typeof UserRouteRoute
+    }
   }
 }
 
@@ -267,11 +286,13 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
 interface UserRouteRouteChildren {
   UserIndexRoute: typeof UserIndexRoute
   UserUsersIndexRoute: typeof UserUsersIndexRoute
+  UserUsersUserIdIndexRoute: typeof UserUsersUserIdIndexRoute
 }
 
 const UserRouteRouteChildren: UserRouteRouteChildren = {
   UserIndexRoute: UserIndexRoute,
   UserUsersIndexRoute: UserUsersIndexRoute,
+  UserUsersUserIdIndexRoute: UserUsersUserIdIndexRoute,
 }
 
 const UserRouteRouteWithChildren = UserRouteRoute._addFileChildren(

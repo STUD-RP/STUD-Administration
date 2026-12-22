@@ -13,6 +13,7 @@ import {
   getOrderByDirection,
 } from "../../../tools/database/search.ts"
 import type { Database } from "../../../tools/database/types.ts"
+import { getVisibleUserAssociationsQuery } from "../getVisibleUserAssociationsQuery.ts"
 
 const ASSOCIATION_NAMES_SEPARATOR = ","
 
@@ -34,27 +35,7 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
     const isSuperAdministrator = context.auth.role === "superAdministrator"
     const expression = expressionBuilder<Database, "User">()
 
-    const getVisibleUserAssociationsQuery = (): SelectQueryBuilder<
-      Database,
-      "User" | "UserAssociation" | "Association",
-      {}
-    > => {
-      const userAssociationsQuery = expression
-        .selectFrom("UserAssociation")
-        .innerJoin("Association", "Association.id", "UserAssociation.associationId")
-        .whereRef("UserAssociation.userId", "=", "User.id")
-      if (isSuperAdministrator) {
-        return userAssociationsQuery
-      }
-      return userAssociationsQuery.where(
-        "UserAssociation.associationId",
-        "in",
-        expression
-          .selectFrom("UserAssociation as AuthenticatedUserAssociation")
-          .select("AuthenticatedUserAssociation.associationId")
-          .where("AuthenticatedUserAssociation.userId", "=", authenticatedUserId),
-      )
-    }
+    const authenticatedUser = { id: authenticatedUserId, role: context.auth.role }
 
     const getLastSessionQuery = (): SelectQueryBuilder<
       Database,
@@ -75,15 +56,17 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
         return getLastSessionQuery().select("UserAccountSession.lastUsed")
       }
       if (field === "associations") {
-        return getVisibleUserAssociationsQuery().select((associationExpression) => {
-          return associationExpression.fn
-            .agg<string>("string_agg", [
-              "Association.name",
-              associationExpression.val(ASSOCIATION_NAMES_SEPARATOR),
-            ])
-            .orderBy("Association.name", "asc")
-            .as("associationNames")
-        })
+        return getVisibleUserAssociationsQuery({ expression, authenticatedUser }).select(
+          (associationExpression) => {
+            return associationExpression.fn
+              .agg<string>("string_agg", [
+                "Association.name",
+                associationExpression.val(ASSOCIATION_NAMES_SEPARATOR),
+              ])
+              .orderBy("Association.name", "asc")
+              .as("associationNames")
+          },
+        )
       }
       return `User.${field}`
     }
@@ -92,7 +75,7 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
       if (createdAtFrom == null && createdAtTo == null) {
         return null
       }
-      const authenticatedUser = await database
+      const { timezone } = await database
         .selectFrom("User")
         .select(["User.timezone"])
         .where("User.id", "=", authenticatedUserId)
@@ -102,7 +85,7 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
         column: "User.createdAt",
         from: createdAtFrom,
         to: createdAtTo,
-        timezone: authenticatedUser.timezone,
+        timezone,
       })
     }
 
@@ -117,7 +100,7 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
         "User.timezone",
         "User.createdAt",
         jsonArrayFrom(
-          getVisibleUserAssociationsQuery()
+          getVisibleUserAssociationsQuery({ expression, authenticatedUser })
             .select(["Association.id", "Association.name"])
             .orderBy("Association.name", "asc"),
         ).as("associations"),
@@ -159,12 +142,16 @@ export const userSearchRouter = authenticatedProcedure.user.search.handler(
       conditions: [
         isSuperAdministrator
           ? null
-          : expression.exists(getVisibleUserAssociationsQuery().select("UserAssociation.userId")),
+          : expression.exists(
+              getVisibleUserAssociationsQuery({ expression, authenticatedUser }).select(
+                "UserAssociation.userId",
+              ),
+            ),
         getFilterCondition({ expression, column: "User.role", values: role }),
         associationIds == null
           ? null
           : expression.exists(
-              getVisibleUserAssociationsQuery()
+              getVisibleUserAssociationsQuery({ expression, authenticatedUser })
                 .select("UserAssociation.userId")
                 .where("UserAssociation.associationId", "in", associationIds),
             ),

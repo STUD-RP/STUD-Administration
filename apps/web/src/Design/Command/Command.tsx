@@ -28,18 +28,18 @@ export const CommandInput: React.FC<CommandInputProps> = (props) => {
 
   return (
     <div data-slot="command-input-wrapper" className="flex items-center gap-1 p-1">
-      <FormInputGroup className="h-8 flex-1 rounded-lg border border-border-default shadow-none *:data-[slot=input-group-addon]:pl-2">
+      <FormInputGroup className="h-8 flex-1 rounded-lg border border-border-default shadow-none">
+        <FormInputGroupAddon className="px-2">
+          <SearchIcon className="size-4 shrink-0" />
+        </FormInputGroupAddon>
         <CommandPrimitive.Input
           data-slot="command-input"
           className={classNames(
-            "w-full text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
+            "w-full pr-2 text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
             className,
           )}
           {...rest}
         />
-        <FormInputGroupAddon>
-          <SearchIcon className="size-5 shrink-0" />
-        </FormInputGroupAddon>
       </FormInputGroup>
 
       {rightContent}

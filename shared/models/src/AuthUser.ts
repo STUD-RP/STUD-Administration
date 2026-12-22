@@ -210,6 +210,32 @@ export const UserUpdateRoleZodObject = z.object({
 })
 export type UserUpdateRole = z.infer<typeof UserUpdateRoleZodObject>
 
+export const UserGetOutputZodObject = z.object({
+  id: UserZod.id,
+  displayName: UserZod.displayName,
+  email: UserZod.email,
+  role: UserZod.role,
+  associations: z.array(AssociationZodObject),
+})
+export type UserGetOutput = z.infer<typeof UserGetOutputZodObject>
+
+export const USER_ASSOCIATIONS_MAX_LENGTH = 1_000
+
+export const UserUpdateZodObject = z
+  .object({
+    displayName: UserZod.displayName,
+    role: UserZod.role,
+    associationIds: z.array(AssociationZod.id).max(USER_ASSOCIATIONS_MAX_LENGTH),
+  })
+  .refine(
+    (userUpdate) => {
+      const isSuperAdministrator = userUpdate.role === "superAdministrator"
+      return !isSuperAdministrator || userUpdate.associationIds.length <= 0
+    },
+    { path: ["associationIds"] },
+  )
+export type UserUpdate = z.infer<typeof UserUpdateZodObject>
+
 export const UserAccountZod = {
   id: EntityZod.id,
   userId: UserZod.id,
