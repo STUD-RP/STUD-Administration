@@ -20,7 +20,8 @@
     "delete": "Supprimer",
     "moreInformation": "Plus d'informations",
     "reset": "Réinitialiser",
-    "save": "Enregistrer"
+    "save": "Enregistrer",
+    "create": "Créer"
   },
   "date": {
     "select": "Date",
@@ -226,10 +227,11 @@
       "backToSignIn": "Retour à la connexion"
     },
     "passwordReset": {
-      "title": "Réinitialisez votre mot de passe",
-      "subtitle": "Choisissez un nouveau mot de passe.",
-      "submit": "Réinitialiser le mot de passe",
-      "success": "Mot de passe réinitialisé. Vous pouvez maintenant vous connecter."
+      "title": "Choisissez votre mot de passe",
+      "subtitle": "Vous l'utiliserez pour vous connecter.",
+      "submit": "Enregistrer le mot de passe",
+      "success": "Mot de passe enregistré. Vous pouvez maintenant vous connecter.",
+      "errorInvalidToken": "Ce lien n'est plus valable. Demandez-en un nouveau."
     },
     "tabs": {
       "general": "Général"
@@ -237,6 +239,12 @@
     "sections": {
       "identity": "Identité",
       "access": "Accès"
+    },
+    "create": {
+      "title": "Créer un utilisateur",
+      "success": "Utilisateur créé. Une invitation est en route vers {email}.",
+      "error": "L'utilisateur n'a pas été créé.",
+      "errorEmailAlreadyUsed": "Un autre utilisateur a déjà cet e-mail."
     },
     "update": {
       "success": "Utilisateur mis à jour.",
@@ -257,6 +265,14 @@
       "button": "Réinitialiser mon mot de passe",
       "expiration": "Ce lien de réinitialisation est valable {duration}.",
       "footer": "Si vous avez reçu ce message par erreur, veuillez le supprimer. Votre mot de passe ne sera pas réinitialisé si vous ne cliquez pas sur le lien ci-dessus."
+    },
+    "AuthInvitation": {
+      "subject": "Votre compte {platformName}",
+      "title": "Bienvenue sur {platformName}",
+      "description": "Bonjour <name></name>, un administrateur vous a créé un compte {platformName}. Cliquez sur le bouton ci-dessous pour choisir votre mot de passe.",
+      "button": "Choisir mon mot de passe",
+      "expiration": "Ce lien est valable {duration}. Passé ce délai, demandez-en un nouveau avec \"Mot de passe oublié ?\" sur la page de connexion.",
+      "footer": "Si vous ne vous attendiez pas à ce message, vous pouvez l'ignorer."
     },
     "AuthEmailUpdateWarning": {
       "title": "Alerte de sécurité : changement d'e-mail",

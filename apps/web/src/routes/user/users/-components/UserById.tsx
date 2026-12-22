@@ -5,10 +5,10 @@ import { useTranslations } from "use-intl"
 import { setAuthUser } from "../../../../auth.functions.ts"
 import { apiClientQuery } from "../../../../configuration.ts"
 import { useAsyncHandler } from "../../../../Hook/useAsyncHandler.ts"
-import { useInfiniteSearch } from "../../../../Hook/useInfiniteSearch.ts"
 import { Header } from "../../../../Layout/HeaderSidebar/Header.tsx"
 import type { UserTab } from "./userTabs.ts"
 import { UserByIdUI } from "./UserByIdUI.tsx"
+import { useUserAssociationSearch } from "./useUserAssociationSearch.ts"
 
 export interface UserByIdProps {
   userId: UserGetOutput["id"]
@@ -29,16 +29,7 @@ export const UserById: React.FC<UserByIdProps> = (props) => {
   const userGetQuery = useSuspenseQuery(
     apiClientQuery.user.get.queryOptions({ input: { headers, params: { id: userId } } }),
   )
-  const associationSearch = useInfiniteSearch({
-    queryKey: apiClientQuery.user.getFilterValues.queryKey({ input: { headers, query: {} } }),
-    queryPage: async ({ searchValue, page, signal }) => {
-      return await apiClientQuery.user.getFilterValues.call(
-        { headers, query: { query: searchValue, page } },
-        { signal },
-      )
-    },
-    isEnabled: auth.user.role === "superAdministrator",
-  })
+  const associationSearch = useUserAssociationSearch({ auth })
   const userUpdateMutation = useMutation(apiClientQuery.user.update.mutationOptions())
 
   return (

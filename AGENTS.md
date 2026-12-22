@@ -312,7 +312,7 @@ it('should return "UNAUTHORIZED" when no authorization header', async () => {
 
 ## Accounts
 
-Nobody signs up on their own. An administrator creates the accounts (not built yet), and the seed (`bun run database:seed`) creates the accounts of the team.
+Nobody signs up on their own. A super administrator creates the users, who choose their first password from the link of their invitation email. The seed (`bun run database:seed`) creates the accounts of the team.
 
 ## Not yet in place
 

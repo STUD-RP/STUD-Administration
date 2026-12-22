@@ -51,6 +51,10 @@ export const PASSWORD_RESET_TOKEN_DURATION = {
   amount: 1,
   unit: "hour",
 } as const satisfies Duration
+export const USER_INVITATION_TOKEN_DURATION = {
+  amount: 7,
+  unit: "day",
+} as const satisfies Duration
 
 export const PASSWORD_MIN_LENGTH = 2
 export const PASSWORD_MAX_LENGTH = 64
@@ -251,6 +255,16 @@ export const UserUpdateZodObject = z
     { path: ["associationIds"] },
   )
 export type UserUpdate = z.infer<typeof UserUpdateZodObject>
+
+export const UserCreateZodObject = UserUpdateZodObject.safeExtend({
+  email: EmailZod,
+})
+export type UserCreate = z.infer<typeof UserCreateZodObject>
+
+export const UserCreateOutputZodObject = z.object({
+  id: UserZod.id,
+})
+export type UserCreateOutput = z.infer<typeof UserCreateOutputZodObject>
 
 export const UserAccountZod = {
   id: EntityZod.id,

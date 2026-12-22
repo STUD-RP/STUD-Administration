@@ -1,13 +1,12 @@
 import { ORPCError } from "@orpc/server"
-import { deduplicate } from "@repo/utils/array"
 import { authenticatedProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
+import { lockAssociations } from "../lockAssociations.ts"
 
 export const userUpdateRouter = authenticatedProcedure.user.update.handler(
   async ({ input, context }) => {
     const { id } = input.params
     const { displayName, role } = input.body
-    const associationIds = deduplicate(input.body.associationIds)
     const authenticatedUserId = context.auth.authJWT.userId
 
     await database.transaction().execute(async (transaction) => {
@@ -40,19 +39,10 @@ export const userUpdateRouter = authenticatedProcedure.user.update.handler(
         })
       }
 
-      if (associationIds.length > 0) {
-        const associations = await transaction
-          .selectFrom("Association")
-          .select("Association.id")
-          .where("Association.id", "in", associationIds)
-          .forKeyShare()
-          .execute()
-        if (associations.length !== associationIds.length) {
-          throw new ORPCError("NOT_FOUND", {
-            message: "At least one association does not exist.",
-          })
-        }
-      }
+      const associationIds = await lockAssociations({
+        transaction,
+        associationIds: input.body.associationIds,
+      })
 
       await transaction
         .updateTable("User")
