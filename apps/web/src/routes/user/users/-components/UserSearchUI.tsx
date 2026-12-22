@@ -10,6 +10,7 @@ import { USER_GROUPABLE_FIELDS, USER_ROLES, USER_SORTABLE_FIELDS } from "@repo/m
 import type { PaginationInformation, SortDirection } from "@repo/models/Entity"
 import { getCanonicalSet } from "@repo/models/Entity"
 import { getTimezoneLabel, I18N_LOCALE_LABELS } from "@repo/models/I18n"
+import { Link } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 import { useTranslations } from "use-intl"
 import { DateDisplay } from "../../../../DataDisplay/DateDisplay/DateDisplay.tsx"
@@ -30,6 +31,7 @@ import {
 import { SearchTable } from "../../../../DataDisplay/Search/SearchTable.tsx"
 import { useSearchGrouping } from "../../../../DataDisplay/Search/useSearchGrouping.ts"
 import { useSearchSort } from "../../../../DataDisplay/Search/useSearchSort.ts"
+import { Button } from "../../../../Design/Button/Button.tsx"
 import { Dialog } from "../../../../Design/Dialog/Dialog.tsx"
 import type { DialogConfirmContentProps } from "../../../../Design/Dialog/DialogConfirmContent.tsx"
 import { DialogConfirmContent } from "../../../../Design/Dialog/DialogConfirmContent.tsx"
@@ -174,8 +176,14 @@ export const UserSearchUI: React.FC<UserSearchUIProps> = (props) => {
       {
         accessorKey: "displayName",
         header: t("User.displayName.label"),
-        cell: ({ getValue }) => {
-          return <span className="font-medium">{getValue<UserSearchItem["displayName"]>()}</span>
+        cell: ({ row, getValue }) => {
+          return (
+            <Button variant="link" asChild>
+              <Link to="/user/users/$userId" params={{ userId: row.original.id }}>
+                {getValue<UserSearchItem["displayName"]>()}
+              </Link>
+            </Button>
+          )
         },
       },
       {

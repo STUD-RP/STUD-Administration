@@ -9,8 +9,10 @@ import {
   USER_DISPLAY_NAME_MIN_LENGTH,
   UserAccountZodObject,
   UserSearchQueryZodObject,
+  UserUpdateZodObject,
   UserZod,
 } from "../AuthUser.ts"
+import { ASSOCIATION_CNAMUS_MOCK } from "../mock/Association.ts"
 
 describe("AuthUser", () => {
   describe("CallbackZodBasic", () => {
@@ -336,6 +338,56 @@ describe("AuthUser", () => {
       // Assert - Then
       const expected = UserSearchQueryZodObject.parse({})
       assert.deepEqual(output, expected)
+    })
+  })
+
+  describe("UserUpdateZodObject", () => {
+    it("should accept an association administrator with associations", () => {
+      // Arrange - Given
+      const input = {
+        displayName: "Camille MARTIN",
+        role: "associationAdministrator",
+        associationIds: [ASSOCIATION_CNAMUS_MOCK.id],
+      }
+
+      // Act - When
+      const output = UserUpdateZodObject.safeParse(input).success
+
+      // Assert - Then
+      const expected = true
+      assert.strictEqual(output, expected)
+    })
+
+    it("should reject a super administrator with associations", () => {
+      // Arrange - Given
+      const input = {
+        displayName: "Camille MARTIN",
+        role: "superAdministrator",
+        associationIds: [ASSOCIATION_CNAMUS_MOCK.id],
+      }
+
+      // Act - When
+      const output = UserUpdateZodObject.safeParse(input).success
+
+      // Assert - Then
+      const expected = false
+      assert.strictEqual(output, expected)
+    })
+
+    it("should accept a super administrator without associations", () => {
+      // Arrange - Given
+      const input = {
+        displayName: "Camille MARTIN",
+        role: "superAdministrator",
+        associationIds: [],
+      }
+
+      // Act - When
+      const output = UserUpdateZodObject.safeParse(input).success
+
+      // Assert - Then
+      const expected = true
+      assert.strictEqual(output, expected)
     })
   })
 })

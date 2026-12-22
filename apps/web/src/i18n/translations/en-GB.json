@@ -21,7 +21,8 @@
     "end": "End",
     "delete": "Delete",
     "moreInformation": "More information",
-    "reset": "Reset"
+    "reset": "Reset",
+    "save": "Save"
   },
   "date": {
     "select": "Date",
@@ -111,7 +112,8 @@
     "search": {
       "placeholder": "Search...",
       "clear": "Clear"
-    }
+    },
+    "mandatoryField": "Mandatory field"
   },
   "Association": {
     "labelPlural": "Associations",
@@ -160,7 +162,8 @@
     },
     "associations": {
       "label": "Associations",
-      "all": "All associations"
+      "all": "All associations",
+      "superAdministrator": "A super administrator manages every association, without being assigned to any."
     },
     "timezone": {
       "label": "Time zone",
@@ -208,6 +211,17 @@
       "subtitle": "Choose a new password.",
       "submit": "Reset password",
       "success": "Password reset. You can now sign in."
+    },
+    "tabs": {
+      "general": "General"
+    },
+    "sections": {
+      "identity": "Identity",
+      "access": "Access"
+    },
+    "update": {
+      "success": "User updated.",
+      "readOnly": "Only a super administrator updates users."
     }
   },
   "emails": {
