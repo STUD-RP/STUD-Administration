@@ -4,6 +4,7 @@ import { useState } from "react"
 import { expect, fn, waitFor, within } from "storybook/test"
 import { preview } from "../../../.storybook/preview.tsx"
 import { Button } from "../../Design/Button/Button.tsx"
+import { clickDropdownMenuSubItem } from "../../Design/DropdownMenu/clickDropdownMenuSubItem.ts"
 import { writeLocalStorageItem } from "../../Hook/localStorage.ts"
 import type { SearchColumn } from "./Search.ts"
 import {
@@ -57,6 +58,12 @@ const COLUMN_HIDE_LABEL = "Masquer la colonne"
 const COLUMN_REORDER_LABEL = "Déplacer la colonne"
 const COLUMN_GROUP_BY_LABEL = "Grouper par cette colonne"
 const GROUP_BY_NONE_LABEL = "Sans regroupement"
+const GROUP_BY_REMOVE_LABEL = "Supprimer le regroupement"
+const SORT_ASCENDING_LABEL = "Trier par ordre croissant"
+const SORT_DESCENDING_LABEL = "Trier par ordre décroissant"
+const COLUMN_MOVE_LEFT_LABEL = "Déplacer à gauche"
+const COLUMN_MOVE_RIGHT_LABEL = "Déplacer à droite"
+const VISIBLE_COLUMNS_LABEL = "Colonnes affichées"
 const GROUP_COLLAPSE_LABEL = "Replier le groupe"
 const GROUP_EXPAND_LABEL = "Déplier le groupe"
 const GROUPS_COLLAPSE_LABEL = "Replier tous les groupes"
@@ -153,6 +160,17 @@ const openColumnsPopover = async (input: {
   return await body.findByRole("dialog", { name: COLUMNS_LABEL })
 }
 
+const openColumnMenu = async (input: {
+  canvasElement: HTMLElement
+  userEvent: { click: (element: Element) => Promise<void> }
+  columnLabel: string
+}): Promise<HTMLElement> => {
+  const { canvasElement, userEvent, columnLabel } = input
+  await userEvent.click(await within(canvasElement).findByRole("button", { name: columnLabel }))
+  const body = within(canvasElement.ownerDocument.body)
+  return await body.findByRole("menu", { name: columnLabel })
+}
+
 const findColumnItem = async (popover: HTMLElement, columnLabel: string): Promise<HTMLElement> => {
   const columnItems = await within(popover).findAllByRole("listitem")
   const columnItem = columnItems.find((item) => {
@@ -224,16 +242,18 @@ Default.test("should mark the sorted column with its direction", async ({ canvas
 })
 
 Default.test(
-  "should sort by another column from its header",
-  async ({ canvas, userEvent, args }) => {
+  "should sort by another column from its menu",
+  async ({ canvas, canvasElement, userEvent, args }) => {
     // Arrange - Given
-    const sortButton = await canvas.findByRole("button", { name: "Rôle" })
+    const columnMenu = await openColumnMenu({ canvasElement, userEvent, columnLabel: "Rôle" })
 
     // Act - When
-    await userEvent.click(sortButton)
+    await userEvent.click(
+      await within(columnMenu).findByRole("menuitemradio", { name: SORT_ASCENDING_LABEL }),
+    )
 
     // Assert - Then
-    const expected: MemberSort = { sortBy: "role", sortDirection: SORT_DIRECTION_DEFAULT }
+    const expected: MemberSort = { sortBy: "role", sortDirection: "asc" }
     await expect(args.onSortChange).toHaveBeenCalledWith(expected)
     await expect(await canvas.findByRole("columnheader", { name: "Rôle" })).toHaveAttribute(
       "aria-sort",
@@ -246,13 +266,15 @@ Default.test(
 )
 
 Default.test(
-  "should reverse the direction when sorting by the sorted column",
-  async ({ canvas, userEvent, args }) => {
+  "should reverse the direction of the sorted column from its menu",
+  async ({ canvas, canvasElement, userEvent, args }) => {
     // Arrange - Given
-    const sortButton = await canvas.findByRole("button", { name: "Nom" })
+    const columnMenu = await openColumnMenu({ canvasElement, userEvent, columnLabel: "Nom" })
 
     // Act - When
-    await userEvent.click(sortButton)
+    await userEvent.click(
+      await within(columnMenu).findByRole("menuitemradio", { name: SORT_DESCENDING_LABEL }),
+    )
 
     // Assert - Then
     const expected: MemberSort = { sortBy: "lastName", sortDirection: "desc" }
@@ -264,17 +286,166 @@ Default.test(
   },
 )
 
-Default.test("should offer no sort on a column that cannot be sorted", async ({ canvas }) => {
-  // Arrange - Given
-  const columnHeader = await canvas.findByRole("columnheader", { name: "Ville" })
+Default.test(
+  "should offer no sort on a column that cannot be sorted",
+  async ({ canvasElement, userEvent }) => {
+    // Arrange - Given
+    const columnMenu = await openColumnMenu({ canvasElement, userEvent, columnLabel: "Ville" })
 
-  // Act - When
-  const output = within(columnHeader).queryByRole("button")
+    // Act - When
+    const output = within(columnMenu).queryByRole("menuitemradio")
 
-  // Assert - Then
-  const expected = null
-  await expect(output).toBe(expected)
-})
+    // Assert - Then
+    const expected = null
+    await expect(output).toBe(expected)
+  },
+)
+
+Default.test(
+  "should open the menu of a column on a right click on its header",
+  async ({ canvas, canvasElement, userEvent }) => {
+    // Arrange - Given
+    const columnHeader = await canvas.findByRole("columnheader", { name: "Rôle" })
+
+    // Act - When
+    await userEvent.pointer({ keys: "[MouseRight]", target: columnHeader })
+
+    // Assert - Then
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByRole("menu", { name: "Rôle" })).toBeVisible()
+  },
+)
+
+Default.test(
+  "should close the menu of a column, its sort unchanged, on a second click on its name",
+  async ({ canvas, canvasElement, userEvent, args }) => {
+    // Arrange - Given
+    const columnMenu = await openColumnMenu({ canvasElement, userEvent, columnLabel: "Rôle" })
+
+    // Act - When
+    await userEvent.click(await canvas.findByRole("button", { name: "Rôle" }))
+
+    // Assert - Then
+    await waitFor(async () => {
+      await expect(columnMenu).not.toBeInTheDocument()
+    })
+    await expect(args.onSortChange).not.toHaveBeenCalled()
+  },
+)
+
+Default.test(
+  "should group by a column from its menu, then stop grouping from the menu of another one",
+  async ({ canvas, canvasElement, userEvent, args }) => {
+    // Arrange - Given
+    const roleMenu = await openColumnMenu({ canvasElement, userEvent, columnLabel: "Rôle" })
+    await userEvent.click(
+      await within(roleMenu).findByRole("menuitem", { name: COLUMN_GROUP_BY_LABEL }),
+    )
+    await expect(await canvas.findByRole("row", { name: /Président/u })).toBeVisible()
+    const cityMenu = await openColumnMenu({ canvasElement, userEvent, columnLabel: "Ville" })
+
+    // Act - When
+    await userEvent.click(
+      await within(cityMenu).findByRole("menuitem", { name: GROUP_BY_REMOVE_LABEL }),
+    )
+
+    // Assert - Then
+    const expected: Array<GroupableColumnId | null> = ["role", null]
+    await waitFor(async () => {
+      await expect(getColumnHeaderLabels(canvasElement)).toEqual(["Nom", "Rôle", "Ville"])
+    })
+    for (const [index, groupBy] of expected.entries()) {
+      await expect(args.onGroupByChange).toHaveBeenNthCalledWith(index + 1, groupBy)
+    }
+  },
+)
+
+Default.test(
+  "should hide a column from its menu, then show it again from the menu of another one",
+  async ({ canvasElement, userEvent }) => {
+    // Arrange - Given
+    const body = within(canvasElement.ownerDocument.body)
+    const cityMenu = await openColumnMenu({ canvasElement, userEvent, columnLabel: "Ville" })
+    await userEvent.click(
+      await within(cityMenu).findByRole("menuitem", { name: COLUMN_HIDE_LABEL }),
+    )
+    await waitFor(async () => {
+      await expect(getColumnHeaderLabels(canvasElement)).toEqual(["Nom", "Rôle"])
+    })
+    const lastNameMenu = await openColumnMenu({ canvasElement, userEvent, columnLabel: "Nom" })
+    await userEvent.click(
+      await within(lastNameMenu).findByRole("menuitem", { name: VISIBLE_COLUMNS_LABEL }),
+    )
+
+    // Act - When
+    await clickDropdownMenuSubItem({
+      userEvent,
+      item: await body.findByRole("menuitemcheckbox", { name: "Ville", checked: false }),
+    })
+
+    // Assert - Then
+    const expected = ["Nom", "Rôle", "Ville"]
+    await waitFor(async () => {
+      await expect(getColumnHeaderLabels(canvasElement)).toEqual(expected)
+    })
+  },
+)
+
+Default.test(
+  "should keep the menu of a column open to move it several slots in a row",
+  async ({ canvasElement, userEvent }) => {
+    // Arrange - Given
+    const columnMenu = await openColumnMenu({ canvasElement, userEvent, columnLabel: "Nom" })
+    const moveLeftItem = await within(columnMenu).findByRole("menuitem", {
+      name: COLUMN_MOVE_LEFT_LABEL,
+    })
+    const moveRightItem = await within(columnMenu).findByRole("menuitem", {
+      name: COLUMN_MOVE_RIGHT_LABEL,
+    })
+    await expect(moveLeftItem).toHaveAttribute("aria-disabled", "true")
+
+    // Act - When
+    await userEvent.click(moveRightItem)
+    await userEvent.click(moveRightItem)
+
+    // Assert - Then
+    const expected = ["Rôle", "Ville", "Nom"]
+    await waitFor(async () => {
+      await expect(getColumnHeaderLabels(canvasElement)).toEqual(expected)
+    })
+    await expect(moveRightItem).toHaveAttribute("aria-disabled", "true")
+    await expect(moveLeftItem).not.toHaveAttribute("aria-disabled")
+  },
+)
+
+Default.test(
+  "should move a column, its menu closed, by dragging its name onto another header",
+  async ({ canvas, canvasElement, userEvent }) => {
+    // Arrange - Given
+    const lastNameButton = await canvas.findByRole("button", { name: "Nom" })
+    const cityHeader = await canvas.findByRole("columnheader", { name: "Ville" })
+    const lastNameRectangle = lastNameButton.getBoundingClientRect()
+    const cityRectangle = cityHeader.getBoundingClientRect()
+    const clientX = lastNameRectangle.left + 5
+    const clientY = lastNameRectangle.top + lastNameRectangle.height / 2
+
+    // Act - When
+    await userEvent.pointer([
+      { keys: "[MouseLeft>]", target: lastNameButton, coords: { clientX, clientY } },
+      { coords: { clientX: clientX + 20, clientY } },
+      { coords: { clientX: cityRectangle.left + cityRectangle.width / 2, clientY } },
+      { coords: { clientX: cityRectangle.right - 5, clientY } },
+      { keys: "[/MouseLeft]" },
+    ])
+
+    // Assert - Then
+    const expected = ["Rôle", "Ville", "Nom"]
+    await waitFor(async () => {
+      await expect(getColumnHeaderLabels(canvasElement)).toEqual(expected)
+    })
+    await expect(within(canvasElement.ownerDocument.body).queryByRole("menu")).toBeNull()
+  },
+)
 
 Default.test(
   "should keep a column hidden from the columns popover hidden after the table is loaded again",

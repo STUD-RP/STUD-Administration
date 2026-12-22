@@ -26,6 +26,7 @@ const SUPER_ADMINISTRATOR_LABEL = "Super administrateur"
 const ASSOCIATION_ADMINISTRATOR_LABEL = "Administrateur d'association"
 const ASSOCIATIONS_ALL_LABEL = "Toutes les associations"
 const LAST_CONNECTION_LABEL = "Dernière connexion"
+const SORT_ASCENDING_LABEL = "Trier par ordre croissant"
 const GROUP_EMPTY_LABEL = "Aucun"
 
 const USERS: UserSearchItem[] = [...USER_SEARCH_ITEMS_MOCK]
@@ -231,13 +232,15 @@ SuperAdministrator.test(
 )
 
 SuperAdministrator.test(
-  "should sort by a column from its header",
-  async ({ canvas, userEvent, args }) => {
+  "should sort by a column from its menu",
+  async ({ canvas, canvasElement, userEvent, args }) => {
     // Arrange - Given
-    const sortButton = await canvas.findByRole("button", { name: "E-mail" })
+    await userEvent.click(await canvas.findByRole("button", { name: "E-mail" }))
+    const body = within(canvasElement.ownerDocument.body)
+    const sortItem = await body.findByRole("menuitemradio", { name: SORT_ASCENDING_LABEL })
 
     // Act - When
-    await userEvent.click(sortButton)
+    await userEvent.click(sortItem)
 
     // Assert - Then
     const expected = { sortBy: "email", sortDirection: SORT_DIRECTION_DEFAULT }
@@ -246,13 +249,15 @@ SuperAdministrator.test(
 )
 
 SuperAdministrator.test(
-  "should sort by the last connection from its header",
-  async ({ canvas, userEvent, args }) => {
+  "should sort by the last connection from its menu",
+  async ({ canvas, canvasElement, userEvent, args }) => {
     // Arrange - Given
-    const sortButton = await canvas.findByRole("button", { name: LAST_CONNECTION_LABEL })
+    await userEvent.click(await canvas.findByRole("button", { name: LAST_CONNECTION_LABEL }))
+    const body = within(canvasElement.ownerDocument.body)
+    const sortItem = await body.findByRole("menuitemradio", { name: SORT_ASCENDING_LABEL })
 
     // Act - When
-    await userEvent.click(sortButton)
+    await userEvent.click(sortItem)
 
     // Assert - Then
     const expected = { sortBy: "lastConnection", sortDirection: SORT_DIRECTION_DEFAULT }

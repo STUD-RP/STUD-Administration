@@ -106,6 +106,36 @@ export const DropdownMenuItem: React.FC<DropdownMenuItemProps> = (props) => {
   )
 }
 
+export interface DropdownMenuCheckboxItemProps extends React.ComponentProps<
+  typeof DropdownMenuPrimitive.CheckboxItem
+> {}
+export const DropdownMenuCheckboxItem: React.FC<DropdownMenuCheckboxItemProps> = (props) => {
+  const { className, children, ...rest } = props
+
+  return (
+    <DropdownMenuPrimitive.CheckboxItem
+      data-slot="dropdown-menu-checkbox-item"
+      className={classNames(
+        "relative flex cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none",
+        "focus:bg-background-tint focus:text-content-primary",
+        '[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4',
+        className,
+      )}
+      {...rest}
+    >
+      <span
+        className="pointer-events-none absolute right-2 flex items-center justify-center"
+        data-slot="dropdown-menu-checkbox-item-indicator"
+      >
+        <DropdownMenuPrimitive.ItemIndicator>
+          <CheckIcon />
+        </DropdownMenuPrimitive.ItemIndicator>
+      </span>
+      {children}
+    </DropdownMenuPrimitive.CheckboxItem>
+  )
+}
+
 export interface DropdownMenuRadioGroupProps extends React.ComponentProps<
   typeof DropdownMenuPrimitive.RadioGroup
 > {}

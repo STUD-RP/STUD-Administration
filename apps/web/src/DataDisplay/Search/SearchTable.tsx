@@ -1,6 +1,18 @@
+import type { DragEndEvent } from "@dnd-kit/core"
+import {
+  closestCenter,
+  DndContext,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core"
+import { restrictToHorizontalAxis } from "@dnd-kit/modifiers"
+import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable"
+import { CSS } from "@dnd-kit/utilities"
 import { clamp } from "@repo/utils/math"
 import type { ColumnSizingState, Header, Row, RowData } from "@tanstack/react-table"
-import { ChevronRight } from "lucide-react"
+import { ChevronDown, ChevronRight } from "lucide-react"
 import { Fragment, useId, useLayoutEffect, useRef, useState } from "react"
 import { useFormatter, useTranslations } from "use-intl"
 import { classNames } from "../../configuration.ts"
@@ -19,20 +31,29 @@ import {
   TableRow,
 } from "../../Design/Table/Table.tsx"
 import { TooltipHelper } from "../../Design/Tooltip/Tooltip.tsx"
+import { useBoolean } from "../../Hook/useBoolean.ts"
 import {
   getSearchColumnCanAutoWidth,
   getSearchColumnLabel,
+  getSearchColumnOrderMoved,
   getSearchColumnSizeStyle,
   SEARCH_CELL_OVERFLOW_WRAP,
   SEARCH_COLUMN_RESIZE_KEYBOARD_STEP_PIXELS,
 } from "./Search.ts"
-import type { SearchCellOverflow, SearchColumn, SearchGroupBy, SearchRowId } from "./Search.ts"
+import type {
+  SearchCellOverflow,
+  SearchColumn,
+  SearchColumnId,
+  SearchGroupBy,
+  SearchRowId,
+} from "./Search.ts"
 import { SearchButtonGroupsCollapse } from "./SearchButtonGroupsCollapse.tsx"
-import { SearchButtonHeaderSort } from "./SearchButtonHeaderSort.tsx"
+import { SearchColumnMenu } from "./SearchColumnMenu.tsx"
 import { SearchColumnsPopover } from "./SearchColumnsPopover.tsx"
 import type { SearchTableFeatures } from "./SearchContext.tsx"
 import { useSearch, useSearchTable } from "./SearchContext.tsx"
 import { SearchFlexRender } from "./SearchFlexRender.tsx"
+import { SearchSortIcon } from "./SearchSortIcon.tsx"
 import { useSearchColumnAutoWidths } from "./useSearchColumnAutoWidths.ts"
 import { useSearchItems } from "./useSearchItems.tsx"
 import type {
@@ -41,22 +62,38 @@ import type {
   UseSearchItemsOutput,
 } from "./useSearchItems.tsx"
 
+class SearchColumnPointerSensor extends PointerSensor {
+  public static override activators: typeof PointerSensor.activators = [
+    {
+      eventName: "onPointerDown",
+      handler: (event) => {
+        const { isPrimary, button, pointerType } = event.nativeEvent
+        return isPrimary && button === 0 && pointerType !== "touch"
+      },
+    },
+  ]
+}
+
 interface SearchTableHeadProps<Item extends RowData> {
+  table: SearchTableInstance<Item>
   header: Header<SearchTableFeatures, Item>
+  headerColumnIds: SearchColumnId[]
   columnWidth: number | undefined
 }
 
 const SearchTableHead = <Item extends RowData>(
   props: SearchTableHeadProps<Item>,
 ): React.ReactNode => {
-  const { header, columnWidth } = props
+  const { table, header, headerColumnIds, columnWidth } = props
   const t = useTranslations()
   const { sort, preferences, setColumnSizing } = useSearch()
   const tableHeadReference = useRef<HTMLTableCellElement>(null)
   const columnLabelId = useId()
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null)
+  const columnMenu = useBoolean()
 
   const columnId = header.column.id
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: columnId })
   const columnSize = preferences.columnSizing[columnId]
   const isSorted = sort.sortBy === columnId
   const isWrapping = preferences.cellOverflow === SEARCH_CELL_OVERFLOW_WRAP
@@ -134,19 +171,65 @@ const SearchTableHead = <Item extends RowData>(
 
   return (
     <TableHead
-      ref={tableHeadReference}
-      style={getSearchColumnSizeStyle(columnWidth)}
+      ref={(element) => {
+        tableHeadReference.current = element
+        setNodeRef(element)
+      }}
+      style={{
+        ...getSearchColumnSizeStyle(columnWidth),
+        transform: CSS.Translate.toString(transform),
+        transition,
+      }}
       aria-sort={isSorted ? (sort.sortDirection === "asc" ? "ascending" : "descending") : undefined}
       aria-labelledby={columnLabelId}
-      className={classNames("group", {
+      onContextMenu={(event) => {
+        event.preventDefault()
+        columnMenu.setTrue()
+      }}
+      className={classNames("group group/head hover:bg-background-tint", {
+        "bg-background-tint": columnMenu.value,
+        "z-20 opacity-80 shadow-md": isDragging,
         "wrap-break-word whitespace-normal": isWrapping,
         "whitespace-nowrap": !isWrapping && columnWidth == null,
         truncate: !isWrapping && columnWidth != null,
       })}
     >
       <div id={columnLabelId} data-search-column-id={columnId}>
-        <SearchButtonHeaderSort columnId={columnId} label={<SearchFlexRender header={header} />} />
+        <SearchColumnMenu
+          table={table}
+          column={header.column}
+          headerColumnIds={headerColumnIds}
+          isOpen={columnMenu.value}
+          onOpenChange={columnMenu.setValue}
+        >
+          <Button
+            {...listeners}
+            variant="ghost"
+            type="button"
+            className="static flex w-full justify-start gap-1 p-0 text-left before:absolute before:inset-0 hover:bg-transparent"
+          >
+            <span className={classNames("min-w-0", { truncate: !isWrapping })}>
+              <SearchFlexRender header={header} />
+            </span>
+            {isSorted ? <SearchSortIcon sortDirection={sort.sortDirection} /> : <></>}
+          </Button>
+        </SearchColumnMenu>
       </div>
+
+      <span
+        aria-hidden="true"
+        className={classNames(
+          "pointer-events-none absolute top-1/2 right-2 flex -translate-y-1/2 rounded bg-inherit px-0.5 text-content-secondary opacity-0 transition-opacity group-focus-within/head:opacity-100 group-hover/head:opacity-100 pointer-coarse:opacity-100",
+          { "opacity-100": columnMenu.value },
+        )}
+      >
+        <ChevronDown
+          size={16}
+          className={classNames("transition-transform duration-200", {
+            "rotate-180": columnMenu.value,
+          })}
+        />
+      </span>
 
       {header.column.getCanResize() ? (
         <div
@@ -244,7 +327,7 @@ export const SearchTableContent = <Item extends RowData>(
   } = searchItems
   const t = useTranslations()
   const format = useFormatter()
-  const { preferences, grouping, isLoading, isError, rowSelection } = useSearch()
+  const { preferences, setColumnOrder, grouping, isLoading, isError, rowSelection } = useSearch()
 
   const visibleColumnsCount = table.getVisibleFlatColumns().length
   const groupByColumnId = grouping.groupBy
@@ -256,6 +339,25 @@ export const SearchTableContent = <Item extends RowData>(
    */
   const leadingColumnsCount = isSelectable ? 2 : 1
   const totalColumnsCount = headerColumnsCount + leadingColumnsCount
+
+  const columnDragSensors = useSensors(
+    useSensor(SearchColumnPointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+  )
+
+  const handleColumnDragEnd = (event: DragEndEvent): void => {
+    const { active, over } = event
+    if (over == null) {
+      return
+    }
+    setColumnOrder((previousColumnOrder) => {
+      return getSearchColumnOrderMoved({
+        columnOrder: previousColumnOrder,
+        columnId: String(active.id),
+        targetColumnId: String(over.id),
+      })
+    })
+  }
 
   const tableReference = useRef<HTMLTableElement>(null)
   const columnAutoWidths = useSearchColumnAutoWidths(tableReference)
@@ -278,172 +380,185 @@ export const SearchTableContent = <Item extends RowData>(
 
   return (
     <div className="min-h-0 flex-1 overflow-auto rounded-md border border-border-default bg-white">
-      <Table ref={tableReference} className="min-w-max">
-        <TableHeader>
-          {table.getHeaderGroups().map((headerGroup) => {
-            return (
-              <TableRow key={headerGroup.id}>
-                <TableHead className="w-10 px-1">
-                  <span className="sr-only">{t("data.columns.title")}</span>
-                  <span className="flex items-center gap-1">
-                    <SearchColumnsPopover table={table} />
+      <DndContext
+        sensors={columnDragSensors}
+        collisionDetection={closestCenter}
+        modifiers={[restrictToHorizontalAxis]}
+        onDragEnd={handleColumnDragEnd}
+      >
+        <Table ref={tableReference} className="min-w-max">
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => {
+              const headers = headerGroup.headers.filter((header) => {
+                return header.column.id !== groupByColumnId
+              })
+              const headerColumnIds = headers.map((header) => {
+                return header.column.id
+              })
+              return (
+                <TableRow key={headerGroup.id}>
+                  <TableHead className="w-10 px-1">
+                    <span className="sr-only">{t("data.columns.title")}</span>
+                    <span className="flex items-center gap-1">
+                      <SearchColumnsPopover table={table} />
 
-                    {groups.length > 0 ? (
-                      <SearchButtonGroupsCollapse
-                        areAllGroupsCollapsed={areAllGroupsCollapsed}
-                        onToggle={toggleAllGroupsCollapsed}
-                      />
-                    ) : (
-                      <></>
-                    )}
-                  </span>
-                </TableHead>
-
-                {isSelectable ? (
-                  <TableHead className="w-6 px-1 text-center">
-                    <FormCheckbox
-                      checked={areAllRowsSelected}
-                      className="size-4"
-                      aria-label={t("data.selection.selectAll")}
-                      onCheckedChange={(checked) => {
-                        toggleRowsSelected(selectableRowIds, checked)
-                      }}
-                    />
+                      {groups.length > 0 ? (
+                        <SearchButtonGroupsCollapse
+                          areAllGroupsCollapsed={areAllGroupsCollapsed}
+                          onToggle={toggleAllGroupsCollapsed}
+                        />
+                      ) : (
+                        <></>
+                      )}
+                    </span>
                   </TableHead>
-                ) : (
-                  <></>
-                )}
 
-                {headerGroup.headers
-                  .filter((header) => {
-                    return header.column.id !== groupByColumnId
-                  })
-                  .map((header) => {
-                    return (
-                      <SearchTableHead
-                        key={header.id}
-                        header={header}
-                        columnWidth={columnWidths[header.column.id]}
+                  {isSelectable ? (
+                    <TableHead className="w-6 px-1 text-center">
+                      <FormCheckbox
+                        checked={areAllRowsSelected}
+                        className="size-4"
+                        aria-label={t("data.selection.selectAll")}
+                        onCheckedChange={(checked) => {
+                          toggleRowsSelected(selectableRowIds, checked)
+                        }}
                       />
-                    )
-                  })}
-              </TableRow>
-            )
-          })}
-        </TableHeader>
-
-        <TableBody>
-          {isLoading ? (
-            Array.from({ length: skeletonItemsCount }).map((_, rowIndex) => {
-              return (
-                <TableRow key={rowIndex}>
-                  {Array.from({ length: totalColumnsCount }).map((__, cellIndex) => {
-                    return (
-                      <TableCell key={cellIndex}>
-                        <Skeleton className="h-4 w-full" />
-                      </TableCell>
-                    )
-                  })}
-                </TableRow>
-              )
-            })
-          ) : isError ? (
-            <></>
-          ) : groups.length <= 0 ? (
-            rows.map((row) => {
-              return (
-                <SearchTableRow
-                  key={row.id}
-                  row={row}
-                  rowNumber={getRowNumber(row)}
-                  isSelectable={isSelectable}
-                  isSelectionDisabled={!row.getCanSelect()}
-                  selectionTooltip={getRowSelectionTooltip?.(row.original) ?? null}
-                  isSelected={rowSelection[row.id] ?? false}
-                  onSelectedChange={toggleRowsSelected}
-                  groupByColumnId={groupByColumnId}
-                  columnWidths={columnWidths}
-                  cellOverflow={preferences.cellOverflow}
-                />
-              )
-            })
-          ) : (
-            groups.map((group) => {
-              return (
-                <Fragment key={group.key}>
-                  <TableRow className="border-y border-border-default odd:bg-background-gray even:bg-background-gray hover:bg-background-gray">
-                    <TableCell colSpan={totalColumnsCount} className="py-2.5">
-                      <span className="flex items-center gap-2 text-base font-medium text-content-primary">
-                        <Button
-                          variant="ghost"
-                          type="button"
-                          className="px-1 py-0"
-                          aria-expanded={!group.isCollapsed}
-                          aria-label={
-                            group.isCollapsed ? t("data.expandGroup") : t("data.collapseGroup")
-                          }
-                          onClick={() => {
-                            toggleGroupCollapsed(group.key)
-                          }}
-                        >
-                          <ChevronRight
-                            size={18}
-                            className={classNames("transition-transform duration-200", {
-                              "rotate-90": !group.isCollapsed,
-                            })}
-                          />
-                        </Button>
-
-                        {isSelectable ? (
-                          <FormCheckbox
-                            checked={group.areAllRowsSelected}
-                            className="size-4"
-                            aria-label={t("data.selection.selectGroup")}
-                            onCheckedChange={(checked) => {
-                              toggleRowsSelected(group.selectableRowIds, checked)
-                            }}
-                          />
-                        ) : (
-                          <></>
-                        )}
-
-                        <BadgeHeadingContext value>{group.label}</BadgeHeadingContext>
-                        <span className="text-sm font-normal text-content-secondary tabular-nums">
-                          {isSelectable
-                            ? `${format.number(group.selectedRowsCount)} / ${format.number(group.rows.length)}`
-                            : format.number(group.rows.length)}
-                        </span>
-                      </span>
-                    </TableCell>
-                  </TableRow>
-
-                  {group.isCollapsed ? (
-                    <></>
+                    </TableHead>
                   ) : (
-                    group.rows.map((row) => {
+                    <></>
+                  )}
+
+                  <SortableContext items={headerColumnIds} strategy={horizontalListSortingStrategy}>
+                    {headers.map((header) => {
                       return (
-                        <SearchTableRow
-                          key={row.id}
-                          row={row}
-                          rowNumber={getRowNumber(row)}
-                          isSelectable={isSelectable}
-                          isSelectionDisabled={!row.getCanSelect()}
-                          selectionTooltip={getRowSelectionTooltip?.(row.original) ?? null}
-                          isSelected={rowSelection[row.id] ?? false}
-                          onSelectedChange={toggleRowsSelected}
-                          groupByColumnId={groupByColumnId}
-                          columnWidths={columnWidths}
-                          cellOverflow={preferences.cellOverflow}
+                        <SearchTableHead
+                          key={header.id}
+                          table={table}
+                          header={header}
+                          headerColumnIds={headerColumnIds}
+                          columnWidth={columnWidths[header.column.id]}
                         />
                       )
-                    })
-                  )}
-                </Fragment>
+                    })}
+                  </SortableContext>
+                </TableRow>
               )
-            })
-          )}
-        </TableBody>
-      </Table>
+            })}
+          </TableHeader>
+
+          <TableBody>
+            {isLoading ? (
+              Array.from({ length: skeletonItemsCount }).map((_, rowIndex) => {
+                return (
+                  <TableRow key={rowIndex}>
+                    {Array.from({ length: totalColumnsCount }).map((__, cellIndex) => {
+                      return (
+                        <TableCell key={cellIndex}>
+                          <Skeleton className="h-4 w-full" />
+                        </TableCell>
+                      )
+                    })}
+                  </TableRow>
+                )
+              })
+            ) : isError ? (
+              <></>
+            ) : groups.length <= 0 ? (
+              rows.map((row) => {
+                return (
+                  <SearchTableRow
+                    key={row.id}
+                    row={row}
+                    rowNumber={getRowNumber(row)}
+                    isSelectable={isSelectable}
+                    isSelectionDisabled={!row.getCanSelect()}
+                    selectionTooltip={getRowSelectionTooltip?.(row.original) ?? null}
+                    isSelected={rowSelection[row.id] ?? false}
+                    onSelectedChange={toggleRowsSelected}
+                    groupByColumnId={groupByColumnId}
+                    columnWidths={columnWidths}
+                    cellOverflow={preferences.cellOverflow}
+                  />
+                )
+              })
+            ) : (
+              groups.map((group) => {
+                return (
+                  <Fragment key={group.key}>
+                    <TableRow className="border-y border-border-default odd:bg-background-gray even:bg-background-gray hover:bg-background-gray">
+                      <TableCell colSpan={totalColumnsCount} className="py-2.5">
+                        <span className="flex items-center gap-2 text-base font-medium text-content-primary">
+                          <Button
+                            variant="ghost"
+                            type="button"
+                            className="px-1 py-0"
+                            aria-expanded={!group.isCollapsed}
+                            aria-label={
+                              group.isCollapsed ? t("data.expandGroup") : t("data.collapseGroup")
+                            }
+                            onClick={() => {
+                              toggleGroupCollapsed(group.key)
+                            }}
+                          >
+                            <ChevronRight
+                              size={18}
+                              className={classNames("transition-transform duration-200", {
+                                "rotate-90": !group.isCollapsed,
+                              })}
+                            />
+                          </Button>
+
+                          {isSelectable ? (
+                            <FormCheckbox
+                              checked={group.areAllRowsSelected}
+                              className="size-4"
+                              aria-label={t("data.selection.selectGroup")}
+                              onCheckedChange={(checked) => {
+                                toggleRowsSelected(group.selectableRowIds, checked)
+                              }}
+                            />
+                          ) : (
+                            <></>
+                          )}
+
+                          <BadgeHeadingContext value>{group.label}</BadgeHeadingContext>
+                          <span className="text-sm font-normal text-content-secondary tabular-nums">
+                            {isSelectable
+                              ? `${format.number(group.selectedRowsCount)} / ${format.number(group.rows.length)}`
+                              : format.number(group.rows.length)}
+                          </span>
+                        </span>
+                      </TableCell>
+                    </TableRow>
+
+                    {group.isCollapsed ? (
+                      <></>
+                    ) : (
+                      group.rows.map((row) => {
+                        return (
+                          <SearchTableRow
+                            key={row.id}
+                            row={row}
+                            rowNumber={getRowNumber(row)}
+                            isSelectable={isSelectable}
+                            isSelectionDisabled={!row.getCanSelect()}
+                            selectionTooltip={getRowSelectionTooltip?.(row.original) ?? null}
+                            isSelected={rowSelection[row.id] ?? false}
+                            onSelectedChange={toggleRowsSelected}
+                            groupByColumnId={groupByColumnId}
+                            columnWidths={columnWidths}
+                            cellOverflow={preferences.cellOverflow}
+                          />
+                        )
+                      })
+                    )}
+                  </Fragment>
+                )
+              })
+            )}
+          </TableBody>
+        </Table>
+      </DndContext>
 
       {message == null ? <></> : <div className="sticky left-0 p-2 sm:p-3">{message}</div>}
     </div>

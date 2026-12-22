@@ -84,7 +84,13 @@
         "wrap": "Renvoyer à la ligne"
       },
       "reset": "Réinitialiser",
-      "resizeColumn": "Redimensionner {column}"
+      "resizeColumn": "Redimensionner {column}",
+      "sortAscending": "Trier par ordre croissant",
+      "sortDescending": "Trier par ordre décroissant",
+      "groupByRemove": "Supprimer le regroupement",
+      "moveLeft": "Déplacer à gauche",
+      "moveRight": "Déplacer à droite",
+      "visibleColumns": "Colonnes affichées"
     },
     "empty": "Aucune donnée disponible.",
     "selectEmpty": "Aucun",

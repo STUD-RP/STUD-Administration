@@ -1,6 +1,13 @@
+import { arrayMove } from "@dnd-kit/sortable"
 import type { SortDirection } from "@repo/models/Entity"
 import { getCalendarDayFromDate } from "@repo/utils/date"
-import type { Column, ColumnDef, Row as TableRow, RowData } from "@tanstack/react-table"
+import type {
+  Column,
+  ColumnDef,
+  ColumnOrderState,
+  Row as TableRow,
+  RowData,
+} from "@tanstack/react-table"
 import type { SearchTableFeatures } from "./SearchContext.tsx"
 
 export type SearchColumnId = Column<SearchTableFeatures, RowData>["id"]
@@ -47,6 +54,8 @@ export interface SearchSort {
    * Sorts by the column, toggling the direction when it is already the sorted one.
    */
   toggleSort: (columnId: SearchColumnId) => void
+
+  setSort: (columnId: SearchColumnId, sortDirection: SortDirection) => void
 }
 
 export type SearchGroupBy = SearchColumnId | null
@@ -131,6 +140,20 @@ export const getSearchColumnIds = <Item extends RowData>(
     }
     return columnId
   })
+}
+
+export const getSearchColumnOrderMoved = (input: {
+  columnOrder: ColumnOrderState
+  columnId: SearchColumnId
+  targetColumnId: SearchColumnId
+}): ColumnOrderState => {
+  const { columnOrder, columnId, targetColumnId } = input
+  const columnIndex = columnOrder.indexOf(columnId)
+  const targetColumnIndex = columnOrder.indexOf(targetColumnId)
+  if (columnIndex === -1 || targetColumnIndex === -1 || columnIndex === targetColumnIndex) {
+    return columnOrder
+  }
+  return arrayMove(columnOrder, columnIndex, targetColumnIndex)
 }
 
 export const getSearchColumnSizeStyle = (

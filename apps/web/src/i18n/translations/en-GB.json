@@ -84,7 +84,13 @@
         "wrap": "Wrap text"
       },
       "reset": "Reset",
-      "resizeColumn": "Resize {column}"
+      "resizeColumn": "Resize {column}",
+      "sortAscending": "Sort ascending",
+      "sortDescending": "Sort descending",
+      "groupByRemove": "Remove grouping",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "visibleColumns": "Visible columns"
     },
     "empty": "No data available.",
     "selectEmpty": "None",

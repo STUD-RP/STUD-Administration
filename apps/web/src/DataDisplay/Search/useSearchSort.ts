@@ -17,23 +17,23 @@ export const useSearchSort = <SortableColumnId extends string>(
   const { sortableColumnIds, sortBy, sortDirection, onSortChange } = input
 
   return useMemo((): SearchSort => {
+    const setSort: SearchSort["setSort"] = (columnId, nextSortDirection) => {
+      if (!sortableColumnIds.includes(columnId as SortableColumnId)) {
+        return
+      }
+      onSortChange({ sortBy: columnId as SortableColumnId, sortDirection: nextSortDirection })
+    }
+
     return {
       sortableColumnIds,
       sortBy,
       sortDirection,
+      setSort,
       toggleSort: (columnId) => {
-        if (!sortableColumnIds.includes(columnId as SortableColumnId)) {
-          return
-        }
-        onSortChange({
-          sortBy: columnId as SortableColumnId,
-          sortDirection:
-            columnId === sortBy
-              ? sortDirection === "asc"
-                ? "desc"
-                : "asc"
-              : SORT_DIRECTION_DEFAULT,
-        })
+        setSort(
+          columnId,
+          columnId === sortBy ? (sortDirection === "asc" ? "desc" : "asc") : SORT_DIRECTION_DEFAULT,
+        )
       },
     }
   }, [sortableColumnIds, sortBy, sortDirection, onSortChange])

@@ -10,7 +10,6 @@ import {
 } from "@dnd-kit/core"
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers"
 import {
-  arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
@@ -48,12 +47,13 @@ import type { SearchCellOverflow } from "./Search.ts"
 import {
   getSearchColumnCanGroup,
   getSearchColumnLabel,
+  getSearchColumnOrderMoved,
   SEARCH_CELL_OVERFLOW_TRUNCATE,
   SEARCH_CELL_OVERFLOW_WRAP,
 } from "./Search.ts"
-import { SearchSortIcon } from "./SearchButtonHeaderSort.tsx"
 import type { SearchTableFeatures, useSearchTable } from "./SearchContext.tsx"
 import { useSearch } from "./SearchContext.tsx"
+import { SearchSortIcon } from "./SearchSortIcon.tsx"
 
 const GROUP_BY_NONE_VALUE = ""
 
@@ -232,16 +232,15 @@ export const SearchColumnsPopover = <Item extends RowData>(
 
   const handleDragEnd = (event: DragEndEvent): void => {
     const { active, over } = event
-    if (over == null || active.id === over.id) {
+    if (over == null) {
       return
     }
     setColumnOrder((previousColumnOrder) => {
-      const oldIndex = previousColumnOrder.indexOf(String(active.id))
-      const newIndex = previousColumnOrder.indexOf(String(over.id))
-      if (oldIndex === -1 || newIndex === -1) {
-        return previousColumnOrder
-      }
-      return arrayMove(previousColumnOrder, oldIndex, newIndex)
+      return getSearchColumnOrderMoved({
+        columnOrder: previousColumnOrder,
+        columnId: String(active.id),
+        targetColumnId: String(over.id),
+      })
     })
   }
 

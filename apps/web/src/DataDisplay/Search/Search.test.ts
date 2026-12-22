@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { SearchGroup } from "./Search.ts"
 import {
   getSearchColumnAutoWidth,
+  getSearchColumnOrderMoved,
   getSearchGroupKey,
   getSearchGroupValue,
   getSearchGroups,
@@ -396,6 +397,40 @@ describe("DataDisplay/Search", () => {
       // Assert - Then
       const expected = undefined
       expect(output).toStrictEqual(expected)
+    })
+  })
+
+  describe("getSearchColumnOrderMoved", () => {
+    it.each([
+      ["right", { columnId: "name", targetColumnId: "role" }, ["email", "role", "name", "city"]],
+      ["left", { columnId: "city", targetColumnId: "email" }, ["name", "city", "email", "role"]],
+    ])(
+      "should move a column %s to the slot of the target one, shifting the columns in between",
+      (_, move, expected) => {
+        // Arrange - Given
+        const input = { columnOrder: ["name", "email", "role", "city"], ...move }
+
+        // Act - When
+        const output = getSearchColumnOrderMoved(input)
+
+        // Assert - Then
+        expect(output).toStrictEqual(expected)
+      },
+    )
+
+    it.each([
+      ["the target column is unknown", { columnId: "name", targetColumnId: "unknown" }],
+      ["a column is dropped on itself", { columnId: "email", targetColumnId: "email" }],
+    ])("should keep the order when %s", (_, move) => {
+      // Arrange - Given
+      const input = { columnOrder: ["name", "email"], ...move }
+
+      // Act - When
+      const output = getSearchColumnOrderMoved(input)
+
+      // Assert - Then
+      const expected = input.columnOrder
+      expect(output).toBe(expected)
     })
   })
 })
