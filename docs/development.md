@@ -68,7 +68,7 @@ The accounts live in Keycloak, which asks each administrator to set up a one-tim
 | `bureau-adecaweb@studrp.example` | An Association Administrator of ADECAWEB |
 | `etudiant-cnamus@studrp.example` | A student, whom the application refuses  |
 
-`bun run database:seed` creates 12 Associations and 253 Users, to fill the lists. CNAMUS and ADECAWEB are the Associations of the demo accounts. The seeded Users have no account in Keycloak, so nobody signs in as one of them, and saving their Associations fails.
+`bun run database:seed` creates 12 Associations and 253 Users, to fill the lists, with the Payments and the Accounting Entries of 9 Associations since September 2025. CNAMUS and ADECAWEB are the Associations of the demo accounts. The seeded Users have no account in Keycloak, so nobody signs in as one of them, and saving their Associations fails.
 
 ### Database
 

@@ -2,8 +2,9 @@ import { database } from "../database.ts"
 import { seedAssociation } from "./Association.ts"
 import { seedUser } from "./AuthUser.ts"
 import { seedLogData } from "./LogData.ts"
+import { seedPayment } from "./Payment.ts"
 
-const SEED_STEPS = [seedAssociation, seedUser, seedLogData]
+const SEED_STEPS = [seedAssociation, seedUser, seedLogData, seedPayment]
 
 for (const seedStep of SEED_STEPS) {
   const { error } = await seedStep()
