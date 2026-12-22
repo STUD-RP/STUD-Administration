@@ -194,6 +194,14 @@
       "label": "Automatic time zone",
       "description": "The platform follows the time zone of your browser."
     },
+    "theme": {
+      "label": "Theme",
+      "values": {
+        "system": "System",
+        "light": "Light",
+        "dark": "Dark"
+      }
+    },
     "createdAt": {
       "label": "Created on"
     },

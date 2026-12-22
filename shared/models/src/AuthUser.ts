@@ -86,6 +86,17 @@ export const USER_ROLES = ["superAdministrator", "associationAdministrator"] as 
 export type UserRole = (typeof USER_ROLES)[number]
 export const UserRoleZod = z.enum(USER_ROLES)
 
+export const THEMES = ["system", "light", "dark"] as const
+export const ThemeZod = z.enum(THEMES)
+export type Theme = z.infer<typeof ThemeZod>
+export const THEME_DEFAULT = "system" satisfies Theme
+
+export const THEME_COOKIE_DURATION: Duration = { amount: 1, unit: "year" }
+export const THEME_COOKIE_MAX_AGE_SECONDS = calculateSecondsFromDuration({
+  duration: THEME_COOKIE_DURATION,
+})
+export const THEME_COOKIE_NAME = "THEME"
+
 export const UserZod = {
   id: EntityZod.id,
   displayName: z.coerce
@@ -103,6 +114,7 @@ export const UserZod = {
   i18nLocale: I18nLocaleZod,
   timezone: TimezoneZod,
   timezoneAutoDetected: BooleanZod,
+  theme: ThemeZod,
   role: UserRoleZod,
   createdAt: z.coerce.date<Date>(),
 }
@@ -128,6 +140,7 @@ export const UserInfoZodObject = z.object({
   i18nLocale: UserZod.i18nLocale,
   timezone: UserZod.timezone,
   timezoneAutoDetected: UserZod.timezoneAutoDetected,
+  theme: UserZod.theme,
   role: UserZod.role,
   createdAt: UserZod.createdAt,
 })

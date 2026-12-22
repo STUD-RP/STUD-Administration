@@ -48,7 +48,26 @@
 
   --color-border-primary: #c1002a;
 
+  --text-color-white: #fff;
+  --text-color-primary: var(--color-primary);
+  --text-color-primary-strong: var(--color-primary-strong);
+  --text-color-state-success: var(--color-state-success);
+  --text-color-state-error: var(--color-state-error);
+
   --font-sans: "Inter", "Inter Fallback", sans-serif;
+}
+
+@custom-variant dark {
+  @media screen {
+    &:where([data-theme="dark"], [data-theme="dark"] *) {
+      @slot;
+    }
+  }
+  @media screen and (prefers-color-scheme: dark) {
+    &:where(:not([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
 }
 
 @theme inline {
@@ -164,6 +183,40 @@
 }
 
 @layer base {
+  :root {
+    @variant dark {
+      color-scheme: dark;
+
+      --color-white: #161b22;
+      --color-gray: #4b5563;
+
+      --color-primary: #d0123a;
+
+      --color-state-info-strong: #93c5fd;
+      --color-state-success-strong: #86efac;
+      --color-state-warning-strong: #fcd34d;
+      --color-state-error-strong: #fca5a5;
+
+      --color-content-primary: #f3f4f6;
+      --color-content-body: #d1d5db;
+      --color-content-secondary: #9aa3ae;
+
+      --color-background: #0d1117;
+      --color-background-gray: #21262d;
+      --color-background-tint: #3a1822;
+      --color-background-dark: #3d4550;
+
+      --color-border-default: #30363d;
+      --color-border-subtle: #21262d;
+      --color-border-primary: #ff7a90;
+
+      --text-color-primary: #ff7a90;
+      --text-color-primary-strong: #ffa3b2;
+      --text-color-state-success: #4ade80;
+      --text-color-state-error: #f87171;
+    }
+  }
+
   [type="search"]::-webkit-search-decoration,
   [type="search"]::-webkit-search-cancel-button {
     appearance: none;
