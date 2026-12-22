@@ -11,6 +11,7 @@ import { ORPCError } from "@orpc/server"
 import { API_KEY_HEADER_NAME, VERSION } from "@repo/utils/configuration"
 import { getIsApiKeyValid } from "@repo/utils/crypto"
 import { sql } from "kysely"
+import fs from "node:fs"
 import { baseProcedure } from "../../oRPC.ts"
 import { getIsDraining } from "../../tools/cleanup.ts"
 import { DATABASE_DIALECT } from "../../tools/database/configuration.ts"
@@ -79,12 +80,24 @@ const healthChecks = new HealthChecks().register([
     .warnWhenExceedsPercentage(85)
     .failWhenExceedsPercentage(95)
     .cacheFor("15 seconds"),
-  new DiskSpaceCheck().cacheFor("1 hour"),
+  new DiskSpaceCheck().compute(async () => {
+    const fileSystem = await fs.promises.statfs("/")
+    return {
+      free: fileSystem.bavail * fileSystem.bsize,
+      size: fileSystem.blocks * fileSystem.bsize,
+    }
+  }),
   new DatabaseCheck().cacheFor("1 minute"),
   new RedisCheck().cacheFor("1 minute"),
 ])
 
 export const healthRouter = baseProcedure.health.handler(async ({ input }) => {
+  const apiKey = input.headers[API_KEY_HEADER_NAME]
+  const isApiKeyValid = getIsApiKeyValid(apiKey)
+  if (apiKey != null && !isApiKeyValid) {
+    throw new ORPCError("UNAUTHORIZED")
+  }
+
   if (getIsDraining()) {
     throw new ORPCError("SERVICE_UNAVAILABLE", {
       data: { version: VERSION, isHealthy: false, status: "draining" },
@@ -97,7 +110,7 @@ export const healthRouter = baseProcedure.health.handler(async ({ input }) => {
     status: reportFull.status,
     finishedAt: reportFull.finishedAt,
   }
-  if (getIsApiKeyValid(input.headers[API_KEY_HEADER_NAME])) {
+  if (isApiKeyValid) {
     report = {
       version: VERSION,
       ...reportFull,

@@ -1,4 +1,4 @@
-import { call } from "@orpc/server"
+import { call, ORPCError } from "@orpc/server"
 import { API_KEY, API_KEY_HEADER_NAME } from "@repo/utils/configuration"
 import assert from "node:assert/strict"
 import { describe, it } from "bun:test"
@@ -53,7 +53,7 @@ describe("health", () => {
     assert.deepEqual(outputSummary, expected)
   })
 
-  it("should not include detailed checks when an invalid API key is provided", async () => {
+  it('should return "UNAUTHORIZED" when an invalid API key is provided', async () => {
     // Arrange - Given
     const input: ApiInputs["health"] = {
       headers: { [API_KEY_HEADER_NAME]: "invalid-api-key" },
@@ -61,11 +61,10 @@ describe("health", () => {
     const context = getTestContext(input.headers)
 
     // Act - When
-    const output = await call(apiRouter.health, input, { context })
+    const output = call(apiRouter.health, input, { context })
 
     // Assert - Then
-    const expected = { isHealthy: true, checks: undefined }
-    assert.strictEqual(output.data.isHealthy, expected.isHealthy)
-    assert.strictEqual(output.data.checks, expected.checks)
+    const expected = new ORPCError("UNAUTHORIZED")
+    await assert.rejects(output, expected)
   })
 })
