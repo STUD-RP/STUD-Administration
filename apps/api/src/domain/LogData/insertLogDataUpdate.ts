@@ -9,7 +9,7 @@ import type { Database } from "../../tools/database/types.ts"
 /**
  * The value goes through `text`: a string sent straight as `jsonb` is not encoded as a JSON string.
  */
-const getJsonExpression = (serializedValue: string | null): Expression<JsonValue> | null => {
+export const getJsonExpression = (serializedValue: string | null): Expression<JsonValue> | null => {
   if (serializedValue == null) {
     return null
   }
