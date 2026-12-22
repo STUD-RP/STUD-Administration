@@ -33,11 +33,23 @@ Whether an **Association** is active or suspended.
 _Avoid_: Enabled, disabled, archived
 
 **Commission Rate**:
-The share of each transaction of an **Association** that STUD'RP keeps.
+The share of each **Payment** of an **Association** that STUD'RP keeps.
 _Avoid_: Margin, tax
 
+**Payment**:
+What a student paid an **Association** online, collected by MONEY. It counts in the month and the year it was paid in, in the timezone of the Associations. The interface calls it "Transaction".
+_Avoid_: Sale, order
+
+**Refund**:
+The return of a whole **Payment** to the student. A refunded Payment counts in no total, not even in the month it was paid in.
+_Avoid_: Cancellation, chargeback
+
+**Commission**:
+What STUD'RP kept of a **Payment**, as MONEY split it with the **Commission Rate** of that moment. A later change of the rate never changes it.
+_Avoid_: Fee, margin
+
 **Hosting Fee**:
-What an **Association** pays STUD'RP each year. STUD'RP waives it once the commissions of the year exceed it.
+What an **Association** pays STUD'RP each year. STUD'RP waives it once the **Commissions** of the year reach it. Until then, the whole fee is due.
 _Avoid_: Subscription fee, licence
 
 **Bank Settings**:
@@ -51,6 +63,14 @@ _Avoid_: RIB, bank details
 **SumUp Account**:
 Where an **Association** collects its card payments: a merchant code and an API key. Nobody reads the API key once it is stored.
 _Avoid_: Terminal, merchant
+
+**Accounting Entry**:
+A line of the accounts of an **Association**, written by BACK in one **Journal**. This app only keeps its day and its total debit.
+_Avoid_: Transaction, record
+
+**Journal**:
+The book an **Accounting Entry** belongs to: purchases, supplier payments, sales, customer payments or miscellaneous.
+_Avoid_: Category, ledger, log
 
 **User**:
 A person who can sign in to this administration app. Their account, with its name, email and password, lives in Keycloak, shared with the other services of STUD'RP. Students and members of an **Association** are not Users.
