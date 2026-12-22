@@ -16,6 +16,8 @@
     "./LogData": "./src/LogData.ts",
     "./Payment": "./src/Payment.ts",
     "./PaymentV1": "./src/PaymentV1.ts",
+    "./Ticket": "./src/Ticket.ts",
+    "./TicketV1": "./src/TicketV1.ts",
     "./mock/*": "./src/mock/*.ts"
   },
   "scripts": {

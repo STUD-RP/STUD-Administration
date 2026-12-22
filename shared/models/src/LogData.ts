@@ -23,12 +23,13 @@ import {
   getGroupByZod,
   getSortZod,
 } from "./Entity.ts"
+import type { Ticket } from "./Ticket.ts"
 
 export const LOG_ACTIONS = ["create", "update"] as const
 export type LogAction = (typeof LOG_ACTIONS)[number]
 export const LogActionZod = z.enum(LOG_ACTIONS)
 
-export const LOG_DATA_TABLES = ["Association", "User"] as const
+export const LOG_DATA_TABLES = ["Association", "User", "Ticket"] as const
 export type LogDataTable = (typeof LOG_DATA_TABLES)[number]
 export const LogDataTableZod = z.enum(LOG_DATA_TABLES)
 
@@ -82,6 +83,7 @@ export interface LogDataFields {
     /** The names at the time of the change, sorted. */
     associations: Array<Association["name"]>
   }
+  Ticket: Pick<Ticket, "status">
 }
 
 type LogDataMasks = {
@@ -103,6 +105,7 @@ export const LOG_DATA_MASKS: LogDataMasks = {
     },
   },
   User: {},
+  Ticket: {},
 }
 
 export const LogDataModifiedByZodObject = z.object({

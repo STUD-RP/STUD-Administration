@@ -297,6 +297,12 @@ export type PaymentStatus = "refunded" | "succeeded"
 
 export type Theme = "dark" | "light" | "system"
 
+export type TicketCategory = "access" | "accounting" | "bug" | "other" | "payment"
+
+export type TicketPriority = "high" | "low" | "normal"
+
+export type TicketStatus = "inProgress" | "open" | "resolved" | "waitingCustomer"
+
 export type UserRole = "associationAdministrator" | "superAdministrator"
 
 export interface AccountingEntry {
@@ -399,6 +405,25 @@ export interface queue_schedules {
   to_date: Int8 | null
 }
 
+export interface Ticket {
+  associationId: string
+  authorId: string
+  category: TicketCategory
+  createdAt: Timestamp
+  id: Generated<string>
+  priority: TicketPriority
+  status: Generated<TicketStatus>
+  subject: string
+}
+
+export interface TicketMessage {
+  authorId: string
+  body: string
+  id: Generated<string>
+  sentAt: Timestamp
+  ticketId: string
+}
+
 export interface User {
   createdAt: Generated<Timestamp>
   displayName: string
@@ -438,6 +463,8 @@ export interface DB {
   Payment: Payment
   queue_jobs: queue_jobs
   queue_schedules: queue_schedules
+  Ticket: Ticket
+  TicketMessage: TicketMessage
   User: User
   UserAssociation: UserAssociation
   UserSession: UserSession

@@ -81,6 +81,35 @@ Global.test(
   },
 )
 
+export const FieldOfTwoEntities = meta.story({
+  args: {
+    entityTable: null,
+    filterValues: {
+      tables: ["Association", "Ticket"],
+      fields: [
+        { table: "Association", field: "status" },
+        { table: "Ticket", field: "status" },
+      ],
+      modifiedBy: [],
+    },
+  },
+})
+
+FieldOfTwoEntities.test(
+  "should name both entities of a field they share, as it filters the history of both",
+  async ({ canvasElement, userEvent, args }) => {
+    // Arrange - Given
+    const valueLabel = "Association - Statut, Ticket - Statut"
+
+    // Act - When
+    await chooseFilterValue({ canvasElement, userEvent, filterLabel: "Champ", valueLabel })
+
+    // Assert - Then
+    const expected: LogDataSearchFilters = { ...FILTERS_CLEARED, field: ["status"] }
+    await expect(args.onFiltersChange).toHaveBeenCalledWith(expected)
+  },
+)
+
 export const OneEntity = meta.story({
   args: { entityTable: "Association" },
 })

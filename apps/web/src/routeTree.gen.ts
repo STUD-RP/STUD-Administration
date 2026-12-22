@@ -20,11 +20,14 @@ import { Route as ServerHealthIndexRouteImport } from "./routes/server/health/in
 import { Route as UserAssociationsIndexRouteImport } from "./routes/user/associations/index"
 import { Route as UserCommissionsIndexRouteImport } from "./routes/user/commissions/index"
 import { Route as UserHistoryIndexRouteImport } from "./routes/user/history/index"
+import { Route as UserTicketsIndexRouteImport } from "./routes/user/tickets/index"
 import { Route as UserUsersIndexRouteImport } from "./routes/user/users/index"
 import { Route as ServerAuthCallbackIndexRouteImport } from "./routes/server/auth/callback/index"
 import { Route as ServerAuthSignInIndexRouteImport } from "./routes/server/auth/sign-in/index"
 import { Route as UserAssociationsAssociationIdIndexRouteImport } from "./routes/user/associations/$associationId/index"
 import { Route as UserAssociationsCreateIndexRouteImport } from "./routes/user/associations/create/index"
+import { Route as UserTicketsTicketIdIndexRouteImport } from "./routes/user/tickets/$ticketId/index"
+import { Route as UserTicketsCreateIndexRouteImport } from "./routes/user/tickets/create/index"
 import { Route as UserUsersUserIdIndexRouteImport } from "./routes/user/users/$userId/index"
 import { Route as UserUsersCreateIndexRouteImport } from "./routes/user/users/create/index"
 
@@ -83,6 +86,11 @@ const UserHistoryIndexRoute = UserHistoryIndexRouteImport.update({
   path: "/history/",
   getParentRoute: () => UserRouteRoute,
 } as any)
+const UserTicketsIndexRoute = UserTicketsIndexRouteImport.update({
+  id: "/tickets/",
+  path: "/tickets/",
+  getParentRoute: () => UserRouteRoute,
+} as any)
 const UserUsersIndexRoute = UserUsersIndexRouteImport.update({
   id: "/users/",
   path: "/users/",
@@ -110,6 +118,17 @@ const UserAssociationsCreateIndexRoute =
     path: "/associations/create/",
     getParentRoute: () => UserRouteRoute,
   } as any)
+const UserTicketsTicketIdIndexRoute =
+  UserTicketsTicketIdIndexRouteImport.update({
+    id: "/tickets/$ticketId/",
+    path: "/tickets/$ticketId/",
+    getParentRoute: () => UserRouteRoute,
+  } as any)
+const UserTicketsCreateIndexRoute = UserTicketsCreateIndexRouteImport.update({
+  id: "/tickets/create/",
+  path: "/tickets/create/",
+  getParentRoute: () => UserRouteRoute,
+} as any)
 const UserUsersUserIdIndexRoute = UserUsersUserIdIndexRouteImport.update({
   id: "/users/$userId/",
   path: "/users/$userId/",
@@ -133,11 +152,14 @@ export interface FileRoutesByFullPath {
   "/user/associations/": typeof UserAssociationsIndexRoute
   "/user/commissions/": typeof UserCommissionsIndexRoute
   "/user/history/": typeof UserHistoryIndexRoute
+  "/user/tickets/": typeof UserTicketsIndexRoute
   "/user/users/": typeof UserUsersIndexRoute
   "/server/auth/callback/": typeof ServerAuthCallbackIndexRoute
   "/server/auth/sign-in/": typeof ServerAuthSignInIndexRoute
   "/user/associations/$associationId/": typeof UserAssociationsAssociationIdIndexRoute
   "/user/associations/create/": typeof UserAssociationsCreateIndexRoute
+  "/user/tickets/$ticketId/": typeof UserTicketsTicketIdIndexRoute
+  "/user/tickets/create/": typeof UserTicketsCreateIndexRoute
   "/user/users/$userId/": typeof UserUsersUserIdIndexRoute
   "/user/users/create/": typeof UserUsersCreateIndexRoute
 }
@@ -152,11 +174,14 @@ export interface FileRoutesByTo {
   "/user/associations": typeof UserAssociationsIndexRoute
   "/user/commissions": typeof UserCommissionsIndexRoute
   "/user/history": typeof UserHistoryIndexRoute
+  "/user/tickets": typeof UserTicketsIndexRoute
   "/user/users": typeof UserUsersIndexRoute
   "/server/auth/callback": typeof ServerAuthCallbackIndexRoute
   "/server/auth/sign-in": typeof ServerAuthSignInIndexRoute
   "/user/associations/$associationId": typeof UserAssociationsAssociationIdIndexRoute
   "/user/associations/create": typeof UserAssociationsCreateIndexRoute
+  "/user/tickets/$ticketId": typeof UserTicketsTicketIdIndexRoute
+  "/user/tickets/create": typeof UserTicketsCreateIndexRoute
   "/user/users/$userId": typeof UserUsersUserIdIndexRoute
   "/user/users/create": typeof UserUsersCreateIndexRoute
 }
@@ -173,11 +198,14 @@ export interface FileRoutesById {
   "/user/associations/": typeof UserAssociationsIndexRoute
   "/user/commissions/": typeof UserCommissionsIndexRoute
   "/user/history/": typeof UserHistoryIndexRoute
+  "/user/tickets/": typeof UserTicketsIndexRoute
   "/user/users/": typeof UserUsersIndexRoute
   "/server/auth/callback/": typeof ServerAuthCallbackIndexRoute
   "/server/auth/sign-in/": typeof ServerAuthSignInIndexRoute
   "/user/associations/$associationId/": typeof UserAssociationsAssociationIdIndexRoute
   "/user/associations/create/": typeof UserAssociationsCreateIndexRoute
+  "/user/tickets/$ticketId/": typeof UserTicketsTicketIdIndexRoute
+  "/user/tickets/create/": typeof UserTicketsCreateIndexRoute
   "/user/users/$userId/": typeof UserUsersUserIdIndexRoute
   "/user/users/create/": typeof UserUsersCreateIndexRoute
 }
@@ -195,11 +223,14 @@ export interface FileRouteTypes {
     | "/user/associations/"
     | "/user/commissions/"
     | "/user/history/"
+    | "/user/tickets/"
     | "/user/users/"
     | "/server/auth/callback/"
     | "/server/auth/sign-in/"
     | "/user/associations/$associationId/"
     | "/user/associations/create/"
+    | "/user/tickets/$ticketId/"
+    | "/user/tickets/create/"
     | "/user/users/$userId/"
     | "/user/users/create/"
   fileRoutesByTo: FileRoutesByTo
@@ -214,11 +245,14 @@ export interface FileRouteTypes {
     | "/user/associations"
     | "/user/commissions"
     | "/user/history"
+    | "/user/tickets"
     | "/user/users"
     | "/server/auth/callback"
     | "/server/auth/sign-in"
     | "/user/associations/$associationId"
     | "/user/associations/create"
+    | "/user/tickets/$ticketId"
+    | "/user/tickets/create"
     | "/user/users/$userId"
     | "/user/users/create"
   id:
@@ -234,11 +268,14 @@ export interface FileRouteTypes {
     | "/user/associations/"
     | "/user/commissions/"
     | "/user/history/"
+    | "/user/tickets/"
     | "/user/users/"
     | "/server/auth/callback/"
     | "/server/auth/sign-in/"
     | "/user/associations/$associationId/"
     | "/user/associations/create/"
+    | "/user/tickets/$ticketId/"
+    | "/user/tickets/create/"
     | "/user/users/$userId/"
     | "/user/users/create/"
   fileRoutesById: FileRoutesById
@@ -332,6 +369,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof UserHistoryIndexRouteImport
       parentRoute: typeof UserRouteRoute
     }
+    "/user/tickets/": {
+      id: "/user/tickets/"
+      path: "/tickets"
+      fullPath: "/user/tickets/"
+      preLoaderRoute: typeof UserTicketsIndexRouteImport
+      parentRoute: typeof UserRouteRoute
+    }
     "/user/users/": {
       id: "/user/users/"
       path: "/users"
@@ -365,6 +409,20 @@ declare module "@tanstack/react-router" {
       path: "/associations/create"
       fullPath: "/user/associations/create/"
       preLoaderRoute: typeof UserAssociationsCreateIndexRouteImport
+      parentRoute: typeof UserRouteRoute
+    }
+    "/user/tickets/$ticketId/": {
+      id: "/user/tickets/$ticketId/"
+      path: "/tickets/$ticketId"
+      fullPath: "/user/tickets/$ticketId/"
+      preLoaderRoute: typeof UserTicketsTicketIdIndexRouteImport
+      parentRoute: typeof UserRouteRoute
+    }
+    "/user/tickets/create/": {
+      id: "/user/tickets/create/"
+      path: "/tickets/create"
+      fullPath: "/user/tickets/create/"
+      preLoaderRoute: typeof UserTicketsCreateIndexRouteImport
       parentRoute: typeof UserRouteRoute
     }
     "/user/users/$userId/": {
@@ -403,9 +461,12 @@ interface UserRouteRouteChildren {
   UserAssociationsIndexRoute: typeof UserAssociationsIndexRoute
   UserCommissionsIndexRoute: typeof UserCommissionsIndexRoute
   UserHistoryIndexRoute: typeof UserHistoryIndexRoute
+  UserTicketsIndexRoute: typeof UserTicketsIndexRoute
   UserUsersIndexRoute: typeof UserUsersIndexRoute
   UserAssociationsAssociationIdIndexRoute: typeof UserAssociationsAssociationIdIndexRoute
   UserAssociationsCreateIndexRoute: typeof UserAssociationsCreateIndexRoute
+  UserTicketsTicketIdIndexRoute: typeof UserTicketsTicketIdIndexRoute
+  UserTicketsCreateIndexRoute: typeof UserTicketsCreateIndexRoute
   UserUsersUserIdIndexRoute: typeof UserUsersUserIdIndexRoute
   UserUsersCreateIndexRoute: typeof UserUsersCreateIndexRoute
 }
@@ -415,10 +476,13 @@ const UserRouteRouteChildren: UserRouteRouteChildren = {
   UserAssociationsIndexRoute: UserAssociationsIndexRoute,
   UserCommissionsIndexRoute: UserCommissionsIndexRoute,
   UserHistoryIndexRoute: UserHistoryIndexRoute,
+  UserTicketsIndexRoute: UserTicketsIndexRoute,
   UserUsersIndexRoute: UserUsersIndexRoute,
   UserAssociationsAssociationIdIndexRoute:
     UserAssociationsAssociationIdIndexRoute,
   UserAssociationsCreateIndexRoute: UserAssociationsCreateIndexRoute,
+  UserTicketsTicketIdIndexRoute: UserTicketsTicketIdIndexRoute,
+  UserTicketsCreateIndexRoute: UserTicketsCreateIndexRoute,
   UserUsersUserIdIndexRoute: UserUsersUserIdIndexRoute,
   UserUsersCreateIndexRoute: UserUsersCreateIndexRoute,
 }

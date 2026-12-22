@@ -52,16 +52,16 @@ export const LogDataSearchHeader: React.FC<LogDataSearchHeaderProps> = (props) =
   })
 
   const fieldLabels = useMemo((): Map<string, string> => {
-    return new Map(
-      filterValues.fields.map((fieldValue) => {
-        const fieldLabel = t(getLogDataFieldConfig(fieldValue).labelKey)
-        const label =
-          entityTable == null
-            ? `${t(LOG_DATA_REGISTRY[fieldValue.table].labelKey)} - ${fieldLabel}`
-            : fieldLabel
-        return [fieldValue.field, label]
-      }),
-    )
+    const labels = new Map<string, string>()
+    for (const fieldValue of filterValues.fields) {
+      const { table, field } = fieldValue
+      const fieldLabel = t(getLogDataFieldConfig(fieldValue).labelKey)
+      const label =
+        entityTable == null ? `${t(LOG_DATA_REGISTRY[table].labelKey)} - ${fieldLabel}` : fieldLabel
+      const labelOfOtherTables = labels.get(field)
+      labels.set(field, labelOfOtherTables == null ? label : `${labelOfOtherTables}, ${label}`)
+    }
+    return labels
   }, [entityTable, filterValues.fields, t])
   const fieldsSorted = useSortedByLabel({
     values: [...fieldLabels.keys()],

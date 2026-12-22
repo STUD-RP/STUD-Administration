@@ -655,7 +655,8 @@ describe("association.update", () => {
 
     // Assert - Then
     const output = gatewayFakeClient.getPublishedEvents().map(({ type, data }) => {
-      return { type, displayName: data.displayName }
+      const displayName = "displayName" in data ? data.displayName : null
+      return { type, displayName }
     })
     const expected: typeof output = [{ type: "association.created", displayName: "CNAMUS 2" }]
     assert.deepEqual(output, expected)

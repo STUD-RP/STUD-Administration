@@ -104,6 +104,22 @@ _Avoid_: Proxy, router
 A business fact that a **Service** publishes once, such as the update of an **Association**, and that the **Gateway** delivers to the Services subscribed to it. An event organised by an Association is not an Event.
 _Avoid_: Message, notification
 
+**Ticket**:
+A problem an **Association** reports to STUD'RP, from this application or from BACK. It has a subject, a category, a priority and a **Ticket Status**. Whoever manages the Association reads its Tickets and answers them, and a **Super Administrator** handles every Ticket.
+_Avoid_: Request, issue, incident
+
+**Ticket Status**:
+Where a **Ticket** stands: open, in progress, waiting for the **Association**, or resolved. Only a **Super Administrator** changes it. An answer never changes it.
+_Avoid_: State, step
+
+**Ticket Message**:
+What a person writes in a **Ticket**. The first one describes the problem, and the next ones are the answers. Nobody edits or removes one.
+_Avoid_: Comment, note
+
+**Ticket Author**:
+Who opened a **Ticket** or wrote a **Ticket Message**. A board member who writes from another **Service** without being a **User** is a Ticket Author this application cannot name.
+_Avoid_: Requester, reporter
+
 **History**:
-Who changed which field of an **Association** or a **User**, when, and from what to what. Whoever manages an Association reads its History, and the global History shows them every Association they manage. Only a **Super Administrator** reads the History of a User, as it names every Association they had, and the changes to the **Bank Settings**. The History keeps a masked IBAN and never the SumUp API key.
+Who changed which field of an **Association**, a **User** or a **Ticket**, when, and from what to what. Whoever manages an Association reads its History and the one of its Tickets, and the global History shows them every Association they manage. Only a **Super Administrator** reads the History of a User, as it names every Association they had, and the changes to the **Bank Settings**. The History keeps a masked IBAN and never the SumUp API key.
 _Avoid_: Log, audit trail, activity

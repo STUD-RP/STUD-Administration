@@ -364,6 +364,71 @@
       "readOnly": "Only a super administrator updates users."
     }
   },
+  "Ticket": {
+    "label": "Ticket",
+    "labelPlural": "Tickets",
+    "subject": {
+      "label": "Subject"
+    },
+    "association": {
+      "label": "Association"
+    },
+    "status": {
+      "label": "Status",
+      "values": {
+        "open": "Open",
+        "inProgress": "In progress",
+        "waitingCustomer": "Waiting for the association",
+        "resolved": "Resolved"
+      }
+    },
+    "category": {
+      "label": "Category",
+      "values": {
+        "payment": "Payment",
+        "accounting": "Accounting",
+        "access": "Access",
+        "bug": "Bug",
+        "other": "Other"
+      }
+    },
+    "priority": {
+      "label": "Priority",
+      "values": {
+        "low": "Low",
+        "normal": "Normal",
+        "high": "High"
+      }
+    },
+    "author": {
+      "label": "Opened by",
+      "support": "Support",
+      "unknown": "Board member, from another application"
+    },
+    "createdAt": "Opened on",
+    "lastMessageAt": "Last message",
+    "messages": "Conversation",
+    "searchPlaceholder": "Subject or association...",
+    "tabs": {
+      "general": "General"
+    },
+    "create": {
+      "title": "Open a ticket",
+      "section": "Your problem",
+      "message": "Message",
+      "messageDescription": "Describe what happens, what you expected, and since when.",
+      "action": "Open the ticket",
+      "success": "Ticket opened."
+    },
+    "addMessage": {
+      "label": "Your answer",
+      "action": "Send",
+      "success": "Answer sent."
+    },
+    "updateStatus": {
+      "success": "Status updated."
+    }
+  },
   "LogData": {
     "label": "History",
     "modifiedAt": "Date",

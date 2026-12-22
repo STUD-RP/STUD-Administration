@@ -13,6 +13,7 @@ import * as m1797940135862_keycloak_user_session from "./1797940135862_keycloak_
 import * as m1797941119171_association_published_at from "./1797941119171_association_published_at.ts"
 import * as m1797941711137_payment from "./1797941711137_payment.ts"
 import * as m1797941731137_accounting_entry from "./1797941731137_accounting_entry.ts"
+import * as m1797943000000_ticket from "./1797943000000_ticket.ts"
 
 export const MIGRATIONS: Record<string, Migration> = {
   "1794304800000_init": m1794304800000_init,
@@ -29,4 +30,5 @@ export const MIGRATIONS: Record<string, Migration> = {
   "1797941119171_association_published_at": m1797941119171_association_published_at,
   "1797941711137_payment": m1797941711137_payment,
   "1797941731137_accounting_entry": m1797941731137_accounting_entry,
+  "1797943000000_ticket": m1797943000000_ticket,
 }

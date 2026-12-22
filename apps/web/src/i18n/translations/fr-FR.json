@@ -364,6 +364,71 @@
       "readOnly": "Seul un super administrateur modifie les utilisateurs."
     }
   },
+  "Ticket": {
+    "label": "Ticket",
+    "labelPlural": "Tickets",
+    "subject": {
+      "label": "Sujet"
+    },
+    "association": {
+      "label": "Association"
+    },
+    "status": {
+      "label": "Statut",
+      "values": {
+        "open": "Ouvert",
+        "inProgress": "En cours",
+        "waitingCustomer": "En attente de l'association",
+        "resolved": "Résolu"
+      }
+    },
+    "category": {
+      "label": "Catégorie",
+      "values": {
+        "payment": "Paiement",
+        "accounting": "Comptabilité",
+        "access": "Accès",
+        "bug": "Bug",
+        "other": "Autre"
+      }
+    },
+    "priority": {
+      "label": "Priorité",
+      "values": {
+        "low": "Basse",
+        "normal": "Normale",
+        "high": "Haute"
+      }
+    },
+    "author": {
+      "label": "Ouvert par",
+      "support": "Support",
+      "unknown": "Membre du bureau, depuis une autre application"
+    },
+    "createdAt": "Ouvert le",
+    "lastMessageAt": "Dernier message",
+    "messages": "Conversation",
+    "searchPlaceholder": "Sujet ou association...",
+    "tabs": {
+      "general": "Général"
+    },
+    "create": {
+      "title": "Ouvrir un ticket",
+      "section": "Votre problème",
+      "message": "Message",
+      "messageDescription": "Décrivez ce qui se passe, ce que vous attendiez, et depuis quand.",
+      "action": "Ouvrir le ticket",
+      "success": "Ticket ouvert."
+    },
+    "addMessage": {
+      "label": "Votre réponse",
+      "action": "Envoyer",
+      "success": "Réponse envoyée."
+    },
+    "updateStatus": {
+      "success": "Statut mis à jour."
+    }
+  },
   "LogData": {
     "label": "Historique",
     "modifiedAt": "Date",

@@ -1,6 +1,8 @@
 import { ORPCError } from "@orpc/server"
+import type { Entity } from "@repo/models/Entity"
 import type { LogDataScope } from "@repo/models/LogData"
 import { ASSOCIATION_BANK_SETTINGS_LOG_DATA_FIELDS } from "@repo/models/LogData"
+import { assertUnreachable } from "@repo/utils/function"
 import type { Expression, ExpressionBuilder, SqlBool } from "kysely"
 import { expressionBuilder } from "kysely"
 import type { GetManagedAssociationsConditionInput } from "../../domain/Association/getManagedAssociationsCondition.ts"
@@ -42,6 +44,10 @@ export const getReadableLogDataCondition = async (
     .selectFrom("Association")
     .select("Association.id")
     .where(managedAssociationsCondition)
+  const managedTicketsQuery = database
+    .selectFrom("Ticket")
+    .select("Ticket.id")
+    .where("Ticket.associationId", "in", managedAssociationsQuery)
   const notBankSettingsCondition = expression.or([
     expression("LogData.field", "is", null),
     expression("LogData.field", "not in", ASSOCIATION_BANK_SETTINGS_LOG_DATA_FIELDS),
@@ -49,21 +55,44 @@ export const getReadableLogDataCondition = async (
   if (scope == null) {
     return expression.and([
       notBankSettingsCondition,
-      expression("LogData.table", "=", "Association"),
-      expression("LogData.entityId", "in", managedAssociationsQuery),
+      expression.or([
+        expression.and([
+          expression("LogData.table", "=", "Association"),
+          expression("LogData.entityId", "in", managedAssociationsQuery),
+        ]),
+        expression.and([
+          expression("LogData.table", "=", "Ticket"),
+          expression("LogData.entityId", "in", managedTicketsQuery),
+        ]),
+      ]),
     ])
   }
 
-  if (scope.entityTable === "User") {
-    throw new ORPCError("FORBIDDEN", {
-      message: 'Only a "superAdministrator" reads the history of users.',
-    })
+  const getEntity = async (): Promise<Entity | undefined> => {
+    switch (scope.entityTable) {
+      case "User": {
+        throw new ORPCError("FORBIDDEN", {
+          message: 'Only a "superAdministrator" reads the history of users.',
+        })
+      }
+      case "Association": {
+        return await managedAssociationsQuery
+          .where("Association.id", "=", scope.entityId)
+          .executeTakeFirst()
+      }
+      case "Ticket": {
+        return await managedTicketsQuery.where("Ticket.id", "=", scope.entityId).executeTakeFirst()
+      }
+      default: {
+        return assertUnreachable(scope.entityTable)
+      }
+    }
   }
-  const association = await managedAssociationsQuery
-    .where("Association.id", "=", scope.entityId)
-    .executeTakeFirst()
-  if (association == null) {
-    throw new ORPCError("NOT_FOUND", { message: `Association "${scope.entityId}" does not exist.` })
+  const entity = await getEntity()
+  if (entity == null) {
+    throw new ORPCError("NOT_FOUND", {
+      message: `${scope.entityTable} "${scope.entityId}" does not exist.`,
+    })
   }
   return expression.and([scopeCondition, notBankSettingsCondition])
 }

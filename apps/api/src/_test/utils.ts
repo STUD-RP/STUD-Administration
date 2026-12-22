@@ -15,6 +15,7 @@ import { AUTH_TOKEN_TYPE } from "@repo/models/AuthUser"
 import type { Email } from "@repo/models/Entity"
 import type { TimezoneListed } from "@repo/models/I18n"
 import type { LogData, LogDataScope } from "@repo/models/LogData"
+import type { Ticket, TicketCreate, TicketGetOutput } from "@repo/models/Ticket"
 import { I18N_LOCALE_DEFAULT, TIMEZONE_DEFAULT, TimezoneListedZod } from "@repo/models/I18n"
 import type { Duration } from "@repo/utils/date"
 import { calculateDate } from "@repo/utils/date"
@@ -289,6 +290,43 @@ export const createAuthWithoutAssociationTest = async (
   const user = await createAuthTest({ ...input, associationIds: [association.id] })
   await database.deleteFrom("Association").where("Association.id", "=", association.id).execute()
   return user
+}
+
+export const TICKET_CREATE_TEST = {
+  subject: "Le TPE refuse les paiements",
+  category: "payment",
+  priority: "high",
+  message: "Depuis ce matin le TPE affiche une erreur.",
+} as const satisfies TicketCreate
+
+export interface CreateTicketTestInput extends Partial<TicketCreate> {
+  user: Pick<SignInTestOutput, "authorization">
+  associationId: Association["id"]
+  now?: Date
+}
+export const createTicketTest = async (input: CreateTicketTestInput): Promise<Ticket["id"]> => {
+  const { user, now, ...ticket } = input
+  const headers = { authorization: user.authorization }
+  const { id } = await call(
+    apiRouter.ticket.create,
+    { headers, body: { ...TICKET_CREATE_TEST, ...ticket } },
+    { context: getTestContext(headers, now) },
+  )
+  return id
+}
+
+export interface GetTicketTestInput {
+  user: Pick<SignInTestOutput, "authorization">
+  ticketId: Ticket["id"]
+}
+export const getTicketTest = async (input: GetTicketTestInput): Promise<TicketGetOutput> => {
+  const { user, ticketId } = input
+  const headers = { authorization: user.authorization }
+  return await call(
+    apiRouter.ticket.get,
+    { headers, params: { id: ticketId } },
+    { context: getTestContext(headers) },
+  )
 }
 
 export interface GetHistoryTestInput extends LogDataScope {

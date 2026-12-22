@@ -14,7 +14,9 @@ import {
   ASSOCIATION_EDITABLE_TEST,
   createAssociationTest,
   createAuthTest,
+  createTicketTest,
   getTestContext,
+  TICKET_CREATE_TEST,
 } from "../../../_test/utils.ts"
 import { apiRouter } from "../../router.ts"
 
@@ -431,6 +433,63 @@ describe("logData.search", () => {
     // Assert - Then
     const expected = [["siret"], ["theme"], ["siret"], ["theme"]]
     assert.deepEqual(output, expected)
+  })
+
+  it("should return the history of the tickets of only the associations they manage to an association administrator, naming each", async () => {
+    // Arrange - Given
+    const cnamus = await createAssociationTest("CNAMUS")
+    const adecaweb = await createAssociationTest("ADECAWEB")
+    const alice = await createAuthTest({ associationIds: [cnamus.id] })
+    const bob = await createAuthTest({ role: "superAdministrator" })
+    const ticketId = await createTicketTest({ user: bob, associationId: cnamus.id })
+    await createTicketTest({ user: bob, associationId: adecaweb.id })
+    const headers = { authorization: alice.authorization }
+
+    // Act - When
+    const responses = await Promise.all(
+      [{}, { entityTable: "Ticket" as const, entityId: ticketId }].map(async (query) => {
+        return await call(
+          apiRouter.logData.search,
+          { headers, query },
+          { context: getTestContext(headers) },
+        )
+      }),
+    )
+
+    // Assert - Then
+    const output = responses.map(({ items }) => {
+      return items.map(({ table, entityId, entityName }) => {
+        return { table, entityId, entityName }
+      })
+    })
+    const history = [
+      { table: "Ticket" as const, entityId: ticketId, entityName: TICKET_CREATE_TEST.subject },
+    ]
+    const expected = [history, history]
+    assert.deepEqual(output, expected)
+  })
+
+  it('should return "NOT_FOUND" to an association administrator for the ticket of another association', async () => {
+    // Arrange - Given
+    const cnamus = await createAssociationTest("CNAMUS")
+    const adecaweb = await createAssociationTest("ADECAWEB")
+    const alice = await createAuthTest({ associationIds: [cnamus.id] })
+    const bob = await createAuthTest({ associationIds: [adecaweb.id] })
+    const ticketId = await createTicketTest({ user: alice, associationId: cnamus.id })
+    const headers = { authorization: bob.authorization }
+
+    // Act - When
+    const output = call(
+      apiRouter.logData.search,
+      { headers, query: { entityTable: "Ticket", entityId: ticketId } },
+      { context: getTestContext(headers) },
+    )
+
+    // Assert - Then
+    const expected = new ORPCError("NOT_FOUND", {
+      message: `Ticket "${ticketId}" does not exist.`,
+    })
+    await assert.rejects(output, expected)
   })
 
   it('should return "BAD_REQUEST" when the entity comes without its kind', async () => {

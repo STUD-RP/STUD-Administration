@@ -54,6 +54,13 @@ export const logDataSearchRouter = authenticatedProcedure.logData.search.handler
           .select("User.displayName")
           .whereRef("User.id", "=", "LogData.entityId"),
       )
+      .when("Ticket")
+      .then(
+        expression
+          .selectFrom("Ticket")
+          .select("Ticket.subject")
+          .whereRef("Ticket.id", "=", "LogData.entityId"),
+      )
       .end()
 
     let dataQuery = database

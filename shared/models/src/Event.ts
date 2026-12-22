@@ -4,6 +4,7 @@ import type { AssociationSettingsV1, AssociationStatusV1 } from "./AssociationV1
 import { CentsV1Zod, getAssociationSettingsV1, STATUS_V1_BY_STATUS } from "./AssociationV1.ts"
 import { AssociationZod } from "./Association.ts"
 import type { Entity } from "./Entity.ts"
+import type { TicketEventData } from "./TicketV1.ts"
 import { BooleanZod, CalendarDayZod, EntityZod } from "./Entity.ts"
 import * as z from "zod"
 
@@ -22,15 +23,19 @@ export const getAssociationEventData = (association: Association): AssociationEv
   return { slug, displayName: name, status: STATUS_V1_BY_STATUS[status], ...settings }
 }
 
+/** The shape of `data` depends on the type of the event. */
+export type EventPublishedContent =
+  | { type: "association.created" | "association.updated"; data: AssociationEventData }
+  | { type: "ticket.updated"; data: TicketEventData }
+
 /**
  * A business fact this service publishes once, and that the gateway delivers to the other services.
  *
  * @see https://github.com/STUD-RP/api-gateway/blob/main/contracts/common/events.yaml
  */
-export interface EventPublished {
+export type EventPublished = EventPublishedContent & {
   /** The same at each attempt, so publishing the event again never duplicates it. */
   id: Entity["id"]
-  type: "association.created" | "association.updated"
 
   /** The version of the shape of `data`. */
   version: 1
@@ -42,7 +47,6 @@ export interface EventPublished {
 
   /** The request that caused the event. */
   correlationId?: Entity["id"]
-  data: AssociationEventData
 }
 
 /**

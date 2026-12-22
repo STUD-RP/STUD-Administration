@@ -171,7 +171,8 @@ describe("association.updateSubscription", () => {
 
     // Assert - Then
     const output = gatewayFakeClient.getPublishedEvents().map(({ type, data }) => {
-      return { type, status: data.status, commissionRate: data.commissionRate }
+      const commissionRate = "commissionRate" in data ? data.commissionRate : null
+      return { type, status: data.status, commissionRate }
     })
     const expected: typeof output = [
       {
