@@ -65,7 +65,11 @@ export const DialogConfirmContent: React.FC<DialogConfirmContentProps> = (props)
         ) : (
           <></>
         )}
-        <DialogTitle className={classNames({ "text-state-warning-strong": isWarning })}>
+        <DialogTitle
+          className={classNames("mx-auto max-w-md leading-tight text-balance wrap-anywhere", {
+            "text-state-warning-strong": isWarning,
+          })}
+        >
           {title}
         </DialogTitle>
         {areYouSureText == null ? (
@@ -82,9 +86,16 @@ export const DialogConfirmContent: React.FC<DialogConfirmContentProps> = (props)
 
       {children}
 
-      <div className="mt-2 flex items-center justify-center gap-4">
+      <div className="mt-2 grid grid-cols-2 gap-4 sm:flex sm:justify-center">
+        <DialogClose asChild>
+          <Button className="sm:min-w-40" variant="subtle" disabled={isLoading}>
+            <X size={20} />
+            {cancelText}
+          </Button>
+        </DialogClose>
+
         <Button
-          className="min-w-24"
+          className="sm:min-w-40"
           variant={confirmVariant}
           isLoading={isLoading}
           onClick={onConfirm}
@@ -92,13 +103,6 @@ export const DialogConfirmContent: React.FC<DialogConfirmContentProps> = (props)
           {isLoading ? <></> : (confirmLeftIcon ?? <Check size={20} />)}
           {confirmText}
         </Button>
-
-        <DialogClose asChild>
-          <Button className="min-w-24" variant="subtle" disabled={isLoading}>
-            <X size={20} />
-            {cancelText}
-          </Button>
-        </DialogClose>
       </div>
     </DialogContent>
   )

@@ -78,6 +78,25 @@ DialogConfirm.test(
   },
 )
 DialogConfirm.test(
+  "should offer to cancel before confirming",
+  async ({ canvas, canvasElement, userEvent }) => {
+    // Arrange - Given
+    const trigger = await canvas.findByRole("button", { name: "Supprimer le compte" })
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(trigger)
+    const dialog = within(await body.findByRole("dialog", { name: "Supprimer" }))
+
+    // Act - When
+    const output = await dialog.findAllByRole("button")
+
+    // Assert - Then
+    const [cancelButton, confirmButton] = output
+    await expect(output).toHaveLength(2)
+    await expect(cancelButton).toHaveAccessibleName("Annuler")
+    await expect(confirmButton).toHaveAccessibleName("Supprimer")
+  },
+)
+DialogConfirm.test(
   "should close without confirming when cancelled",
   async ({ canvas, canvasElement, userEvent, args }) => {
     // Arrange - Given
