@@ -9,6 +9,7 @@ import type {
   CreateAccountInput,
   GetAuthorizationURLInput,
   KeycloakAccount,
+  KeycloakBoardMember,
   KeycloakClient,
   KeycloakIdentity,
   KeycloakSession,
@@ -21,7 +22,7 @@ export const KEYCLOAK_FAKE_SESSION_DURATION = {
 } as const satisfies Duration
 
 export interface KeycloakFakeAccount
-  extends KeycloakAccount, Pick<KeycloakIdentity, "displayName" | "email"> {
+  extends Omit<KeycloakAccount, "email">, Pick<KeycloakIdentity, "email"> {
   boardAssociationSlugs: Set<Association["slug"]>
 }
 
@@ -157,12 +158,24 @@ export class KeycloakFakeClient implements KeycloakClient {
     this.accounts.get(input.accountId)?.boardAssociationSlugs.delete(input.associationSlug)
   }
 
+  public async getBoardMembers(
+    associationSlug: Association["slug"],
+  ): Promise<KeycloakBoardMember[]> {
+    this.assertReachable()
+    return [...this.accounts.values()].flatMap((account) => {
+      const { email, boardAssociationSlugs } = account
+      return email != null && boardAssociationSlugs.has(associationSlug)
+        ? [{ ...account, email }]
+        : []
+    })
+  }
+
   public async getAccountByEmail(email: Email): Promise<KeycloakAccount | null> {
     this.assertReachable()
     const account = [...this.accounts.values()].find((accountCandidate) => {
       return accountCandidate.email === email
     })
-    return account ?? null
+    return account == null ? null : { ...account, email }
   }
 
   public async createAccount(input: CreateAccountInput): Promise<KeycloakAccount> {
@@ -170,13 +183,14 @@ export class KeycloakFakeClient implements KeycloakClient {
     if (accountExisting != null) {
       return accountExisting
     }
-    const account: KeycloakFakeAccount = {
+    const account = {
       id: crypto.randomUUIDv7(),
       displayName: `${input.firstName} ${input.lastName}`,
       email: input.email,
+      isEnabled: true,
       isEmailVerified: false,
       isStaff: false,
-      boardAssociationSlugs: new Set(),
+      boardAssociationSlugs: new Set<Association["slug"]>(),
     }
     this.accounts.set(account.id, account)
     return account

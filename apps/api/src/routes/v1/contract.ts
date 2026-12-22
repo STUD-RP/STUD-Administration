@@ -2,6 +2,8 @@ import { listAssociationsContract } from "./listAssociations/listAssociations.co
 import { createAssociationContract } from "./createAssociation/createAssociation.contract.ts"
 import { getAssociationContract } from "./getAssociation/getAssociation.contract.ts"
 import { updateAssociationContract } from "./updateAssociation/updateAssociation.contract.ts"
+import { listAdminAccountsContract } from "./listAdminAccounts/listAdminAccounts.contract.ts"
+import { createAdminAccountContract } from "./createAdminAccount/createAdminAccount.contract.ts"
 import { getBankSettingsContract } from "./getBankSettings/getBankSettings.contract.ts"
 import { putBankSettingsContract } from "./putBankSettings/putBankSettings.contract.ts"
 import { getBankSettingsForMoneyContract } from "./getBankSettingsForMoney/getBankSettingsForMoney.contract.ts"
@@ -17,6 +19,8 @@ export const v1Contract = {
   createAssociation: createAssociationContract,
   getAssociation: getAssociationContract,
   updateAssociation: updateAssociationContract,
+  listAdminAccounts: listAdminAccountsContract,
+  createAdminAccount: createAdminAccountContract,
   getBankSettings: getBankSettingsContract,
   putBankSettings: putBankSettingsContract,
   getBankSettingsForMoney: getBankSettingsForMoneyContract,

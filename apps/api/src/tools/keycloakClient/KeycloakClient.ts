@@ -30,8 +30,14 @@ export interface OpenSessionInput extends Pick<GetAuthorizationURLInput, "nonce"
   code: string
 }
 
-export interface KeycloakAccount {
-  id: User["id"]
+export interface KeycloakBoardMember extends Pick<User, "id" | "displayName"> {
+  email: Email
+
+  /** Whether the person may sign in, even if they have not accepted their invitation yet. */
+  isEnabled: boolean
+}
+
+export interface KeycloakAccount extends KeycloakBoardMember {
   isEmailVerified: boolean
 
   /** An account of the team is out of reach: only the operator of Keycloak manages it. */
@@ -72,6 +78,9 @@ export interface KeycloakClient {
   createAssociationGroups(associationSlug: Association["slug"]): Promise<void>
   addBoardMember(input: BoardMembershipInput): Promise<void>
   removeBoardMember(input: BoardMembershipInput): Promise<void>
+
+  /** Nobody when the association has no groups yet. */
+  getBoardMembers(associationSlug: Association["slug"]): Promise<KeycloakBoardMember[]>
 
   getAccountByEmail(email: Email): Promise<KeycloakAccount | null>
 

@@ -128,6 +128,7 @@ export const createUserTest = async (
     displayName,
     email,
     isEmailVerified: true,
+    isEnabled: true,
     isStaff: role === "superAdministrator",
     boardAssociationSlugs: new Set(associationSlugs),
   })

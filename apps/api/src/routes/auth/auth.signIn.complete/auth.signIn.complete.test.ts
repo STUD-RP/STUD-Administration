@@ -26,6 +26,7 @@ const createKeycloakAccountTest = (
     displayName: "Inès Durand",
     email: `ines-${id}@example.com`,
     isEmailVerified: true,
+    isEnabled: true,
     isStaff: false,
     boardAssociationSlugs: new Set(),
     ...account,

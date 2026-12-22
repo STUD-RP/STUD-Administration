@@ -19,6 +19,7 @@ import type {
   CreateAccountInput,
   GetAuthorizationURLInput,
   KeycloakAccount,
+  KeycloakBoardMember,
   KeycloakClient,
   KeycloakIdentity,
   KeycloakSession,
@@ -62,6 +63,9 @@ const HTTP_STATUS_UNAUTHORIZED = 401
 const HTTP_STATUS_NOT_FOUND = 404
 const HTTP_STATUS_CONFLICT = 409
 
+/** Keycloak returns the first 100 members otherwise. */
+const EVERY_MEMBER = -1
+
 const throwUnless = (statusExpected: number) => {
   return (status: number): boolean => {
     return status !== statusExpected
@@ -100,13 +104,24 @@ const TokensZodObject = z.object({
 type Tokens = z.infer<typeof TokensZodObject>
 const GrantRefusedZodObject = z.object({ error: z.literal("invalid_grant") })
 const ServiceTokenZodObject = z.object({ access_token: z.string(), expires_in: z.number() })
-const AccountsZodObject = z.array(
-  z.object({
-    id: UserZod.id,
-    emailVerified: BooleanZod,
-    access: z.object({ manage: BooleanZod }),
-  }),
-)
+const BoardMemberZodObject = z.object({
+  id: UserZod.id,
+  username: z.string(),
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  email: EmailZod,
+  enabled: BooleanZod,
+})
+const AccountZodObject = BoardMemberZodObject.extend({
+  emailVerified: BooleanZod,
+  access: z.object({ manage: BooleanZod }),
+})
+
+const getBoardMember = (account: z.infer<typeof BoardMemberZodObject>): KeycloakBoardMember => {
+  const { id, username, firstName = "", lastName = "", email, enabled } = account
+  const fullName = `${firstName} ${lastName}`.trim()
+  return { id, displayName: fullName.length > 0 ? fullName : username, email, isEnabled: enabled }
+}
 
 const getIdentity = (accessToken: z.infer<typeof AccessTokenZodObject>): KeycloakIdentity => {
   const associationRoles = Object.entries(accessToken.associations ?? {})
@@ -290,16 +305,34 @@ export class KeycloakHttpClient implements KeycloakClient {
     })
   }
 
+  public async getBoardMembers(
+    associationSlug: Association["slug"],
+  ): Promise<KeycloakBoardMember[]> {
+    const groupId = await this.getGroupId(["associations", associationSlug, BOARD_GROUP_NAME])
+    if (groupId == null) {
+      return []
+    }
+    const response = await this.administration.get(`groups/${groupId}/members`, {
+      searchParams: { briefRepresentation: true, max: EVERY_MEMBER },
+    })
+    return z
+      .array(BoardMemberZodObject)
+      .parse(await response.json())
+      .map((account) => {
+        return getBoardMember(account)
+      })
+  }
+
   public async getAccountByEmail(email: Email): Promise<KeycloakAccount | null> {
     const response = await this.administration.get("users", {
       searchParams: { email, exact: true },
     })
-    const [account] = AccountsZodObject.parse(await response.json())
+    const [account] = z.array(AccountZodObject).parse(await response.json())
     if (account == null) {
       return null
     }
     return {
-      id: account.id,
+      ...getBoardMember(account),
       isEmailVerified: account.emailVerified,
       isStaff: !account.access.manage,
     }

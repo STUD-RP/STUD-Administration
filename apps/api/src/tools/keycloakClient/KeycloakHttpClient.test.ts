@@ -427,6 +427,63 @@ describe("KeycloakHttpClient", () => {
     })
   })
 
+  describe("getBoardMembers", () => {
+    const GROUP_ID = "00000000-0000-4000-8000-000000000001"
+    const GROUP_PATH = `${ADMINISTRATION_PATH}/group-by-path/associations/cnamus/bureau`
+
+    it("should read who belongs to the board, and whether they may sign in", async () => {
+      // Arrange - Given
+      answerServiceToken(3_600)
+      answers[`GET ${GROUP_PATH}`] = () => {
+        return Response.json({ id: GROUP_ID })
+      }
+      const email = "ines.durand@cnam.example"
+      answers[`GET ${ADMINISTRATION_PATH}/groups/${GROUP_ID}/members`] = () => {
+        return Response.json([
+          {
+            id: USER_ID,
+            username: email,
+            email,
+            firstName: "Inès",
+            lastName: "Durand",
+            enabled: true,
+          },
+          { id: GROUP_ID, username: "bob@cnam.example", email: "bob@cnam.example", enabled: false },
+        ])
+      }
+
+      // Act - When
+      const output = await client.getBoardMembers("cnamus")
+
+      // Assert - Then
+      const expected = [
+        { id: USER_ID, displayName: "Inès Durand", email, isEnabled: true },
+        {
+          id: GROUP_ID,
+          displayName: "bob@cnam.example",
+          email: "bob@cnam.example",
+          isEnabled: false,
+        },
+      ]
+      assert.deepStrictEqual(output, expected)
+    })
+
+    it("should return nobody when the association has no groups yet", async () => {
+      // Arrange - Given
+      answerServiceToken(3_600)
+      answers[`GET ${GROUP_PATH}`] = () => {
+        return Response.json({ error: "Group path does not exist" }, { status: 404 })
+      }
+
+      // Act - When
+      const output = await client.getBoardMembers("cnamus")
+
+      // Assert - Then
+      const expected: typeof output = []
+      assert.deepStrictEqual(output, expected)
+    })
+  })
+
   describe("createAssociationGroups", () => {
     const GROUP_PATHS = [
       "associations",

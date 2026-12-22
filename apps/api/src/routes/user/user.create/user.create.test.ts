@@ -149,7 +149,7 @@ describe("user.create", () => {
     assert.deepEqual(output, expected)
   })
 
-  it("should reuse the account of a person who already has one, without inviting them", async () => {
+  it("should reuse the account and the name of a person who already has one, without inviting them", async () => {
     // Arrange - Given
     const cnamus = await createAssociationTest("CNAMUS")
     const alice = await createAuthTest({ role: "superAdministrator" })
@@ -159,6 +159,7 @@ describe("user.create", () => {
       displayName: "Robert MARTIN",
       email: BOB.email,
       isEmailVerified: true,
+      isEnabled: true,
       isStaff: false,
       boardAssociationSlugs: new Set(),
     })
@@ -172,6 +173,7 @@ describe("user.create", () => {
     // Assert - Then
     const expected = { id: accountId }
     assert.deepEqual(output, expected)
+    assert.strictEqual((await getUserByEmail(alice, BOB.email))?.displayName, "Robert MARTIN")
     assert.deepEqual(getKeycloakTest().invitedAccountIds, [])
   })
 

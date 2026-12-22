@@ -1,11 +1,11 @@
 import { ORPCError } from "@orpc/server"
+import { lockAssociations } from "../../../domain/Association/lockAssociations.ts"
 import { assertSuperAdministrator } from "../../../domain/AuthUser/assertSuperAdministrator.ts"
+import { getAssociationsOfUser } from "../../../domain/AuthUser/getAssociationsOfUser.ts"
 import { saveUser } from "../../../domain/AuthUser/saveUser.ts"
 import { authenticatedProcedure } from "../../../oRPC.ts"
 import { database } from "../../../tools/database/database.ts"
 import { keycloakClient } from "../../../tools/keycloakClient/index.ts"
-import { getAssociationsOfUser } from "../getAssociationsOfUser.ts"
-import { lockAssociations } from "../lockAssociations.ts"
 
 /**
  * Saves the changes Keycloak accepted even when another one failed, so the application never shows a right Keycloak does not give.
