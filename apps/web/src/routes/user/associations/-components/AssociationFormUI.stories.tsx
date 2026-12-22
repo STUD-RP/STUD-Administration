@@ -824,6 +824,8 @@ AlreadyUsed.test(
     })
     const output = getAlertMessages(await canvas.findAllByRole("alert"))
     await expect(output).toEqual(expected)
-    await expect(nameInput).toHaveFocus()
+    await waitFor(async () => {
+      await expect(nameInput).toHaveFocus()
+    })
   },
 )
