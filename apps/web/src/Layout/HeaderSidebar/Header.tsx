@@ -38,7 +38,7 @@ export const Header: React.FC<HeaderProps> = (props) => {
           "shrink-0 sm:shrink": isTitleHiddenOnMobile,
         })}
       >
-        <div className="hidden lg:flex">
+        <div className="hidden shrink-0 lg:flex">
           <TooltipHelper label={sidebarDesktopToggleLabel}>
             <Button
               variant="ghost"
@@ -56,7 +56,7 @@ export const Header: React.FC<HeaderProps> = (props) => {
 
         <Button
           variant="ghost"
-          className="lg:hidden"
+          className="shrink-0 lg:hidden"
           aria-label={t("actions.openSidebar")}
           onClick={openSidebarMobile}
         >
